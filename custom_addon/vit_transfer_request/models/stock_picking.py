@@ -70,16 +70,23 @@ class StockPicking(models.Model):
 
     # ------------------------------------------------------------------
     # Penomoran TS Out / TS In: TSOT/<kode WH>/<tahun>/00001 dan TSIN/<kode WH>/<tahun>/00001.
-    # Di MC kode WH diambil dari Source Warehouse. Dokumen hasil sync dari Store sudah membawa
-    # nomornya sendiri (name terisi), jadi tidak diberi nomor baru di sini.
+    # Aturan kode WH (sama di MC dan Store):
+    #   TS Out -> kode Source Warehouse,  TS In -> kode Destination Warehouse.
+    # Dokumen hasil sync sudah membawa nomornya sendiri (name terisi) dari sisi yang membuatnya,
+    # jadi tidak diberi nomor baru di sini; yang dinomori di sini adalah dokumen yang dibuat lokal
+    # (termasuk TS In otomatis dari TS Out yang masuk lewat sync).
     # ------------------------------------------------------------------
     @api.model
-    def _vit_numbering_warehouse(self, vals, picking_type):
+    def _vit_numbering_warehouse(self, vals, picking_type, is_ts_in=False):
         warehouse = self.env['stock.warehouse']
-        if vals.get('vit_warehouse_id'):
-            warehouse = warehouse.browse(vals['vit_warehouse_id'])
-        if not warehouse and vals.get('location_id'):
-            warehouse = self.env['stock.location'].browse(vals['location_id']).warehouse_id
+        if is_ts_in:
+            wh_field, loc_field = 'vit_warehouse_dest_id', 'location_dest_id'
+        else:
+            wh_field, loc_field = 'vit_warehouse_id', 'location_id'
+        if vals.get(wh_field):
+            warehouse = warehouse.browse(vals[wh_field])
+        if not warehouse and vals.get(loc_field):
+            warehouse = self.env['stock.location'].browse(vals[loc_field]).warehouse_id
         return warehouse or picking_type.warehouse_id
 
     @api.model
@@ -116,7 +123,8 @@ class StockPicking(models.Model):
                 prefix = 'TSIN'
             else:
                 continue
-            code = (self._vit_numbering_warehouse(vals, picking_type).code or '').strip()
+            code = (self._vit_numbering_warehouse(
+                vals, picking_type, is_ts_in=(prefix == 'TSIN')).code or '').strip()
             if code:  # tanpa kode WH: biarkan penomoran bawaan Odoo
                 vals['name'] = self._vit_next_ts_name(prefix, code, batch_counter)
         return super().create(vals_list)
