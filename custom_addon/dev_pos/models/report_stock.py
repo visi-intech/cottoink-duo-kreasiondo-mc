@@ -36,8 +36,77 @@ class ReportStockAkhir(models.Model):
     location_dest_id = fields.Many2one('stock.location', string="To", tracking=True)
     stock_in = fields.Float(string="Stock In", tracking=True, digits=(16,3))
     stock_out = fields.Float(string="Stock Out", tracking=True, digits=(16,3))
-    stock_akhir = fields.Float(string="Stock Akhir", tracking=True, digits=(16,3))
-    
+    # group_operator=False: jumlah Stock Akhir per grup tidak bermakna (itu saldo berjalan, bukan mutasi)
+    stock_akhir = fields.Float(string="Stock Akhir", tracking=True, digits=(16,3), group_operator=False)
+
+    # ------------------------------------------------------------------
+    # Stock Akhir & Nomor dihitung ulang mengikuti filter user.
+    # Nilai tersimpan (hasil Generate) dihitung dari SELURUH data; saat list difilter
+    # (custom filter, search, group by) saldo berjalan dihitung ulang hanya dari baris
+    # yang cocok dengan filter, per produk, urut tanggal lalu id (urutan Generate).
+    # ------------------------------------------------------------------
+    _RUNNING_FIELDS = ('stock_akhir', 'numbering')
+
+    def _running_balance(self, ids_sql, ids_params, wanted_ids):
+        """{id: (nomor, stock_akhir)} untuk `wanted_ids`, dihitung dari baris pada subquery `ids_sql`."""
+        if not wanted_ids:
+            return {}
+        self.flush_model(['product_id', 'date_stock', 'stock_in', 'stock_out'])
+        self.env.cr.execute(f"""
+            SELECT id, num, saldo FROM (
+                SELECT id,
+                       ROW_NUMBER() OVER w AS num,
+                       SUM(COALESCE(stock_in, 0) - COALESCE(stock_out, 0)) OVER w AS saldo
+                FROM balance_stock
+                WHERE id IN ({ids_sql})
+                WINDOW w AS (PARTITION BY product_id ORDER BY date_stock, id
+                             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+            ) t
+            WHERE t.id = ANY(%s)
+        """, list(ids_params) + [list(wanted_ids)])
+        return {rid: (str(num), saldo or 0.0) for rid, num, saldo in self.env.cr.fetchall()}
+
+    def _domain_subquery(self, domain):
+        """Subquery SELECT id untuk domain (ikut record rules). Kompatibel tuple/SQL (Odoo 17.x)."""
+        sub = self._search(domain or []).subselect()
+        if isinstance(sub, tuple):
+            return sub[0], list(sub[1])
+        return sub.code, list(sub.params)
+
+    @api.model
+    def web_search_read(self, domain, specification, offset=0, limit=None, order=None, count_limit=None):
+        result = super().web_search_read(domain, specification, offset=offset, limit=limit,
+                                         order=order, count_limit=count_limit)
+        fields_needed = [f for f in self._RUNNING_FIELDS if f in specification]
+        records = result.get('records') or []
+        if fields_needed and records:
+            ids_sql, ids_params = self._domain_subquery(domain)
+            running = self._running_balance(ids_sql, ids_params, [r['id'] for r in records])
+            for rec in records:
+                num, saldo = running.get(rec['id'], (rec.get('numbering'), rec.get('stock_akhir')))
+                if 'numbering' in fields_needed:
+                    rec['numbering'] = num
+                if 'stock_akhir' in fields_needed:
+                    rec['stock_akhir'] = saldo
+        return result
+
+    def export_data(self, fields_to_export):
+        """Export ikut saldo yang dihitung ulang dari record yang diekspor (= hasil filter)."""
+        result = super().export_data(fields_to_export)
+        datas = result.get('datas') or []
+        idx = {name: fields_to_export.index(name) for name in self._RUNNING_FIELDS if name in fields_to_export}
+        if idx and self and len(datas) == len(self):
+            running = self._running_balance('SELECT unnest(%s::int[])', [self.ids], self.ids)
+            for record, row in zip(self, datas):
+                num, saldo = running.get(record.id, (None, None))
+                if num is None:
+                    continue
+                if 'numbering' in idx:
+                    row[idx['numbering']] = num
+                if 'stock_akhir' in idx:
+                    row[idx['stock_akhir']] = saldo
+        return result
+
     def get_report_stock_akhir(self):
         cr = self.env.cr
 
