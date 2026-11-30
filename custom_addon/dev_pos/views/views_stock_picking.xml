@@ -64,7 +64,7 @@
       </field>
     </record>
 
-    <!-- Backdate Date Done (picking non-outgoing; outgoing selalu backdate ke Scheduled Date) -->
+    <!-- Backdate Date Done: semua tipe picking -->
     <record model="ir.ui.view" id="view_stock_picking_form_backdate">
       <field name="name">stock.picking.form.backdate</field>
       <field name="model">stock.picking</field>
@@ -72,7 +72,6 @@
       <field name="arch" type="xml">
         <xpath expr="//field[@name='scheduled_date']" position="after">
             <field name="vit_backdate_done"
-                   invisible="picking_type_code == 'outgoing'"
                    readonly="state in ('done', 'cancel')"/>
         </xpath>
       </field>
