@@ -288,6 +288,8 @@ class StockPicking(models.Model):
             'transfer_out_id': self.id,
             'vit_warehouse_id': self.vit_warehouse_id.id,
             'vit_warehouse_dest_id': self.vit_warehouse_dest_id.id,
+            # Note TS Out ikut ke TS In (TS Out dari Store -> MC -> TS In -> Store)
+            'note': self.note,
             'move_ids_without_package': move_vals,
         }
 

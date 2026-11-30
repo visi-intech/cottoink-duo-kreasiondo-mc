@@ -2354,6 +2354,37 @@ class DataTransaksiMCtoSS:
                           'vit_ts_transfer_type_id', 'vit_ts_transfer_out_ref']
 
     @staticmethod
+    def _html_is_empty(value):
+        """Note (Html) kosong: False/None/'' atau hanya tag tanpa teks, mis. '<p><br></p>'."""
+        if not value:
+            return True
+        return not re.sub(r'<[^>]*>|&nbsp;|\s', '', str(value))
+
+    def _ts_in_fill_note_from_ts_out(self, ts_in_records):
+        """Isi record['note'] TS In MC yang kosong dengan note TS Out asalnya (transfer_out_id)."""
+        out_ids = {}
+        for rec in ts_in_records:
+            out = rec.get('transfer_out_id')
+            out_id = out[0] if isinstance(out, (list, tuple)) and out else (out if isinstance(out, int) else None)
+            if out_id and self._html_is_empty(rec.get('note')):
+                out_ids.setdefault(out_id, []).append(rec)
+        if not out_ids:
+            return
+        try:
+            ts_outs = self.source_client.call_odoo('object', 'execute_kw', self.source_client.db,
+                                                   self.source_client.uid, self.source_client.password,
+                                                   'stock.picking', 'read',
+                                                   [list(out_ids), ['note']])
+        except Exception as e:
+            print(f"Gagal membaca note TS Out di MC: {e}")
+            return
+        for ts_out in ts_outs:
+            if self._html_is_empty(ts_out.get('note')):
+                continue
+            for rec in out_ids.get(ts_out['id'], []):
+                rec['note'] = ts_out['note']
+
+    @staticmethod
     def _m2o_name(value):
         """Nama dari nilai many2one hasil search_read ([id, name]); None kalau kosong."""
         if isinstance(value, (list, tuple)) and len(value) > 1:
@@ -2448,6 +2479,10 @@ class DataTransaksiMCtoSS:
                 print("Semua transaksi telah diproses.")
                 return
 
+            # Note kosong di TS In MC (mis. TS In otomatis dibuat sebelum note ikut disalin)
+            # -> ambil note dari TS Out asalnya (transfer_out_id).
+            self._ts_in_fill_note_from_ts_out(transaksi_ts_in)
+
             location_dest_id = [str(record.get('location_dest_id')[0]) if isinstance(record.get('location_dest_id'), list) else str(record.get('location_dest_id')) for record in transaksi_ts_in]
             location_dest_source = self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
                                                                 self.target_client.uid, self.target_client.password,
@@ -2511,9 +2546,21 @@ class DataTransaksiMCtoSS:
                                                             self.target_client.uid, self.target_client.password,
                                                             'stock.picking', 'search_read',
                                                             [[['vit_trxid', '=', record.get('name')]]],
-                                                            {'fields': ['id'], 'limit': 1})
+                                                            {'fields': ['id', 'note', 'state'], 'limit': 1})
                 if existing_ts_in:
                     existing_ts_in_dict[record['id']] = existing_ts_in[0]['id']
+                    # TS In sudah ada di Store tapi note-nya kosong -> lengkapi dari MC
+                    if (self._html_is_empty(existing_ts_in[0].get('note'))
+                            and not self._html_is_empty(record.get('note'))
+                            and existing_ts_in[0].get('state') != 'cancel'):
+                        try:
+                            self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                         self.target_client.uid, self.target_client.password,
+                                                         'stock.picking', 'write',
+                                                         [[existing_ts_in[0]['id']], {'note': record['note']}])
+                            print(f"Note TS In {record.get('name')} di Store dilengkapi dari MC.")
+                        except Exception as e:
+                            print(f"Gagal melengkapi note TS In {record.get('name')} di Store: {e}")
 
             try:
                 warehouse_map, type_map, source_location_map = self._ts_in_extra_mappings(

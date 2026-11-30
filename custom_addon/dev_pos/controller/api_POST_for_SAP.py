@@ -2583,6 +2583,9 @@ def _process_stock_documents(env, uid, payload, type_name, label, aliases=()):
                     try:
                         with cr.savepoint():
                             _advisory_lock(cr, f"stock.picking.trxid:{label}:{trxid}")
+                            backdate_vals = Picking._vit_backdate_vals_from_api(d.get('date_done'))
+                            if backdate_vals:
+                                existing.write(backdate_vals)
                             _validate_pickings(existing)
                         to_validated(existing, trxid, 'validated_existing')
                     except Exception as e:
@@ -2654,10 +2657,12 @@ def _process_stock_documents(env, uid, payload, type_name, label, aliases=()):
                 'location_dest_id': location_dest_id,
                 'move_type': d.get('move_type') or 'direct',
                 'scheduled_date': d.get('scheduled_date'),
-                'date_done': d.get('date_done'),
                 'vit_trxid': trxid,
                 'create_uid': uid,
             }
+            # Backdate: date_done (WIB) dari SAP -> Date Done, tanggal move & jurnal persediaan.
+            # Format salah -> dokumen gagal (masuk 'failed'); kosong / masa depan -> validasi biasa.
+            header.update(Picking._vit_backdate_vals_from_api(d.get('date_done')))
             bucket = pending_by_type.setdefault(picking_type.id, [])
             bucket.append((trxid, header, move_vals))
             if len(bucket) >= STOCK_DOC_CHUNK:
