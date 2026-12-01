@@ -67,6 +67,7 @@
         'views/pos_timbangan_views.xml',
         'views/report_stock_view.xml',
         'views/customer_group_view.xml',
+        'reports/pos_order_shipping_label.xml',
         'views/res_config_settings_view.xml',
         # 'reports/sales_report_view.xml',
         # 'reports/sales_report_menu_view.xml',
