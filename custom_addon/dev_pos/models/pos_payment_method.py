@@ -13,3 +13,15 @@ class PoSPaymentMethodInherit(models.Model):
     vit_trxid = fields.Char(string="Transaction ID", default=False)
     mdr = fields.Float(string="MDR", default=0.0, digits=(16, 2),
                        help="Merchant Discount Rate (biaya potongan bank/EDC) untuk metode pembayaran ini.")
+    is_card = fields.Boolean(
+        string="Is Card",
+        default=False,
+        help="Kalau dicentang, kasir diminta mengisi nomor kartu (4 digit terakhir) "
+             "saat memilih payment method ini di POS.",
+    )
+    is_voucher = fields.Boolean(
+        string="Is Voucher",
+        default=False,
+        help="Kalau dicentang, kasir diminta mengisi keterangan (mis. nomor voucher) "
+             "saat memilih payment method ini di POS. Keterangan disimpan di payment line.",
+    )

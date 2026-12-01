@@ -2405,7 +2405,7 @@ class DataTransaksiMCtoSS:
     # (sale_ok -> modul sale_loyalty). Kalau tidak ada di Store, tidak dikirim.
     LOYALTY_OPTIONAL_FIELDS = ['sale_ok', 'schedule_ids', 'member_ids']
     # is_online_payment -> modul pos_online_payment (belum tentu terpasang di Store)
-    PAYMENT_METHOD_OPTIONAL_FIELDS = ['is_online_payment']
+    PAYMENT_METHOD_OPTIONAL_FIELDS = ['is_online_payment', 'is_card', 'is_voucher']
 
     def _strip_missing_target_fields(self, model, vals, optional_fields):
         """Hapus dari `vals` field opsional yang tidak ada di `model` pada Store target.
@@ -4225,6 +4225,8 @@ class DataTransaksiMCtoSS:
                             'journal_id': int(journal_id), 'config_ids': target_pos_config_ids,
                             'is_online_payment': record.get('is_online_payment') if record.get('is_online_payment') else False,
                             'split_transactions': record.get('split_transactions') if record.get('split_transactions') else False,
+                            'is_card': bool(record.get('is_card')),
+                            'is_voucher': bool(record.get('is_voucher')),
                         }
                         self._strip_missing_target_fields('pos.payment.method', update_vals,
                                                           self.PAYMENT_METHOD_OPTIONAL_FIELDS)
@@ -4249,7 +4251,9 @@ class DataTransaksiMCtoSS:
                             'split_transactions': record.get('split_transactions') if record.get('split_transactions') else False,
                             'journal_id': int(journal_id),
                             'config_ids': target_pos_config_ids,
-                            'id_mc': record.get('id')
+                            'id_mc': record.get('id'),
+                            'is_card': bool(record.get('is_card')),
+                            'is_voucher': bool(record.get('is_voucher')),
                         }
                         self._strip_missing_target_fields('pos.payment.method', payment_method_transfer_data,
                                                           self.PAYMENT_METHOD_OPTIONAL_FIELDS)
