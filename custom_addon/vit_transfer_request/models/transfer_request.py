@@ -1,6 +1,7 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_compare
+from odoo.tools.mail import plaintext2html
 
 import logging
 
@@ -271,6 +272,8 @@ class TransferRequest(models.Model):
             'location_dest_id': self.location_dest_id.id,
             'scheduled_date': self.scheduled_date or self.request_date,
             'origin': self.doc_num,
+            # picking.note = Html, vit_notes = Text: konversi supaya baris baru tidak hilang
+            'note': plaintext2html(self.vit_notes) if self.vit_notes else False,
             'company_id': self.company_id.id,
             'vit_transfer_type_id': self.transfer_type_id.id,
             'vit_warehouse_id': self.warehouse_id.id,
