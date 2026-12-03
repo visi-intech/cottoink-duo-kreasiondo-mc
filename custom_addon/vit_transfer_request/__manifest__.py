@@ -32,6 +32,7 @@ Modul ini hanya menambah di sisi MC, tidak ada perubahan di POSVIT Store.
         'views/transfer_request_view.xml',
         'views/stock_picking_view.xml',
         'views/report_deliveryslip.xml',
+        'reports/stock_transfer_report.xml',
     ],
     'license': 'LGPL-3',
     'installable': True,
