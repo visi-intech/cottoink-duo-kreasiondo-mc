@@ -25,14 +25,15 @@
                      t-att-data-oe-lang="o and o.env.context.get('lang')">
 
                     <style>
-                        /* Bootstrap reboot: td/th = border-style solid + width 0. wkhtmltopdf menggambar itu
-                           sebagai garis hairline di SEMUA sel. Matikan dulu; garis yang dipakai ditulis inline. */
-                        table.stf, table.stf tr, table.stf td, table.stf th { border-style: none; }
+                        /* Bootstrap reboot memberi border-style solid (lebar 0) ke thead/tbody/tfoot/tr/td/th.
+                           wkhtmltopdf menggambar itu sebagai garis hairline, terutama di tepi luar tabel.
+                           Matikan semuanya; garis yang dipakai ditulis inline di tiap sel. */
+                        table.stf, table.stf thead, table.stf tbody, table.stf tfoot, table.stf tr, table.stf td, table.stf th { border-style: none; border-width: 0; }
                     </style>
                     <div style="font-family: Arial, sans-serif; font-size: 12px;">
 
                                 <!-- ===== KOP PERUSAHAAN: rata kanan ===== -->
-                                <table class="stf" style="width: 100%; border-collapse: collapse;">
+                                <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0;">
                                     <tr>
                                         <td style="width: 50%;"></td>
                                         <td style="width: 50%; text-align: right; vertical-align: top;">
@@ -87,13 +88,13 @@
                                         </td>
                                         <td style="width: 54%; vertical-align: top;">
                                             <!-- Judul dalam kotak (border tipis) -->
-                                            <table class="stf" style="width: 100%; border-collapse: collapse; border: 1px solid #000; margin-bottom: 8px;">
+                                            <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #000; margin-bottom: 8px;">
                                                 <tr>
                                                     <td style="text-align: center; font-size: 18px; font-weight: bold; padding: 6px;">STOCK TRANSFER</td>
                                                 </tr>
                                             </table>
                                             <!-- Grid info: hanya garis atas dan bawah -->
-                                            <table class="stf" style="width: 100%; border-collapse: collapse; border-top: 1px solid #000; border-bottom: 1px solid #000;">
+                                            <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0; border-top: 1px solid #000; border-bottom: 1px solid #000;">
                                                 <tr>
                                                     <td style="padding: 3px 5px; width: 50%;">
                                                         Date : <t t-out="o.date_done or o.scheduled_date" t-options="{'widget': 'date', 'format': 'dd/MM/yyyy'}"/>
@@ -144,9 +145,9 @@
                                     </thead>
                                     <tbody>
                                         <tr t-foreach="moves" t-as="line">
-                                            <td style="border: 1px solid #000; padding: 4px 6px; text-align: center;"><t t-out="line_index + 1"/></td>
-                                            <td style="border: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.default_code or ''"/></td>
-                                            <td style="border: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.name"/></td>
+                                            <td t-attf-style="border: 1px solid #000; {{ 'border-bottom: none;' if line_last else '' }} padding: 4px 6px; text-align: center;"><t t-out="line_index + 1"/></td>
+                                            <td t-attf-style="border: 1px solid #000; {{ 'border-bottom: none;' if line_last else '' }} padding: 4px 6px;"><t t-out="line.product_id.default_code or ''"/></td>
+                                            <td t-attf-style="border: 1px solid #000; {{ 'border-bottom: none;' if line_last else '' }} padding: 4px 6px;"><t t-out="line.product_id.name"/></td>
                                             <td style="border: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.vit_sub_category or line.product_id.vit_category or line.product_id.categ_id.name or ''"/></td>
                                             <td style="border: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.vit_color or ''"/></td>
                                             <td style="border: 1px solid #000; padding: 4px 6px; text-align: right;">
@@ -172,28 +173,29 @@
                      tanda tangan muncul di tiap halaman. -->
                 <div class="footer" style="font-family: Arial, sans-serif; font-size: 12px;">
                     <style>
-                        /* Bootstrap reboot: td/th = border-style solid + width 0. wkhtmltopdf menggambar itu
-                           sebagai garis hairline di SEMUA sel. Matikan dulu; garis yang dipakai ditulis inline. */
-                        table.stf, table.stf tr, table.stf td, table.stf th { border-style: none; }
+                        /* Bootstrap reboot memberi border-style solid (lebar 0) ke thead/tbody/tfoot/tr/td/th.
+                           wkhtmltopdf menggambar itu sebagai garis hairline, terutama di tepi luar tabel.
+                           Matikan semuanya; garis yang dipakai ditulis inline di tiap sel. */
+                        table.stf, table.stf thead, table.stf tbody, table.stf tfoot, table.stf tr, table.stf td, table.stf th { border-style: none; border-width: 0; }
                     </style>
-                    <table class="stf" style="width: 100%; border-collapse: collapse; page-break-inside: avoid;">
+                    <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0; page-break-inside: avoid;">
                         <tr>
-                            <td style="width: 25%; padding: 0 12px 0 0; vertical-align: bottom;">Received by.</td>
-                            <td style="width: 25%; padding: 0 12px 0 0; vertical-align: bottom;">Delivered by.</td>
-                            <td style="width: 25%; padding: 0 12px 0 0; vertical-align: bottom;">Prepared by.</td>
-                            <td style="width: 25%; padding: 0; vertical-align: bottom;">Acknowledged by.</td>
+                            <td style="width: 25%; padding: 0 10px; text-align: center; vertical-align: bottom;">Received by.</td>
+                            <td style="width: 25%; padding: 0 10px; text-align: center; vertical-align: bottom;">Delivered by.</td>
+                            <td style="width: 25%; padding: 0 10px; text-align: center; vertical-align: bottom;">Prepared by.</td>
+                            <td style="width: 25%; padding: 0 10px; text-align: center; vertical-align: bottom;">Acknowledged by.</td>
                         </tr>
                         <tr>
-                            <td style="padding: 0 12px 0 0;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
-                            <td style="padding: 0 12px 0 0;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
-                            <td style="padding: 0 12px 0 0;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
-                            <td style="padding: 0;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
+                            <td style="padding: 0 10px;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
+                            <td style="padding: 0 10px;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
+                            <td style="padding: 0 10px;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
+                            <td style="padding: 0 10px;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
                         </tr>
                         <tr>
-                            <td style="padding: 3px 0;"></td>
-                            <td style="padding: 3px 0;"></td>
-                            <td style="padding: 3px 0;">Logistic</td>
-                            <td style="padding: 3px 0;">Logistic Manager</td>
+                            <td style="padding: 3px 10px; text-align: center;"></td>
+                            <td style="padding: 3px 10px; text-align: center;"></td>
+                            <td style="padding: 3px 10px; text-align: center;">Logistic</td>
+                            <td style="padding: 3px 10px; text-align: center;">Logistic Manager</td>
                         </tr>
                     </table>
                     <div style="font-size: 10px; margin-top: 8px;">
