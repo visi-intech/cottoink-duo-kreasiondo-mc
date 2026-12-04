@@ -24,14 +24,15 @@
                      t-att-data-oe-id="o and o.id"
                      t-att-data-oe-lang="o and o.env.context.get('lang')">
 
-                    <!-- Tabel luar setinggi area cetak: baris 1 = isi dokumen, baris 2 = tanda tangan
-                         (nempel di paling bawah, tepat di atas footer). -->
-                    <table style="width: 100%; height: 235mm; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 12px;">
-                        <tr>
-                            <td style="vertical-align: top; padding: 0;">
+                    <style>
+                        /* Bootstrap reboot: td/th = border-style solid + width 0. wkhtmltopdf menggambar itu
+                           sebagai garis hairline di SEMUA sel. Matikan dulu; garis yang dipakai ditulis inline. */
+                        table.stf, table.stf tr, table.stf td, table.stf th { border-style: none; }
+                    </style>
+                    <div style="font-family: Arial, sans-serif; font-size: 12px;">
 
                                 <!-- ===== KOP PERUSAHAAN: rata kanan ===== -->
-                                <table style="width: 100%; border-collapse: collapse;">
+                                <table class="stf" style="width: 100%; border-collapse: collapse;">
                                     <tr>
                                         <td style="width: 50%;"></td>
                                         <td style="width: 50%; text-align: right; vertical-align: top;">
@@ -56,11 +57,11 @@
                                 <hr style="border: 0; border-top: 1px solid #000; margin: 8px 0 10px 0;"/>
 
                                 <!-- ===== INFO DOKUMEN: kiri (Attn/Deliver to/Remarks), kanan (judul + grid) ===== -->
-                                <table style="width: 100%; border-collapse: collapse;">
+                                <table class="stf" style="width: 100%; border-collapse: collapse;">
                                     <tr>
                                         <!-- padding-top: Attn/Deliver to/Remarks turun, sejajar bawah kotak judul -->
                                         <td style="width: 46%; vertical-align: top; padding-right: 14px; padding-top: 34px;">
-                                            <table style="width: 100%; border-collapse: collapse;">
+                                            <table class="stf" style="width: 100%; border-collapse: collapse;">
                                                 <tr>
                                                     <td style="width: 24%; vertical-align: top; padding: 2px 0;">Attn</td>
                                                     <td style="width: 3%; vertical-align: top; padding: 2px 0;">:</td>
@@ -86,13 +87,13 @@
                                         </td>
                                         <td style="width: 54%; vertical-align: top;">
                                             <!-- Judul dalam kotak (border tipis) -->
-                                            <table style="width: 100%; border-collapse: collapse; border: 1px solid #000; margin-bottom: 8px;">
+                                            <table class="stf" style="width: 100%; border-collapse: collapse; border: 1px solid #000; margin-bottom: 8px;">
                                                 <tr>
                                                     <td style="text-align: center; font-size: 18px; font-weight: bold; padding: 6px;">STOCK TRANSFER</td>
                                                 </tr>
                                             </table>
                                             <!-- Grid info: hanya garis atas dan bawah -->
-                                            <table style="width: 100%; border-collapse: collapse; border-top: 1px solid #000; border-bottom: 1px solid #000;">
+                                            <table class="stf" style="width: 100%; border-collapse: collapse; border-top: 1px solid #000; border-bottom: 1px solid #000;">
                                                 <tr>
                                                     <td style="padding: 3px 5px; width: 50%;">
                                                         Date : <t t-out="o.date_done or o.scheduled_date" t-options="{'widget': 'date', 'format': 'dd/MM/yyyy'}"/>
@@ -130,7 +131,7 @@
                                 <!-- ===== TABEL BARANG =====
                                      Header: hanya garis atas dan bawah. Isi: border tipis standar.
                                      Total: label di kolom sebelum Color. -->
-                                <table style="width: 100%; border-collapse: collapse;">
+                                <table class="stf" style="width: 100%; border-collapse: collapse;">
                                     <thead>
                                         <tr>
                                             <th style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; width: 6%; text-align: center;">No.</th>
@@ -162,43 +163,45 @@
                                         </tr>
                                     </tbody>
                                 </table>
-                            </td>
-                        </tr>
-
-                        <!-- ===== TANDA TANGAN: paling bawah, rata kiri ===== -->
-                        <tr>
-                            <td style="vertical-align: bottom; padding: 0;">
-                                <table style="width: 100%; border-collapse: collapse; page-break-inside: avoid;">
-                                    <tr>
-                                        <td style="width: 25%; padding: 0 12px 0 0; vertical-align: bottom;">Received by.</td>
-                                        <td style="width: 25%; padding: 0 12px 0 0; vertical-align: bottom;">Delivered by.</td>
-                                        <td style="width: 25%; padding: 0 12px 0 0; vertical-align: bottom;">Prepared by.</td>
-                                        <td style="width: 25%; padding: 0; vertical-align: bottom;">Acknowledged by.</td>
-                                    </tr>
-                                    <tr style="height: 60px;">
-                                        <td style="padding: 0;"><div style="height: 60px; width: 90%; border-bottom: 1px solid #000;"></div></td>
-                                        <td style="padding: 0;"><div style="height: 60px; width: 90%; border-bottom: 1px solid #000;"></div></td>
-                                        <td style="padding: 0;"><div style="height: 60px; width: 90%; border-bottom: 1px solid #000;"></div></td>
-                                        <td style="padding: 0;"><div style="height: 60px; width: 90%; border-bottom: 1px solid #000;"></div></td>
-                                    </tr>
-                                    <tr>
-                                        <td style="padding: 3px 0;"></td>
-                                        <td style="padding: 3px 0;"></td>
-                                        <td style="padding: 3px 0;">Logistic</td>
-                                        <td style="padding: 3px 0;">Logistic Manager</td>
-                                    </tr>
-                                </table>
-                            </td>
-                        </tr>
-                    </table>
+                    </div>
                 </div>
 
-                <!-- Footer (kiri bawah) -->
-                <div class="footer" style="font-family: Arial, sans-serif; font-size: 10px;">
-                    <div>Page <span class="page"/> of <span class="topage"/></div>
-                    <div>
-                        Printed By: <t t-out="user.name"/>
-                        on <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M:%S')"/>
+                <!-- Footer per dokumen: tanda tangan (paling bawah) + Page x of y + info cetak.
+                     Footer dipasang wkhtmltopdf di dasar halaman, jadi tanda tangan selalu nempel di
+                     bawah tanpa perlu menghitung tinggi. Konsekuensi: kalau dokumen >1 halaman,
+                     tanda tangan muncul di tiap halaman. -->
+                <div class="footer" style="font-family: Arial, sans-serif; font-size: 12px;">
+                    <style>
+                        /* Bootstrap reboot: td/th = border-style solid + width 0. wkhtmltopdf menggambar itu
+                           sebagai garis hairline di SEMUA sel. Matikan dulu; garis yang dipakai ditulis inline. */
+                        table.stf, table.stf tr, table.stf td, table.stf th { border-style: none; }
+                    </style>
+                    <table class="stf" style="width: 100%; border-collapse: collapse; page-break-inside: avoid;">
+                        <tr>
+                            <td style="width: 25%; padding: 0 12px 0 0; vertical-align: bottom;">Received by.</td>
+                            <td style="width: 25%; padding: 0 12px 0 0; vertical-align: bottom;">Delivered by.</td>
+                            <td style="width: 25%; padding: 0 12px 0 0; vertical-align: bottom;">Prepared by.</td>
+                            <td style="width: 25%; padding: 0; vertical-align: bottom;">Acknowledged by.</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0 12px 0 0;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
+                            <td style="padding: 0 12px 0 0;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
+                            <td style="padding: 0 12px 0 0;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
+                            <td style="padding: 0;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 3px 0;"></td>
+                            <td style="padding: 3px 0;"></td>
+                            <td style="padding: 3px 0;">Logistic</td>
+                            <td style="padding: 3px 0;">Logistic Manager</td>
+                        </tr>
+                    </table>
+                    <div style="font-size: 10px; margin-top: 8px;">
+                        <div>Page <span class="page"/> of <span class="topage"/></div>
+                        <div>
+                            Printed By: <t t-out="user.name"/>
+                            on <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M:%S')"/>
+                        </div>
                     </div>
                 </div>
             </t>
