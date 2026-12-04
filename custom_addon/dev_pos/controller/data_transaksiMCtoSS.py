@@ -4206,7 +4206,9 @@ class DataTransaksiMCtoSS:
                 target_pos_config_ids = [pos_config_dict.get(pos_config['name']) for pos_config in pos_configs_source
                                          if pos_config['id'] in source_pos_config_ids and pos_config_dict.get(pos_config['name'])]
 
-                if not journal_id:
+                # Payment method tanpa journal (mis. Customer Account / pay later) tetap di-sync
+                has_journal = bool(record.get('journal_id'))
+                if has_journal and not journal_id:
                     journal_name = record.get('journal_id')[1] if isinstance(record.get('journal_id'), list) else record.get('journal_id')
                     message_exception = (f"Payment Method '{record.get('name')}' gagal: journal '{journal_name}' "
                                          f"belum ada di store (id_mc journal belum terisi). Sync Master PoS Config / journal dulu.")
@@ -4222,7 +4224,7 @@ class DataTransaksiMCtoSS:
                     try:
                         update_vals = {
                             'id_mc': record.get('id'), 'is_updated': True,
-                            'journal_id': int(journal_id), 'config_ids': target_pos_config_ids,
+                            'journal_id': int(journal_id) if journal_id else False, 'config_ids': target_pos_config_ids,
                             'is_online_payment': record.get('is_online_payment') if record.get('is_online_payment') else False,
                             'split_transactions': record.get('split_transactions') if record.get('split_transactions') else False,
                             'is_card': bool(record.get('is_card')),
@@ -4249,7 +4251,7 @@ class DataTransaksiMCtoSS:
                             'name': record.get('name') if record.get('name') else False,
                             'is_online_payment': record.get('is_online_payment') if record.get('is_online_payment') else False,
                             'split_transactions': record.get('split_transactions') if record.get('split_transactions') else False,
-                            'journal_id': int(journal_id),
+                            'journal_id': int(journal_id) if journal_id else False,
                             'config_ids': target_pos_config_ids,
                             'id_mc': record.get('id'),
                             'is_card': bool(record.get('is_card')),
