@@ -1,12 +1,17 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
 import xmlrpc.client
-from .odoo_client import OdooClient
+import functools
+import inspect
+import logging
+from .odoo_client import OdooClient, OdooConnectionError
 from .data_transaksi import DataTransaksi
 from .data_integrator import DataIntegrator
 from .data_transaksiMCtoSS import DataTransaksiMCtoSS
 from datetime import datetime, timedelta
 from ..models.merchandise_category import MERCHANDISE_CATEGORY_FIELDS
+
+_logger = logging.getLogger(__name__)
 
 class SettingConfig(models.Model):
     _name = "setting.config"
@@ -30,54 +35,74 @@ class SettingConfig(models.Model):
         ('failed', 'Failed'),
         ('success', 'Success')], default='failed', string="Status")
 
+    # ------------------------------------------------------------------
+    # Log note untuk server yang tidak bisa dihubungi (sync di-skip)
+    # ------------------------------------------------------------------
+    def _log_sync_connection_failed(self, server_name, process, error):
+        """Catat ke log.note (MC) bahwa sync ke/dari server ini di-skip karena tidak bisa dihubungi."""
+        message = f"[{process}] Sync di-skip, server {server_name} tidak bisa dihubungi: {error}"
+        _logger.warning(message)
+        try:
+            now = fields.Datetime.now()
+            # savepoint: kegagalan menulis log tidak boleh membatalkan transaksi sync
+            with self.env.cr.savepoint():
+                self.env['log.note'].sudo().create({
+                    'vit_doc_type': 'Koneksi Server',
+                    'vit_trx_key': server_name or '-',
+                    'vit_trx_date': now,
+                    'vit_sync_date': now,
+                    'vit_sync_status': 'Failed',
+                    'vit_sync_desc': message,
+                })
+        except Exception as e:
+            _logger.error(f"Gagal membuat log note koneksi untuk {server_name}: {e}")
+
     def get_config_mc(self):
         search_config = self.env['setting.config'].search([('vit_config_server', '=', 'mc')])
-        if search_config:
-            config_mc = search_config[0]
-            url = config_mc.vit_config_url + "/jsonrpc"
-            db_name = config_mc.vit_config_db
-            username = config_mc.vit_config_username
-            password = config_mc.vit_config_password
-            server_type = config_mc.vit_config_server
-            server_name = config_mc.vit_config_server_name
-            linked_server = config_mc.vit_linked_server
-
-            if linked_server == True:
-                mc_client = OdooClient(url, db_name, username, password, server_name)
-                # raise ValidationError(_(f"{url}, {db_name}, {username}, {password}")) buat check debug ya 
-        else:
+        if not search_config:
             raise ValidationError(_(f"Master Console belum terkonfigurasi"))
-        
-        return mc_client
-    
-    def get_config(self, store):
-        mc_client = self.get_config_mc()
-        ss_clients = []
 
+        config_mc = search_config[0]
+        if not config_mc.vit_linked_server:
+            return None
+
+        url = config_mc.vit_config_url + "/jsonrpc"
+        try:
+            return OdooClient(url, config_mc.vit_config_db, config_mc.vit_config_username,
+                              config_mc.vit_config_password, config_mc.vit_config_server_name)
+        except Exception as e:
+            # MC tidak bisa dihubungi -> tidak ada yang bisa di-sync, catat lalu skip
+            self._log_sync_connection_failed(config_mc.vit_config_server_name or 'MC', 'Koneksi MC', e)
+            return None
+
+    def get_config(self, store):
+        """Kembalikan (mc_client, ss_clients). Store yang tidak bisa dihubungi di-skip dan dicatat
+        di log note. Hasilnya bisa (None, []) / (mc, []) kalau semua server tidak bisa dihubungi."""
         if store:
-            search_config = self.env['setting.config'].search([('id', '=', store)])
+            search_config = self.env['setting.config'].search([('id', 'in', store if isinstance(store, (list, tuple)) else [store])])
         else:
             # get config all store
             search_config = self.env['setting.config'].search([('vit_config_server', '=', 'ss')])
 
-        for configs in search_config:
-            url = configs.vit_config_url + "/jsonrpc"
-            db_name = configs.vit_config_db
-            username = configs.vit_config_username
-            password = configs.vit_config_password
-            server_type = configs.vit_config_server
-            server_name = configs.vit_config_server_name
-            linked_server = configs.vit_linked_server
-            # raise ValidationError(_(f"{url}, {db_name}, {username}, {password}, {server_type}, {server_name}, {linked_server}"))
-
-            if linked_server == True:
-                ss_clients.append(OdooClient(url, db_name, username, password, server_name))
-
-        if mc_client is None or not ss_clients:
+        linked_configs = search_config.filtered(lambda c: c.vit_linked_server)
+        if not linked_configs:
             raise ValueError("Both Master Console and Store Server configurations are required.")
 
+        mc_client = self.get_config_mc()
+        ss_clients = []
+        if mc_client is None:
+            return None, ss_clients
+
+        for configs in linked_configs:
+            url = configs.vit_config_url + "/jsonrpc"
+            try:
+                ss_clients.append(OdooClient(url, configs.vit_config_db, configs.vit_config_username,
+                                             configs.vit_config_password, configs.vit_config_server_name))
+            except Exception as e:
+                self._log_sync_connection_failed(configs.vit_config_server_name, 'Koneksi Store', e)
+
         return mc_client, ss_clients
-    
+
     def get_date(self, datefrom, dateto):
         if datefrom and dateto:
             date_from = datefrom
@@ -619,9 +644,12 @@ class SettingConfig(models.Model):
     def delete_log_note(self):
         mc_client, ss_clients = self.get_config(False)
         for ss_client in ss_clients:
-            integrator_master = DataIntegrator(mc_client, ss_client)
-            integrator_master.set_log_mc.delete_data_log_expired()
-            integrator_master.set_log_ss.delete_data_log_expired()
+            try:
+                integrator_master = DataIntegrator(mc_client, ss_client)
+                integrator_master.set_log_mc.delete_data_log_expired()
+                integrator_master.set_log_ss.delete_data_log_expired()
+            except OdooConnectionError as e:
+                self._log_sync_connection_failed(e.server_name or ss_client.server_name, 'delete_log_note', e)
 
     def transfer_pos_order_invoice(self, mc, ss, datefrom, dateto):
         if mc and ss:
@@ -1393,3 +1421,32 @@ class SettingConfig(models.Model):
             self.vit_config_server_name = 'MC'
         if self.vit_config_server == 'ss':
             self.vit_config_server_name = ''
+
+
+# ----------------------------------------------------------------------
+# Semua fungsi sync (signature: self, mc, ss, datefrom, dateto) dijalankan per store.
+# Kalau satu store (atau MC) putus/timeout di tengah sync, store itu di-skip,
+# dicatat di log note, lalu lanjut ke store berikutnya.
+# ----------------------------------------------------------------------
+def _sync_skip_unreachable(func):
+    @functools.wraps(func)
+    def wrapper(self, mc, ss, datefrom, dateto):
+        if ss is None or ss is False:
+            # dipanggil tanpa client (scheduled action) -> ambil semua store
+            mc, ss = self.get_config(False)
+        if not mc:
+            return False
+        for ss_client in ss or []:
+            try:
+                func(self, mc, [ss_client], datefrom, dateto)
+            except OdooConnectionError as e:
+                self._log_sync_connection_failed(e.server_name or ss_client.server_name, func.__name__, e)
+        return True
+    return wrapper
+
+
+_SYNC_METHOD_PREFIXES = ('create_', 'update_', 'transfer_', 'validate_')
+for _attr, _func in list(vars(SettingConfig).items()):
+    if (callable(_func) and _attr.startswith(_SYNC_METHOD_PREFIXES)
+            and list(inspect.signature(_func).parameters) == ['self', 'mc', 'ss', 'datefrom', 'dateto']):
+        setattr(SettingConfig, _attr, _sync_skip_unreachable(_func))

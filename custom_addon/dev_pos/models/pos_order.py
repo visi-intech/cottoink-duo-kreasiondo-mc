@@ -50,7 +50,9 @@ class POSIntegration(models.Model):
         return ', '.join(p.strip() for p in parts if p and p.strip())
 
     def action_print_shipping_label(self):
-        return self.env.ref('dev_pos.action_report_pos_shipping_label').report_action(self)
+        # config=False: jangan tampilkan wizard "Configure your document layout",
+        # label tidak memakai header/footer company -> langsung unduh PDF
+        return self.env.ref('dev_pos.action_report_pos_shipping_label').report_action(self, config=False)
 
     def generate_pos_order_invoice(self):
         return self._generate_pos_order_invoice()

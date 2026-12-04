@@ -104,6 +104,16 @@ class ManualSyncMCToSSIntegration(models.TransientModel):
         mc_client, ss_clients = self.get_config(store_ids)
         datefrom, dateto = self.get_date(date_from, date_to)
 
+        if not mc_client or not ss_clients:
+            return {'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('Sync Di-skip'),
+                        'message': _("Server tidak bisa dihubungi, sync di-skip. Detail ada di Log Note."),
+                        'type': 'warning',
+                        'sticky': True,
+                    }}
+
         # mc_name = mc_client.server_name
         # ss_names = ", ".join([s.server_name for s in ss_clients])
         # raise UserError(_(f"{mc_client}, {ss_clients} {datefrom}, {dateto}, {master_item_utils}"))
