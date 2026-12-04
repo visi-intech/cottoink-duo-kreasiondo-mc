@@ -1,38 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Template QWeb "STOCK TRANSFER" untuk TS Out / TS In (stock.picking).
-         Action report + paper format ada di stock_transfer_report_action.xml.
-         Layout memakai <table>, bukan grid col-* Bootstrap: wkhtmltopdf versi lama tidak
-         mendukung flexbox, jadi kolom Bootstrap bisa menumpuk ke bawah di PDF.
-         Jangan pakai karakter non-ASCII di sini: wkhtmltopdf bisa salah baca
-         encoding dan menampilkan karakter aneh di PDF. -->
 
     <template id="report_stock_transfer_template">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
-                <!-- Sudah Ready/Done -> qty yang benar-benar dikirim (quantity); sebelum itu -> Demand. -->
                 <t t-set="qty_field" t-value="'quantity' if o.state in ('assigned', 'done') else 'product_uom_qty'"/>
                 <t t-set="moves" t-value="o.move_ids_without_package"/>
                 <t t-set="company" t-value="o.company_id"/>
                 <t t-set="dest_wh" t-value="o.vit_warehouse_dest_id"/>
                 <t t-set="src_wh" t-value="o.vit_warehouse_id"/>
 
-                <!-- class "article" + data-oe-*: dipakai Odoo untuk memisahkan body per dokumen,
-                     supaya footer (Page x of y) cocok dengan body-nya. -->
                 <div class="article"
                      t-att-data-oe-model="o and o._name"
                      t-att-data-oe-id="o and o.id"
                      t-att-data-oe-lang="o and o.env.context.get('lang')">
 
                     <style>
-                        /* Bootstrap reboot memberi border-style solid (lebar 0) ke thead/tbody/tfoot/tr/td/th.
-                           wkhtmltopdf menggambar itu sebagai garis hairline, terutama di tepi luar tabel.
-                           Matikan semuanya; garis yang dipakai ditulis inline di tiap sel. */
                         table.stf, table.stf thead, table.stf tbody, table.stf tfoot, table.stf tr, table.stf td, table.stf th { border-style: none; border-width: 0; }
                     </style>
                     <div style="font-family: Arial, sans-serif; font-size: 12px;">
 
-                                <!-- ===== KOP PERUSAHAAN: rata kanan ===== -->
                                 <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #FFF;">
                                     <tr>
                                         <td style="width: 50%;"></td>
@@ -57,10 +44,8 @@
 
                                 <hr style="border: 0; border-top: 1px solid #000; margin: 8px 0 10px 0;"/>
 
-                                <!-- ===== INFO DOKUMEN: kiri (Attn/Deliver to/Remarks), kanan (judul + grid) ===== -->
                                 <table class="stf" style="width: 100%; border-collapse: collapse; border: 1px solid #FFF;">
                                     <tr>
-                                        <!-- padding-top: Attn/Deliver to/Remarks turun, sejajar bawah kotak judul -->
                                         <td style="width: 46%; vertical-align: top; padding-right: 14px; padding-top: 34px;">
                                             <table class="stf" style="width: 100%; border-collapse: collapse;">
                                                 <tr>
@@ -87,33 +72,31 @@
                                             </table>
                                         </td>
                                         <td style="width: 54%; vertical-align: top;">
-                                            <!-- Judul dalam kotak (border tipis) -->
-                                            <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #000; margin-bottom: 8px;">
+                                            <table class="stf" style="width: 70%; border-collapse: separate; border-spacing: 0; border: 2px solid #000; margin-bottom: 8px;">
                                                 <tr>
                                                     <td style="text-align: center; font-size: 18px; font-weight: bold; padding: 6px;">STOCK TRANSFER</td>
                                                 </tr>
                                             </table>
-                                            <!-- Grid info: hanya garis atas dan bawah -->
-                                            <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0; border-top: 1px solid #000; border-bottom: 1px solid #000;">
+                                            <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0;">
                                                 <tr>
-                                                    <td style="padding: 3px 5px; width: 50%;">
+                                                    <td style="padding: 3px 5px; width: 50%; border-top: 1px solid #000; border-bottom: 1px solid #000;">
                                                         Date : <t t-out="o.date_done or o.scheduled_date" t-options="{'widget': 'date', 'format': 'dd/MM/yyyy'}"/>
                                                     </td>
-                                                    <td style="padding: 3px 5px; width: 50%;">
+                                                    <td style="padding: 3px 5px; width: 50%; border-top: 1px solid #000; border-bottom: 1px solid #000;">
                                                         Order No. : <t t-out="o.name"/>
                                                     </td>
                                                 </tr>
                                                 <tr>
-                                                    <td style="padding: 3px 5px;">Customer Code :</td>
-                                                    <td style="padding: 3px 5px;">
+                                                    <td style="padding: 3px 5px; border-top: 1px solid #000; border-bottom: 1px solid #000;">Customer Code :</td>
+                                                    <td style="padding: 3px 5px; border-top: 1px solid #000; border-bottom: 1px solid #000;">
                                                         Base Document : <t t-out="o.vit_transfer_request_id.doc_num or o.transfer_out_id.name or o.origin or ''"/>
                                                     </td>
                                                 </tr>
                                                 <tr>
-                                                    <td style="padding: 3px 5px;">
+                                                    <td style="padding: 3px 5px; border-top: 1px solid #000; border-bottom: 1px solid #000;">
                                                         ETD : <t t-out="o.scheduled_date" t-options="{'widget': 'date', 'format': 'dd/MM/yyyy'}"/>
                                                     </td>
-                                                    <td style="padding: 3px 5px;">
+                                                    <td style="padding: 3px 5px; border-top: 1px solid #000; border-bottom: 1px solid #000;">
                                                         Delivered From :
                                                         <t t-if="src_wh"><t t-out="src_wh.code"/> - <t t-out="src_wh.name"/></t>
                                                         <t t-else=""><t t-out="o.location_id.display_name"/></t>
@@ -129,9 +112,6 @@
                                     We would like to submit our stock transfer the following
                                 </div>
 
-                                <!-- ===== TABEL BARANG =====
-                                     Header: hanya garis atas dan bawah. Isi: border tipis standar.
-                                     Total: label di kolom sebelum Color. -->
                                 <table class="stf" style="width: 100%; border-collapse: collapse;">
                                     <thead>
                                         <tr>
@@ -145,12 +125,12 @@
                                     </thead>
                                     <tbody>
                                         <tr t-foreach="moves" t-as="line">
-                                            <td t-attf-style="border: 1px solid #000; {{ 'border-bottom: none;' if line_last else '' }} padding: 4px 6px; text-align: center;"><t t-out="line_index + 1"/></td>
-                                            <td t-attf-style="border: 1px solid #000; {{ 'border-bottom: none;' if line_last else '' }} padding: 4px 6px;"><t t-out="line.product_id.default_code or ''"/></td>
-                                            <td t-attf-style="border: 1px solid #000; {{ 'border-bottom: none;' if line_last else '' }} padding: 4px 6px;"><t t-out="line.product_id.name"/></td>
-                                            <td style="border: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.vit_sub_category or line.product_id.vit_category or line.product_id.categ_id.name or ''"/></td>
-                                            <td style="border: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.vit_color or ''"/></td>
-                                            <td style="border: 1px solid #000; padding: 4px 6px; text-align: right;">
+                                            <td t-attf-style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; text-align: center;"><t t-out="line_index + 1"/></td>
+                                            <td t-attf-style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.default_code or ''"/></td>
+                                            <td t-attf-style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.name"/></td>
+                                            <td style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.vit_sub_category or line.product_id.vit_category or line.product_id.categ_id.name or ''"/></td>
+                                            <td style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.vit_color or ''"/></td>
+                                            <td style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; text-align: right;">
                                                 <t t-out="line[qty_field]" t-options="{'widget': 'float', 'precision': 0}"/> PCS
                                             </td>
                                         </tr>
@@ -167,15 +147,8 @@
                     </div>
                 </div>
 
-                <!-- Footer per dokumen: tanda tangan (paling bawah) + Page x of y + info cetak.
-                     Footer dipasang wkhtmltopdf di dasar halaman, jadi tanda tangan selalu nempel di
-                     bawah tanpa perlu menghitung tinggi. Konsekuensi: kalau dokumen >1 halaman,
-                     tanda tangan muncul di tiap halaman. -->
                 <div class="footer" style="font-family: Arial, sans-serif; font-size: 12px;">
                     <style>
-                        /* Bootstrap reboot memberi border-style solid (lebar 0) ke thead/tbody/tfoot/tr/td/th.
-                           wkhtmltopdf menggambar itu sebagai garis hairline, terutama di tepi luar tabel.
-                           Matikan semuanya; garis yang dipakai ditulis inline di tiap sel. */
                         table.stf, table.stf thead, table.stf tbody, table.stf tfoot, table.stf tr, table.stf td, table.stf th { border-style: none; border-width: 0; }
                     </style>
                     <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0; page-break-inside: avoid; border: 1px solid #FFF;">
