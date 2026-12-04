@@ -3748,8 +3748,16 @@ class DataTransaksiMCtoSS:
         except Exception as e:
             print(f"Gagal membuat atau memposting Goods Issue di Source baru: {e}")
 
+    # Field stock.location yang ikut di-sync (selain id_mc) kalau ada di MC dan Store
+    LOCATION_SYNC_FIELDS = ['allow_negative_stock']
+
     def update_location_id_mc(self, model_name, fields, description, date_from, date_to):
-        # Step 1: Find all POS orders eligible for invoicing.
+        """Cocokkan lokasi MC <-> Store lewat complete_name, lalu isi id_mc dan
+        field tambahan (allow_negative_stock). Hanya ditulis kalau nilainya berbeda."""
+        extra_fields = [f for f in fields if f in self.LOCATION_SYNC_FIELDS]
+        # field yang tidak ada di Store (modul belum terpasang) dilewati, sync tetap jalan
+        target_extra = self._existing_fields(self.target_client, model_name, extra_fields) if extra_fields else []
+
         stock_location = self.source_client.call_odoo(
             'object', 'execute_kw',
             self.source_client.db, self.source_client.uid, self.source_client.password,
@@ -3761,29 +3769,45 @@ class DataTransaksiMCtoSS:
         if not stock_location:
             print("No location to transfer.")
             return
-        
+
+        # Ambil semua lokasi Store sekali, dikelompokkan per complete_name
+        target_locations = self.target_client.call_odoo(
+            'object', 'execute_kw',
+            self.target_client.db, self.target_client.uid, self.target_client.password,
+            model_name, 'search_read',
+            [[['complete_name', 'in', [r['complete_name'] for r in stock_location if r.get('complete_name')]]]],
+            {'fields': ['id', 'complete_name', 'id_mc'] + target_extra}
+        )
+        target_by_name = {}
+        for loc in target_locations:
+            target_by_name.setdefault(loc['complete_name'], []).append(loc)
+
+        updated = 0
         for rec in stock_location:
-            complete_name = rec.get('complete_name')
             id_mc = rec.get('id')
+            for res in target_by_name.get(rec.get('complete_name'), []):
+                vals = {}
+                if str(res.get('id_mc') or '') != str(id_mc):
+                    vals['id_mc'] = id_mc
+                for fname in target_extra:
+                    if bool(res.get(fname)) != bool(rec.get(fname)):
+                        vals[fname] = bool(rec.get(fname))
+                if not vals:
+                    continue
+                try:
+                    self.target_client.call_odoo(
+                        'object', 'execute_kw', self.target_client.db,
+                        self.target_client.uid, self.target_client.password,
+                        model_name, 'write',
+                        [[res['id']], vals]
+                    )
+                    updated += 1
+                    print(f"Succes update location {res['complete_name']} in store {res['id']}: {vals}")
+                except Exception as e:
+                    print(f"Gagal update location {res['complete_name']} in store: {e}")
 
-            find_loc_target = self.target_client.call_odoo(
-                'object', 'execute_kw',
-                self.target_client.db, self.target_client.uid, self.target_client.password,
-                model_name, 'search_read',
-                [[['complete_name', '=', complete_name]]],
-                {'fields': fields}
-            )
+        print(f"Update Location selesai: {updated} lokasi diupdate")
 
-            for res in find_loc_target:
-                self.target_client.call_odoo(
-                    'object', 'execute_kw', self.target_client.db,
-                    self.target_client.uid, self.target_client.password,
-                    model_name, 'write',
-                    [[res['id']], {'id_mc': id_mc}]
-                )
-
-                print(f"Succes update id_mc in store {res['id']}")
-                
     def purchase_order_from_mc(self, model_name, fields, description, date_from, date_to):
         try:
             purchase_order = self.source_client.call_odoo('object', 'execute_kw', self.source_client.db,

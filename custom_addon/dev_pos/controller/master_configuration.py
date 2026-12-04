@@ -164,7 +164,7 @@ class SettingConfig(models.Model):
 
         for ss_client in ss_clients:
             integrator_transaksiMCtoSS = DataTransaksiMCtoSS(mc_client, ss_client)
-            integrator_transaksiMCtoSS.update_location_id_mc('stock.location', ['id', 'complete_name'], 'Update ID MC', datefrom, dateto)
+            integrator_transaksiMCtoSS.update_location_id_mc('stock.location', ['id', 'complete_name', 'allow_negative_stock'], 'Update ID MC', datefrom, dateto)
 
     def create_master_employee(self, mc, ss, datefrom, dateto):
         if mc and ss:
@@ -305,7 +305,7 @@ class SettingConfig(models.Model):
 
         for ss_client in ss_clients:
             integrator_transaksiMCtoSS = DataTransaksiMCtoSS(mc_client, ss_client)
-            integrator_transaksiMCtoSS.update_location_id_mc('stock.location', ['id', 'complete_name'], 'Update ID MC', datefrom, dateto)
+            integrator_transaksiMCtoSS.update_location_id_mc('stock.location', ['id', 'complete_name', 'allow_negative_stock'], 'Update ID MC', datefrom, dateto)
     
     def create_payment_method_pos_config_journal_invoicing(self, mc, ss, datefrom, dateto):
         if mc and ss:
