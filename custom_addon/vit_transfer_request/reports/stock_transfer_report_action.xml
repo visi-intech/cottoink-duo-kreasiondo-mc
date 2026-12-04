@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Action report + paper format "STOCK TRANSFER" untuk TS Out / TS In (stock.picking).
+         Dipanggil dari menu Print di form Transfer Out / Transfer In.
+         Isi template ada di stock_transfer_report_template.xml. -->
+
+    <record id="paperformat_stock_transfer_vit" model="report.paperformat">
+        <field name="name">Stock Transfer (A4)</field>
+        <field name="default" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">12</field>
+        <field name="margin_bottom">20</field>
+        <field name="margin_left">12</field>
+        <field name="margin_right">12</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_stock_transfer_vit" model="ir.actions.report">
+        <field name="name">Stock Transfer</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">vit_transfer_request.report_stock_transfer_template</field>
+        <field name="report_file">vit_transfer_request.report_stock_transfer_template</field>
+        <field name="print_report_name">'Stock Transfer - %s' % (object.name or '').replace('/', '-')</field>
+        <field name="paperformat_id" ref="paperformat_stock_transfer_vit"/>
+        <field name="binding_model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

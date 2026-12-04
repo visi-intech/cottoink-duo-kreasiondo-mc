@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Template QWeb "STOCK TRANSFER" untuk TS Out / TS In (stock.picking).
+         Action report + paper format ada di stock_transfer_report_action.xml.
+         Layout memakai <table>, bukan grid col-* Bootstrap: wkhtmltopdf versi lama tidak
+         mendukung flexbox, jadi kolom Bootstrap bisa menumpuk ke bawah di PDF.
+         Jangan pakai karakter non-ASCII di sini: wkhtmltopdf bisa salah baca
+         encoding dan menampilkan karakter aneh di PDF. -->
+
+    <template id="report_stock_transfer_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <!-- Sudah Ready/Done -> qty yang benar-benar dikirim (quantity); sebelum itu -> Demand. -->
+                <t t-set="qty_field" t-value="'quantity' if o.state in ('assigned', 'done') else 'product_uom_qty'"/>
+                <t t-set="moves" t-value="o.move_ids_without_package"/>
+                <t t-set="company" t-value="o.company_id"/>
+                <t t-set="dest_wh" t-value="o.vit_warehouse_dest_id"/>
+                <t t-set="src_wh" t-value="o.vit_warehouse_id"/>
+
+                <!-- class "article" + data-oe-*: dipakai Odoo untuk memisahkan body per dokumen,
+                     supaya footer (Page x of y) cocok dengan body-nya. -->
+                <div class="article"
+                     t-att-data-oe-model="o and o._name"
+                     t-att-data-oe-id="o and o.id"
+                     t-att-data-oe-lang="o and o.env.context.get('lang')">
+
+                    <!-- Tabel luar setinggi area cetak: baris 1 = isi dokumen, baris 2 = tanda tangan
+                         (nempel di paling bawah, tepat di atas footer). -->
+                    <table style="width: 100%; height: 235mm; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 12px;">
+                        <tr>
+                            <td style="vertical-align: top; padding: 0;">
+
+                                <!-- ===== KOP PERUSAHAAN: rata kanan ===== -->
+                                <table style="width: 100%; border-collapse: collapse;">
+                                    <tr>
+                                        <td style="width: 50%;"></td>
+                                        <td style="width: 50%; text-align: right; vertical-align: top;">
+                                            <img t-if="company.logo" t-att-src="image_data_uri(company.logo)"
+                                                 style="max-height: 50px; max-width: 220px;" alt="Logo"/>
+                                            <div t-else="" style="font-size: 26px; font-weight: bold; letter-spacing: 1px;">
+                                                <t t-out="(company.partner_id.name or company.name or '').upper()"/>
+                                            </div>
+                                            <div style="font-weight: bold; margin-top: 2px;"><t t-out="company.name"/></div>
+                                            <div t-if="company.street"><t t-out="company.street"/><t t-if="company.street2">, <t t-out="company.street2"/></t></div>
+                                            <div t-if="company.city or company.zip or company.country_id">
+                                                <t t-out="company.city or ''"/>
+                                                <t t-if="company.zip">, <t t-out="company.zip"/></t>
+                                                <t t-if="company.country_id"> - <t t-out="company.country_id.name"/></t>
+                                            </div>
+                                            <div t-if="company.phone">Telephone: <t t-out="company.phone"/></div>
+                                            <div t-if="company.website"><t t-out="company.website"/></div>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <hr style="border: 0; border-top: 1px solid #000; margin: 8px 0 10px 0;"/>
+
+                                <!-- ===== INFO DOKUMEN: kiri (Attn/Deliver to/Remarks), kanan (judul + grid) ===== -->
+                                <table style="width: 100%; border-collapse: collapse;">
+                                    <tr>
+                                        <!-- padding-top: Attn/Deliver to/Remarks turun, sejajar bawah kotak judul -->
+                                        <td style="width: 46%; vertical-align: top; padding-right: 14px; padding-top: 34px;">
+                                            <table style="width: 100%; border-collapse: collapse;">
+                                                <tr>
+                                                    <td style="width: 24%; vertical-align: top; padding: 2px 0;">Attn</td>
+                                                    <td style="width: 3%; vertical-align: top; padding: 2px 0;">:</td>
+                                                    <td style="padding: 2px 0;"></td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="vertical-align: top; padding: 2px 0;">Deliver to</td>
+                                                    <td style="vertical-align: top; padding: 2px 0;">:</td>
+                                                    <td style="padding: 2px 0;">
+                                                        <t t-if="dest_wh"><t t-out="dest_wh.code"/> - <t t-out="dest_wh.name"/></t>
+                                                        <t t-else=""><t t-out="o.location_dest_id.display_name"/></t>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="vertical-align: top; padding: 2px 0;">Remarks</td>
+                                                    <td style="vertical-align: top; padding: 2px 0;">:</td>
+                                                    <td style="padding: 2px 0;">
+                                                        <t t-if="o.note" t-out="o.note"/>
+                                                        <t t-else=""><t t-out="o.vit_transfer_request_id.vit_notes or ''"/></t>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td style="width: 54%; vertical-align: top;">
+                                            <!-- Judul dalam kotak (border tipis) -->
+                                            <table style="width: 100%; border-collapse: collapse; border: 1px solid #000; margin-bottom: 8px;">
+                                                <tr>
+                                                    <td style="text-align: center; font-size: 18px; font-weight: bold; padding: 6px;">STOCK TRANSFER</td>
+                                                </tr>
+                                            </table>
+                                            <!-- Grid info: hanya garis atas dan bawah -->
+                                            <table style="width: 100%; border-collapse: collapse; border-top: 1px solid #000; border-bottom: 1px solid #000;">
+                                                <tr>
+                                                    <td style="padding: 3px 5px; width: 50%;">
+                                                        Date : <t t-out="o.date_done or o.scheduled_date" t-options="{'widget': 'date', 'format': 'dd/MM/yyyy'}"/>
+                                                    </td>
+                                                    <td style="padding: 3px 5px; width: 50%;">
+                                                        Order No. : <t t-out="o.name"/>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 3px 5px;">Customer Code :</td>
+                                                    <td style="padding: 3px 5px;">
+                                                        Base Document : <t t-out="o.vit_transfer_request_id.doc_num or o.transfer_out_id.name or o.origin or ''"/>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 3px 5px;">
+                                                        ETD : <t t-out="o.scheduled_date" t-options="{'widget': 'date', 'format': 'dd/MM/yyyy'}"/>
+                                                    </td>
+                                                    <td style="padding: 3px 5px;">
+                                                        Delivered From :
+                                                        <t t-if="src_wh"><t t-out="src_wh.code"/> - <t t-out="src_wh.name"/></t>
+                                                        <t t-else=""><t t-out="o.location_id.display_name"/></t>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <div style="margin: 14px 0 6px 0;">
+                                    Dear Sir / Madam,<br/>
+                                    We would like to submit our stock transfer the following
+                                </div>
+
+                                <!-- ===== TABEL BARANG =====
+                                     Header: hanya garis atas dan bawah. Isi: border tipis standar.
+                                     Total: label di kolom sebelum Color. -->
+                                <table style="width: 100%; border-collapse: collapse;">
+                                    <thead>
+                                        <tr>
+                                            <th style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; width: 6%; text-align: center;">No.</th>
+                                            <th style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; width: 22%; text-align: left;">Item Code</th>
+                                            <th style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; text-align: left;">Item Name</th>
+                                            <th style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; width: 18%; text-align: left;">Product Desc</th>
+                                            <th style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; width: 12%; text-align: left;">Color</th>
+                                            <th style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; width: 10%; text-align: right;">Qty</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="moves" t-as="line">
+                                            <td style="border: 1px solid #000; padding: 4px 6px; text-align: center;"><t t-out="line_index + 1"/></td>
+                                            <td style="border: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.default_code or ''"/></td>
+                                            <td style="border: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.name"/></td>
+                                            <td style="border: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.vit_sub_category or line.product_id.vit_category or line.product_id.categ_id.name or ''"/></td>
+                                            <td style="border: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.vit_color or ''"/></td>
+                                            <td style="border: 1px solid #000; padding: 4px 6px; text-align: right;">
+                                                <t t-out="line[qty_field]" t-options="{'widget': 'float', 'precision': 0}"/> PCS
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="3" style="padding: 4px 6px;"></td>
+                                            <td style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; text-align: right; font-weight: bold;">Total</td>
+                                            <td style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px;"></td>
+                                            <td style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; text-align: right; font-weight: bold;">
+                                                <t t-out="sum(moves.mapped(qty_field))" t-options="{'widget': 'float', 'precision': 0}"/> PCS
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+
+                        <!-- ===== TANDA TANGAN: paling bawah, rata kiri ===== -->
+                        <tr>
+                            <td style="vertical-align: bottom; padding: 0;">
+                                <table style="width: 100%; border-collapse: collapse; page-break-inside: avoid;">
+                                    <tr>
+                                        <td style="width: 25%; padding: 0 12px 0 0; vertical-align: bottom;">Received by.</td>
+                                        <td style="width: 25%; padding: 0 12px 0 0; vertical-align: bottom;">Delivered by.</td>
+                                        <td style="width: 25%; padding: 0 12px 0 0; vertical-align: bottom;">Prepared by.</td>
+                                        <td style="width: 25%; padding: 0; vertical-align: bottom;">Acknowledged by.</td>
+                                    </tr>
+                                    <tr style="height: 60px;">
+                                        <td style="padding: 0;"><div style="height: 60px; width: 90%; border-bottom: 1px solid #000;"></div></td>
+                                        <td style="padding: 0;"><div style="height: 60px; width: 90%; border-bottom: 1px solid #000;"></div></td>
+                                        <td style="padding: 0;"><div style="height: 60px; width: 90%; border-bottom: 1px solid #000;"></div></td>
+                                        <td style="padding: 0;"><div style="height: 60px; width: 90%; border-bottom: 1px solid #000;"></div></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 3px 0;"></td>
+                                        <td style="padding: 3px 0;"></td>
+                                        <td style="padding: 3px 0;">Logistic</td>
+                                        <td style="padding: 3px 0;">Logistic Manager</td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- Footer (kiri bawah) -->
+                <div class="footer" style="font-family: Arial, sans-serif; font-size: 10px;">
+                    <div>Page <span class="page"/> of <span class="topage"/></div>
+                    <div>
+                        Printed By: <t t-out="user.name"/>
+                        on <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M:%S')"/>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
