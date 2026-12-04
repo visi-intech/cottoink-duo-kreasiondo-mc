@@ -33,12 +33,12 @@
                     <div style="font-family: Arial, sans-serif; font-size: 12px;">
 
                                 <!-- ===== KOP PERUSAHAAN: rata kanan ===== -->
-                                <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0;">
+                                <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #FFF;">
                                     <tr>
                                         <td style="width: 50%;"></td>
                                         <td style="width: 50%; text-align: right; vertical-align: top;">
                                             <img t-if="company.logo" t-att-src="image_data_uri(company.logo)"
-                                                 style="max-height: 50px; max-width: 220px;" alt="Logo"/>
+                                                 style="max-height: 50px; max-width: 520px;" alt="Logo"/>
                                             <div t-else="" style="font-size: 26px; font-weight: bold; letter-spacing: 1px;">
                                                 <t t-out="(company.partner_id.name or company.name or '').upper()"/>
                                             </div>
@@ -58,7 +58,7 @@
                                 <hr style="border: 0; border-top: 1px solid #000; margin: 8px 0 10px 0;"/>
 
                                 <!-- ===== INFO DOKUMEN: kiri (Attn/Deliver to/Remarks), kanan (judul + grid) ===== -->
-                                <table class="stf" style="width: 100%; border-collapse: collapse;">
+                                <table class="stf" style="width: 100%; border-collapse: collapse; border: 1px solid #FFF;">
                                     <tr>
                                         <!-- padding-top: Attn/Deliver to/Remarks turun, sejajar bawah kotak judul -->
                                         <td style="width: 46%; vertical-align: top; padding-right: 14px; padding-top: 34px;">
@@ -178,7 +178,7 @@
                            Matikan semuanya; garis yang dipakai ditulis inline di tiap sel. */
                         table.stf, table.stf thead, table.stf tbody, table.stf tfoot, table.stf tr, table.stf td, table.stf th { border-style: none; border-width: 0; }
                     </style>
-                    <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0; page-break-inside: avoid;">
+                    <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0; page-break-inside: avoid; border: 1px solid #FFF;">
                         <tr>
                             <td style="width: 25%; padding: 0 10px; text-align: center; vertical-align: bottom;">Received by.</td>
                             <td style="width: 25%; padding: 0 10px; text-align: center; vertical-align: bottom;">Delivered by.</td>
