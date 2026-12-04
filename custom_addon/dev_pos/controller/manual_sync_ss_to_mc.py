@@ -37,6 +37,16 @@ class ManualSyncSSToMCIntegratiion(models.TransientModel):
         mc_client, ss_clients = self.get_config(store_id)
         datefrom, dateto = self.get_date(date_from, date_to)
 
+        if not mc_client or not ss_clients:
+            return {'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('Sync Di-skip'),
+                        'message': _("Server tidak bisa dihubungi, sync di-skip. Detail ada di Log Note."),
+                        'type': 'warning',
+                        'sticky': True,
+                    }}
+
         if master_customer_to_mc:
             self.create_master_customers_from_ss_to_mc(mc_client, ss_clients, datefrom, dateto)
         if master_employee_to_mc:
