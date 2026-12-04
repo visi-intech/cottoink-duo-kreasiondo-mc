@@ -56,6 +56,7 @@
         'views/views_master_type.xml',
         'views/account_account_view.xml',
         'views/end_shift_view.xml',
+        'reports/end_shift_report.xml',
         'views/pos_cashier_log_view.xml',
         'views/favicon.xml',
         'views/pos_orderline_views.xml',

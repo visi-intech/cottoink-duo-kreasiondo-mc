@@ -32,6 +32,7 @@
                     class="oe_highlight" invisible="state not in ('in_progress')"/>
             <button name="action_finish" string="Finish" type="object" 
                     class="oe_highlight" invisible="state not in ('closed')"/>
+            <button name="action_print_end_shift" string="Print" type="object"/>
             <field name="state" widget="statusbar" statusbar_visible="opened,in_progress,closed,finished"/>
           </header>
           <sheet>

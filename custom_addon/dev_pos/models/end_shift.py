@@ -44,6 +44,19 @@ class EndShiftSession(models.Model):
                 ('create_date', '<=', end_date_str)
             ])
 
+    def _vit_report_store(self):
+        """Nama & kode store untuk printout: warehouse dari operation type POS session,
+        fallback ke nama POS config."""
+        self.ensure_one()
+        config = self.session_id.config_id
+        warehouse = config.picking_type_id.warehouse_id
+        if warehouse:
+            return {'code': warehouse.code or '', 'name': warehouse.name or ''}
+        return {'code': '', 'name': config.name or ''}
+
+    def action_print_end_shift(self):
+        return self.env.ref('dev_pos.action_report_end_shift').report_action(self, config=False)
+
     def action_view_pos_orders(self):
         self.ensure_one()
         

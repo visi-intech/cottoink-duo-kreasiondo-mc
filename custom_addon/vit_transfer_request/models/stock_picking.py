@@ -39,8 +39,17 @@ class StockPicking(models.Model):
                                    help='Technical: dokumen ini memakai operation type TS In.')
     vit_is_ts_out = fields.Boolean(string='Is TS Out', compute='_compute_vit_is_ts_out',
                                     help='Technical: dokumen ini memakai operation type TS Out.')
+    vit_hide_origin = fields.Boolean(compute='_compute_vit_hide_origin',
+                                     help='Technical: Source Document hanya berisi nomor Transfer Request, '
+                                          'jadi disembunyikan supaya tidak dobel dengan field Transfer Request.')
     ts_in_ids = fields.One2many('stock.picking', 'transfer_out_id', string='TS In')
     ts_in_count = fields.Integer(string='TS In', compute='_compute_ts_in_count')
+
+    @api.depends('origin', 'vit_transfer_request_id.doc_num')
+    def _compute_vit_hide_origin(self):
+        for picking in self:
+            doc_num = picking.vit_transfer_request_id.doc_num
+            picking.vit_hide_origin = bool(doc_num) and (picking.origin or '').strip() == doc_num.strip()
 
     @staticmethod
     def _vit_normalize_type_name(name):

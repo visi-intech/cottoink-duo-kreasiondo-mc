@@ -49,14 +49,16 @@
                    readonly="state in ['assigned', 'done']"/>
             <!-- TS Out / TS In: Source & Destination Location dipindah ke sini dari kolom kiri
                  (di kolom kiri diganti Source & Destination Warehouse). Dokumen lain tidak berubah. -->
+            <!-- Readonly: terisi otomatis dari Source / Destination Warehouse. force_save supaya
+                 nilai hasil onchange tetap tersimpan. -->
             <field name="location_id" options="{'no_create': True}"
                    groups="stock.group_stock_multi_locations"
                    invisible="not vit_is_ts_out and not vit_is_ts_in"
-                   readonly="state in ['assigned', 'done', 'cancel']"/>
+                   readonly="1" force_save="1"/>
             <field name="location_dest_id" options="{'no_create': True}"
                    groups="stock.group_stock_multi_locations"
                    invisible="not vit_is_ts_out and not vit_is_ts_in"
-                   readonly="state in ['assigned', 'done', 'cancel']"/>
+                   readonly="1" force_save="1"/>
         </xpath>
         <!-- Scan barcode: hanya TS Out, di atas daftar produk (tab Operations) -->
         <xpath expr="//page[@name='operations']/field[@name='move_ids_without_package']" position="before">
@@ -65,9 +67,14 @@
                    readonly="state in ['assigned', 'done', 'cancel']"/>
           </group>
         </xpath>
-        <!-- Dokumen TS In: Source Document bawaan disembunyikan, diganti TS Out Reference -->
+        <!-- Dokumen TS In: Source Document bawaan disembunyikan, diganti TS Out Reference.
+             TS Out: Source Document disembunyikan kalau isinya hanya nomor Transfer Request
+             (sudah tampil di field Transfer Request). -->
+        <xpath expr="//field[@name='origin']" position="before">
+          <field name="vit_hide_origin" invisible="1"/>
+        </xpath>
         <xpath expr="//field[@name='origin']" position="attributes">
-          <attribute name="invisible">vit_is_ts_in</attribute>
+          <attribute name="invisible">vit_is_ts_in or vit_hide_origin</attribute>
         </xpath>
         <xpath expr="//field[@name='vit_transfer_request_id']" position="attributes">
           <attribute name="force_save">1</attribute>

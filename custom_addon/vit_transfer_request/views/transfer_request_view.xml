@@ -31,17 +31,15 @@
       <field name="arch" type="xml">
         <form>
           <header>
-            <button name="action_submit" string="Submit" type="object"
-                    class="oe_highlight" invisible="state != 'draft'"/>
             <button name="action_create_transfer_out" string="Confirm" type="object"
-                    class="oe_highlight" invisible="state != 'in_progress' or has_active_transfer_out"/>
+                    class="oe_highlight" invisible="state not in ('draft', 'in_progress') or has_active_transfer_out"/>
             <button name="action_reset_draft" string="Reset to Draft" type="object"
                     invisible="state != 'cancel'"/>
             <button name="action_cancel" string="Cancel" type="object"
                     invisible="state in ('done', 'cancel')"/>
             <field name="has_active_transfer_out" invisible="1"/>
             <field name="state" widget="statusbar"
-                   statusbar_visible="in_progress,done"/>
+                   statusbar_visible="draft,in_progress,done"/>
           </header>
           <sheet>
             <div class="oe_button_box" name="button_box">

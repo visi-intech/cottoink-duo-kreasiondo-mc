@@ -58,7 +58,7 @@ class TransferRequest(models.Model):
         ('in_progress', 'In Progress'),
         ('done', 'Done'),
         ('cancel', 'Cancelled'),
-    ], string='Status', default='in_progress', required=True, readonly=True, copy=False, tracking=True)
+    ], string='Status', default='draft', required=True, readonly=True, copy=False, tracking=True)
 
     line_ids = fields.One2many('transfer.request.line', 'request_id', string='Request Lines', copy=True)
 
@@ -107,7 +107,9 @@ class TransferRequest(models.Model):
     # available = on hand source location - sisa qty ITR lain yang masih In Progress
     # ------------------------------------------------------------------
     BLOCKING_STATES = ('draft', 'in_progress')   # state ITR yang dicek saat dibuat/diubah/confirm
-    RESERVING_STATES = ('in_progress',)          # state ITR lain yang dianggap memakai stock
+    # Draft ikut memakai stock supaya perilakunya sama seperti sebelum ada status Draft
+    # (dulu request baru langsung In Progress)
+    RESERVING_STATES = ('draft', 'in_progress')  # state ITR lain yang dianggap memakai stock
 
     @api.model
     def _get_reserved_qty(self, location, products, exclude_ids=()):
@@ -284,8 +286,8 @@ class TransferRequest(models.Model):
 
     def action_create_transfer_out(self):
         self.ensure_one()
-        if self.state != 'in_progress':
-            raise UserError(_("Transfer Out hanya bisa dibuat dari request dengan status In Progress."))
+        if self.state not in ('draft', 'in_progress'):
+            raise UserError(_("Transfer Out hanya bisa dibuat dari request dengan status Draft / In Progress."))
         if not self.line_ids:
             raise UserError(_("Transfer Request %s belum punya item.", self.doc_num))
         # Guard anti dobel: tombol sudah disembunyikan di UI, ini jaga-jaga untuk klik ganda /
@@ -302,6 +304,11 @@ class TransferRequest(models.Model):
             lambda l: float_compare(l.qty_remaining, 0.0, precision_digits=precision) > 0)
         if not lines:
             raise UserError(_("Semua item pada request %s sudah ditransfer.", self.doc_num))
+
+        if self.state == 'draft':
+            # Confirm pertama: Draft -> In Progress (cek stock seperti Submit)
+            self.state = 'in_progress'
+            self._check_stock_available()
 
         picking_type = self._get_transfer_out_picking_type()
         picking = self.env['stock.picking'].create(

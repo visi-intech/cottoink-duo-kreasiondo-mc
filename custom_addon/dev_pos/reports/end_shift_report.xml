@@ -1,0 +1,115 @@
+<odoo>
+  <data>
+
+    <record id="action_report_end_shift" model="ir.actions.report">
+      <field name="name">End Shift</field>
+      <field name="model">end.shift</field>
+      <field name="report_type">qweb-pdf</field>
+      <field name="report_name">dev_pos.report_end_shift</field>
+      <field name="report_file">dev_pos.report_end_shift</field>
+      <field name="print_report_name">'Shift - %s' % ((object.doc_num or object.cashier_id.name or '').replace('/', '-'))</field>
+      <field name="binding_model_id" ref="model_end_shift"/>
+      <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_end_shift">
+      <t t-call="web.html_container">
+        <t t-foreach="docs" t-as="o">
+          <t t-set="store" t-value="o._vit_report_store()"/>
+          <t t-set="state_label" t-value="dict(o._fields['state'].selection).get(o.state, o.state)"/>
+          <div class="page" style="font-family: Arial, sans-serif; font-size: 12px;">
+
+            <div style="text-align: center; margin-bottom: 12px;">
+              <div style="font-size: 18px; font-weight: bold;">END OF SHIFT</div>
+              <div style="font-size: 14px; font-weight: bold;">
+                <t t-if="store['code']"><t t-esc="store['code']"/> - </t><t t-esc="store['name']"/>
+              </div>
+            </div>
+
+            <table style="width: 100%; margin-bottom: 12px;">
+              <tr>
+                <td style="width: 18%;">Store</td>
+                <td style="width: 2%;">:</td>
+                <td style="width: 30%;"><t t-if="store['code']"><t t-esc="store['code']"/> - </t><t t-esc="store['name']"/></td>
+                <td style="width: 18%;">Status</td>
+                <td style="width: 2%;">:</td>
+                <td style="width: 30%;"><t t-esc="state_label"/></td>
+              </tr>
+              <tr>
+                <td>Shift Number</td><td>:</td><td><t t-esc="o.doc_num or '-'"/></td>
+                <td>Integrated</td><td>:</td><td><t t-esc="'Ya' if o.is_integrated else 'Tidak'"/></td>
+              </tr>
+              <tr>
+                <td>Cashier</td><td>:</td><td><t t-esc="o.cashier_id.name or '-'"/></td>
+                <td>POS Orders</td><td>:</td><td><t t-esc="o.pos_order_count"/></td>
+              </tr>
+              <tr>
+                <td>Session</td><td>:</td><td><t t-esc="o.session_id.name or '-'"/></td>
+                <td>Modal</td><td>:</td>
+                <td><t t-esc="o.modal" t-options="{'widget': 'float', 'precision': 2}"/></td>
+              </tr>
+              <tr>
+                <td>Start Date</td><td>:</td><td><span t-field="o.start_date"/></td>
+                <td>End Date</td><td>:</td><td><span t-field="o.end_date"/></td>
+              </tr>
+            </table>
+
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="background-color: #eeeeee;">
+                  <th style="border: 1px solid #000; padding: 4px; text-align: center; width: 5%;">No</th>
+                  <th style="border: 1px solid #000; padding: 4px; text-align: left; width: 20%;">Date</th>
+                  <th style="border: 1px solid #000; padding: 4px; text-align: left;">Payment Method</th>
+                  <th style="border: 1px solid #000; padding: 4px; text-align: right; width: 17%;">Amount</th>
+                  <th style="border: 1px solid #000; padding: 4px; text-align: right; width: 17%;">Expected Amount</th>
+                  <th style="border: 1px solid #000; padding: 4px; text-align: right; width: 17%;">Difference</th>
+                </tr>
+              </thead>
+              <tbody>
+                <t t-foreach="o.line_ids" t-as="line">
+                  <tr>
+                    <td style="border: 1px solid #000; padding: 4px; text-align: center;"><t t-esc="line_index + 1"/></td>
+                    <td style="border: 1px solid #000; padding: 4px;"><span t-field="line.payment_date"/></td>
+                    <td style="border: 1px solid #000; padding: 4px;"><t t-esc="line.payment_method_id.name"/></td>
+                    <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="line.amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                    <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="line.expected_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                    <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="line.amount_difference" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                  </tr>
+                </t>
+                <tr t-if="not o.line_ids">
+                  <td colspan="6" style="border: 1px solid #000; padding: 4px; text-align: center;">Tidak ada data</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr style="font-weight: bold;">
+                  <td colspan="3" style="border: 1px solid #000; padding: 4px; text-align: right;">Total</td>
+                  <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="sum(o.line_ids.mapped('amount'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                  <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="sum(o.line_ids.mapped('expected_amount'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                  <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="sum(o.line_ids.mapped('amount_difference'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                </tr>
+              </tfoot>
+            </table>
+
+            <div style="margin-top: 12px;">
+              <div style="font-weight: bold;">Notes:</div>
+              <div style="border: 1px solid #000; padding: 6px; min-height: 40px; white-space: pre-wrap;"><t t-esc="o.vit_notes or ''"/></div>
+            </div>
+
+            <table style="width: 100%; margin-top: 30px; text-align: center;">
+              <tr>
+                <td style="width: 50%;">Kasir</td>
+                <td style="width: 50%;">Supervisor</td>
+              </tr>
+              <tr><td style="height: 60px;"></td><td></td></tr>
+              <tr>
+                <td>( <t t-esc="o.cashier_id.name or '..................'"/> )</td>
+                <td>( .................................. )</td>
+              </tr>
+            </table>
+          </div>
+        </t>
+      </t>
+    </template>
+
+  </data>
+</odoo>
