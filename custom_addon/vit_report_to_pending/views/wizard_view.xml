@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_vit_report_to_pending_wizard_form" model="ir.ui.view">
+        <field name="name">vit.report.to.pending.wizard.form</field>
+        <field name="model">vit.report.to.pending.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Report TO Pending">
+                <group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_print_xlsx" string="Download XLSX" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_vit_report_to_pending_wizard" model="ir.actions.act_window">
+        <field name="name">Report TO Pending</field>
+        <field name="res_model">vit.report.to.pending.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_vit_report_to_pending"
+              name="Report TO Pending"
+              parent="stock.menu_warehouse_report"
+              action="action_vit_report_to_pending_wizard"
+              sequence="100"/>
+
+    <record id="action_report_to_pending_xlsx" model="ir.actions.report">
+        <field name="name">Report TO Pending XLSX</field>
+        <field name="model">vit.report.to.pending.wizard</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">vit_report_to_pending.report_to_pending_xlsx</field>
+        <field name="report_file">TO_Pending</field>
+        <field name="print_report_name">'TO_Pending_%s_%s' % (object.date_from, object.date_to)</field>
+    </record>
+</odoo>
