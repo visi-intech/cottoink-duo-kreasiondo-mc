@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="posvit.res_config_edition" t-inherit="res_config_edition" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('user-heading')]/h3" position="replace">
+            <h3 class="px-0">POSVIT Version 1</h3>
+        </xpath>
+        <xpath expr="//small" position="replace">
+            <small>Copyright &#169; 2026 by <a href="https://visiintechsupport.odoo.com/" target="_blank" style="text-decoration: underline;">Visi Intech</a></small>
+        </xpath>
+    </t>
+</templates>

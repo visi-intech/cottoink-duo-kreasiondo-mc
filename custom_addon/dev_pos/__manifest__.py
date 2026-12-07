@@ -10,6 +10,7 @@
     'website': "https://www.Visi-Intech.com",
     'depends': ['base', 'sale', 'stock', 'point_of_sale', 'account', 'mrp', 'loyalty', 'sale_loyalty', 'purchase', 'hr', 'l10n_id', 'l10n_id_efaktur', 'stock_no_negative'], #, 'l10n_id_efaktur_coretax'
     'data': [
+        'views/posvit_branding_templates.xml',
         # 'security/hr_security.xml',
         'security/security.xml',
         'security/ir.model.access.csv',
@@ -71,6 +72,7 @@
         'reports/pos_order_shipping_label.xml',
         'views/res_config_settings_view.xml',
         'views/login_page.xml',
+        'views/about_posvit_view.xml',
         # 'reports/sales_report_view.xml',
         # 'reports/sales_report_menu_view.xml',
         # 'reports/report_layout_templates.xml',
@@ -78,8 +80,14 @@
         # 'reports/portal_templates.xml',
     ],
     'assets': {
+        'point_of_sale._assets_pos': [
+            'dev_pos/static/src/js/posvit_branding_terms.js',
+        ],
         'web.assets_backend': [
             'dev_pos/static/src/xml/button_generate_report.xml',
+            'dev_pos/static/src/xml/res_config_edition.xml',
+            'dev_pos/static/src/js/posvit_branding_terms.js',
+            'dev_pos/static/src/js/posvit_branding_menu.js',
             'dev_pos/static/src/js/button_generate_report.js',
             'dev_pos/static/src/js/web_title.js',
             'dev_pos/static/src/css/theme_custom.css',
