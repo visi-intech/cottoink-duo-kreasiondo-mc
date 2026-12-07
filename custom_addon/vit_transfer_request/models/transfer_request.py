@@ -106,11 +106,12 @@ class TransferRequest(models.Model):
     # Blocking stock: qty TR tidak boleh melebihi stock available gudang
     # available = on hand source location
     #             - qty TS Out yang belum Done (Draft / Waiting / Ready) dari lokasi ini
-    #             - sisa qty TR lain (Draft / In Progress) yang belum tercakup TS Out
+    #             - sisa qty TR lain yang masih Draft (TR In Progress tidak dihitung; stock-nya
+    #               sudah terwakili TS Out yang belum Done di atas)
     # Dihitung ulang setiap kali dibaca (field compute tidak disimpan).
     # ------------------------------------------------------------------
     BLOCKING_STATES = ('draft', 'in_progress')   # state TR yang dicek saat dibuat/diubah/confirm
-    RESERVING_STATES = ('draft', 'in_progress')  # state TR lain yang dianggap memakai stock
+    RESERVING_STATES = ('draft',)                # state TR lain yang dianggap memakai stock
     PENDING_MOVE_EXCLUDED_STATES = ('done', 'cancel')
 
     @api.model
@@ -119,7 +120,7 @@ class TransferRequest(models.Model):
         1. TS Out yang belum Done/Cancel dari lokasi ini (termasuk Draft). Qty = Quantity yang
            sudah diisi user kalau ada, kalau belum pakai Demand. TS Out milik TR yang sedang
            dibuka (exclude_ids) tidak dihitung.
-        2. Sisa qty TR lain (Draft / In Progress) dikurangi qty TS Out-nya yang sudah dihitung
+        2. Sisa qty TR lain yang masih Draft dikurangi qty TS Out-nya yang sudah dihitung
            di poin 1, supaya tidak terhitung dua kali.
         Return {product_id: qty}."""
         if not products:
@@ -410,7 +411,7 @@ class TransferRequestLine(models.Model):
     qty_available = fields.Float(string='Stock Available', compute='_compute_qty_available',
                                  digits=(16, 3),
                                  help='On hand di source location dikurangi qty TS Out yang belum Done '
-                                      '(termasuk Draft) dan sisa qty TR lain yang masih Draft / In Progress '
+                                      '(termasuk Draft) dan sisa qty TR lain yang masih Draft '
                                       '(dalam UoM produk). Dihitung ulang setiap kali dibuka.')
 
     def _qty_in_product_uom(self, qty):

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- "Powered by Odoo" di email, portal, dan halaman offline diganti POSVIT.
+         Template asli: mail/data/mail_templates_email_layouts.xml,
+         portal/views/portal_templates.xml, web/views/webclient_templates.xml -->
+
+    <template id="mail_notification_layout_posvit" inherit_id="mail.mail_notification_layout">
+        <xpath expr="//div[contains(text(), 'Powered by')]/a" position="replace">
+            <a target="_blank" href="https://visiintechsupport.odoo.com/"
+               t-att-style="'color: ' + (company.email_secondary_color or '#875A7B') + ';'">POSVIT</a>
+        </xpath>
+    </template>
+
+    <template id="mail_notification_light_posvit" inherit_id="mail.mail_notification_light">
+        <xpath expr="//td[contains(text(), 'Powered by')]/a" position="replace">
+            <a target="_blank" href="https://visiintechsupport.odoo.com/"
+               t-att-style="'color: ' + (company.email_secondary_color or '#875A7B') + ';'">POSVIT</a>
+        </xpath>
+    </template>
+
+    <template id="portal_record_sidebar_posvit" inherit_id="portal.portal_record_sidebar">
+        <xpath expr="//div[contains(@class, 'text-muted') and contains(text(), 'Powered by')]" position="replace">
+            <div class="d-none d-lg-block mt-5 small text-center text-muted">
+                Powered by <a target="_blank" href="https://visiintechsupport.odoo.com/" title="POSVIT">POSVIT</a>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="brand_promotion_message_posvit" inherit_id="web.brand_promotion_message">
+        <xpath expr="//t[@t-set='odoo_logo']" position="replace">
+            <t t-set="odoo_logo">
+                <a target="_blank" href="https://visiintechsupport.odoo.com/" class="badge text-bg-light">POSVIT</a>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="webclient_offline_posvit" inherit_id="web.webclient_offline">
+        <xpath expr="//p[contains(text(), 'Odoo will load')]" position="replace">
+            <p>Check your network connection and come back here. POSVIT will load as soon as you're back online.</p>
+        </xpath>
+    </template>
+</odoo>
