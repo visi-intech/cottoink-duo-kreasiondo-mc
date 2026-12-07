@@ -14,4 +14,7 @@ class StockWarehouse(models.Model):
     _rec_names_search = ['name', 'code']
 
     location_transit = fields.Many2one('stock.location', string="Transit Location")
+    is_store = fields.Boolean(string="Is Store", default=False,
+                              help="Centang kalau warehouse ini adalah Store. Warehouse Store tidak bisa "
+                                   "dipilih sebagai Source Warehouse TS Out di MC (TS Out Store dibuat di Store).")
     is_send_to_store = fields.Boolean(string="Is Send to Store", default=False)

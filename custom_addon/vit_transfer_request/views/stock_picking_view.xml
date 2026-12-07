@@ -20,6 +20,7 @@
              pada TS Out / TS In. Field lokasi aslinya disembunyikan untuk dua tipe itu saja. -->
         <xpath expr="//field[@name='location_dest_id'][@groups='stock.group_stock_multi_locations']" position="after">
             <field name="vit_warehouse_id"
+                   domain="[('is_store', '=', False)] if vit_is_ts_out else []"
                    options="{'no_create': True, 'no_quick_create': True}"
                    invisible="not vit_is_ts_out and not vit_is_ts_in"
                    required="vit_is_ts_out"

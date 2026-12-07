@@ -432,6 +432,22 @@ class StockMove(models.Model):
             requests._update_fulfilment_state()
         return moves_done
 
+    @api.constrains('vit_warehouse_id', 'picking_type_id')
+    def _check_vit_ts_out_source_not_store(self):
+        """TS Out yang dibuat user di MC: Source Warehouse tidak boleh warehouse Store
+        (is_store). Dikecualikan: TS Out hasil sync dari Store (vit_trxid terisi) dan
+        TS Out dari Transfer Request yang Source Warehouse-nya sama dengan request."""
+        for picking in self:
+            warehouse = picking.vit_warehouse_id
+            if not warehouse.is_store or not picking.vit_is_ts_out or picking.vit_trxid:
+                continue
+            request = picking.vit_transfer_request_id
+            if request and request.warehouse_id == warehouse:
+                continue
+            raise ValidationError(_(
+                "Source Warehouse %(wh)s adalah Store. TS Out dari warehouse Store tidak bisa "
+                "dibuat di MC, pilih warehouse yang bukan Store.", wh=warehouse.display_name))
+
     @api.constrains('product_uom_qty', 'quantity', 'state', 'vit_transfer_request_line_id')
     def _check_vit_not_over_transfer_request(self):
         """TS Out boleh kurang dari Transfer Request, tetapi tidak boleh lebih."""

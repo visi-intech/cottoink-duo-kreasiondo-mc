@@ -10,6 +10,7 @@
         <xpath expr="//field[@name='code']" position="after">
             <field name="location_transit"/>
             <field name="is_send_to_store"/>
+            <field name="is_store"/>
         </xpath>
       </field>
     </record>
