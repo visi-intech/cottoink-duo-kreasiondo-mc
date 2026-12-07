@@ -71,7 +71,9 @@
       <field name="inherit_id" ref="stock.view_picking_form"/>
       <field name="arch" type="xml">
         <xpath expr="//field[@name='scheduled_date']" position="after">
+            <!-- Delivery (outgoing) selalu di-backdate, flag tidak dipakai -->
             <field name="vit_backdate_done"
+                   invisible="picking_type_code == 'outgoing'"
                    readonly="state in ('done', 'cancel')"/>
         </xpath>
       </field>

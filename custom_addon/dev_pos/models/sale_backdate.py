@@ -48,13 +48,8 @@ class SaleOrder(models.Model):
                 date_order_naive = date_order_naive.replace(hour=0, minute=0, second=0, microsecond=0)
             else:
                 date_order_naive = datetime.combine(date_order_naive, datetime.min.time())
-            # date_order sudah lewat (SO backdate) -> Delivery otomatis Backdate Date Done
-            local_date = fields.Datetime.context_timestamp(order, order.date_order).date() \
-                if isinstance(order.date_order, datetime) else order.date_order
-            deliveries.sudo().write({
-                'scheduled_date': date_order_naive,
-                'vit_backdate_done': local_date < fields.Date.context_today(order),
-            })
+            # Delivery (outgoing) selalu di-backdate ke Scheduled Date saat Validate
+            deliveries.sudo().write({'scheduled_date': date_order_naive})
             _logger.info("Backdate (SO): set scheduled_date=%s untuk SO %s", date_order_naive, order.name)
         return res
 
@@ -72,13 +67,13 @@ class SaleOrder(models.Model):
 class StockPicking(models.Model):
     _inherit = 'stock.picking'
 
-    # Backdate Date Done untuk SEMUA tipe picking (Delivery, Receipt, Internal,
-    # Goods Receipt/Issue, TS Out/TS In, dst). Opt-in lewat centang supaya alur
-    # otomatis tidak ikut ter-backdate tanpa sengaja: Receipt PO (scheduled_date =
-    # rencana kedatangan), TS Out dari Transfer Request (validate bisa beberapa hari
-    # kemudian), TS Out/TS In hasil sync Store, dokumen dari API SAP.
-    # Tercentang otomatis: (1) Scheduled Date diubah ke tanggal lewat di form,
-    # (2) Delivery dari SO yang date_order-nya sudah lewat.
+    # Delivery (outgoing): SELALU di-backdate ke Scheduled Date (dari SO = date_order),
+    # tanpa flag. Tipe lain (Receipt, Internal, Goods Receipt/Issue, TS Out/TS In, dst):
+    # opt-in lewat flag ini, supaya alur otomatis tidak ikut ter-backdate tanpa sengaja:
+    # Receipt PO (scheduled_date = rencana kedatangan), TS Out dari Transfer Request
+    # (validate bisa beberapa hari kemudian), TS Out/TS In hasil sync Store.
+    # Tercentang otomatis saat Scheduled Date diubah ke tanggal lewat di form, atau
+    # dari API SAP (date_done).
     vit_backdate_done = fields.Boolean(
         string='Backdate Date Done', copy=False, tracking=True,
         help="Kalau dicentang, saat Validate: Date Done, tanggal stock move, "
@@ -125,16 +120,34 @@ class StockPicking(models.Model):
             return False
         return backdate
 
-    def _get_backdate(self):
-        """Tanggal backdate untuk semua tipe picking: hanya kalau Backdate Date Done
-        dicentang. Tanggal = Scheduled Date (fallback date_order SO untuk Delivery)."""
+    def _get_backdate_for_delivery(self):
+        """Delivery (outgoing): selalu Scheduled Date, fallback date_order SO."""
+        self.ensure_one()
+        if self.picking_type_code != 'outgoing':
+            return False
+        if self.scheduled_date:
+            return self.scheduled_date
+        if self.origin:
+            so = self.env['sale.order'].search([('name', '=', self.origin)], limit=1)
+            if so and so.date_order:
+                return so.date_order
+        return False
+
+    def _get_backdate_for_manual(self):
+        """Tipe selain outgoing: hanya kalau Backdate Date Done dicentang."""
         self.ensure_one()
         if not self.vit_backdate_done:
             return False
-        backdate = self.scheduled_date
-        if not backdate and self.origin and self.picking_type_code == 'outgoing':
-            so = self.env['sale.order'].search([('name', '=', self.origin)], limit=1)
-            backdate = so.date_order if so else False
+        return self.scheduled_date
+
+    def _get_backdate(self):
+        """Tanggal backdate saat Validate. Masa depan diabaikan (Date Done tidak boleh
+        di masa depan)."""
+        self.ensure_one()
+        if self.picking_type_code == 'outgoing':
+            backdate = self._get_backdate_for_delivery()
+        else:
+            backdate = self._get_backdate_for_manual()
         return self._vit_backdate_not_future(backdate)
 
     @api.model
@@ -230,7 +243,7 @@ class StockPicking(models.Model):
         self.env['stock.valuation.layer'].invalidate_model(['create_date', 'write_date'])
 
     def button_validate(self):
-        """Backdate semua tipe picking yang Backdate Date Done-nya dicentang.
+        """Backdate Delivery (selalu) dan tipe lain yang Backdate Date Done-nya dicentang.
         Picking tanpa backdate divalidasi bersama dalam satu panggilan (perilaku standar)."""
         backdates = {}
         for picking in self:
