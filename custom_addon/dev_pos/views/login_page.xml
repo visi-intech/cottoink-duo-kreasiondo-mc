@@ -3,7 +3,7 @@
     <!-- Halaman login: "Powered by Odoo" diganti "Powered by POSVIT" -->
     <template id="remove_powered_by_odoo" inherit_id="web.login_layout">
         <xpath expr="//a[contains(@href, 'utm_medium=auth')]" position="replace">
-            <span>Powered by <span>POSVIT</span></span>
+            <a href="https://visiintechsupport.odoo.com/" target="_blank">Powered by <span>POSVIT</span></a>
         </xpath>
     </template>
 </odoo>
