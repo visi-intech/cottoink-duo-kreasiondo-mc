@@ -103,20 +103,51 @@ class TransferRequest(models.Model):
                 raise ValidationError(_("Source Location dan Destination Location tidak boleh sama."))
 
     # ------------------------------------------------------------------
-    # Blocking stock: qty ITR tidak boleh melebihi stock available gudang
-    # available = on hand source location - sisa qty ITR lain yang masih In Progress
+    # Blocking stock: qty TR tidak boleh melebihi stock available gudang
+    # available = on hand source location
+    #             - qty TS Out yang belum Done (Draft / Waiting / Ready) dari lokasi ini
+    #             - sisa qty TR lain (Draft / In Progress) yang belum tercakup TS Out
+    # Dihitung ulang setiap kali dibaca (field compute tidak disimpan).
     # ------------------------------------------------------------------
-    BLOCKING_STATES = ('draft', 'in_progress')   # state ITR yang dicek saat dibuat/diubah/confirm
-    # Draft ikut memakai stock supaya perilakunya sama seperti sebelum ada status Draft
-    # (dulu request baru langsung In Progress)
-    RESERVING_STATES = ('draft', 'in_progress')  # state ITR lain yang dianggap memakai stock
+    BLOCKING_STATES = ('draft', 'in_progress')   # state TR yang dicek saat dibuat/diubah/confirm
+    RESERVING_STATES = ('draft', 'in_progress')  # state TR lain yang dianggap memakai stock
+    PENDING_MOVE_EXCLUDED_STATES = ('done', 'cancel')
 
     @api.model
     def _get_reserved_qty(self, location, products, exclude_ids=()):
-        """Sisa qty (UoM produk) ITR lain In Progress di source location yang sama.
+        """Qty (UoM produk) yang sudah 'dipakai' di source location, per produk:
+        1. TS Out yang belum Done/Cancel dari lokasi ini (termasuk Draft). Qty = Quantity yang
+           sudah diisi user kalau ada, kalau belum pakai Demand. TS Out milik TR yang sedang
+           dibuka (exclude_ids) tidak dihitung.
+        2. Sisa qty TR lain (Draft / In Progress) dikurangi qty TS Out-nya yang sudah dihitung
+           di poin 1, supaya tidak terhitung dua kali.
         Return {product_id: qty}."""
         if not products:
             return {}
+        exclude_ids = set(exclude_ids or ())
+        reserved = {}
+
+        def add(product_id, qty):
+            reserved[product_id] = reserved.get(product_id, 0.0) + qty
+
+        # 1. TS Out yang belum Done
+        moves = self.env['stock.move'].sudo().search([
+            ('product_id', 'in', products.ids),
+            ('state', 'not in', self.PENDING_MOVE_EXCLUDED_STATES),
+            ('picking_id', '!=', False),
+            ('location_id', 'child_of', location.id),
+        ]).filtered(lambda m: m.picking_id.vit_is_ts_out
+                    and m.vit_transfer_request_line_id.request_id.id not in exclude_ids)
+        pending_by_line = {}
+        for move in moves:
+            qty_move_uom = move.quantity if move.quantity > 0 else move.product_uom_qty
+            qty = move.product_uom._compute_quantity(qty_move_uom, move.product_id.uom_id)
+            add(move.product_id.id, qty)
+            if move.vit_transfer_request_line_id:
+                line_id = move.vit_transfer_request_line_id.id
+                pending_by_line[line_id] = pending_by_line.get(line_id, 0.0) + qty
+
+        # 2. Sisa TR lain yang belum tercakup TS Out
         domain = [
             ('request_id.state', 'in', self.RESERVING_STATES),
             ('request_id.location_id', '=', location.id),
@@ -125,10 +156,10 @@ class TransferRequest(models.Model):
         ]
         if exclude_ids:
             domain.append(('request_id', 'not in', list(exclude_ids)))
-        reserved = {}
         for line in self.env['transfer.request.line'].sudo().search(domain):
-            reserved[line.product_id.id] = reserved.get(line.product_id.id, 0.0) + \
-                line._qty_in_product_uom(line.qty_remaining)
+            remaining = line._qty_in_product_uom(line.qty_remaining) - pending_by_line.get(line.id, 0.0)
+            if remaining > 0:
+                add(line.product_id.id, remaining)
         return reserved
 
     def _check_stock_available(self):
@@ -160,7 +191,7 @@ class TransferRequest(models.Model):
                 if float_compare(qty, available, precision_digits=precision) > 0:
                     errors.append(_(
                         "- %(product)s: diminta %(qty)s %(uom)s, stock available %(available)s "
-                        "(on hand %(on_hand)s, dipakai ITR lain %(reserved)s)",
+                        "(on hand %(on_hand)s, dipakai TR / TS Out lain %(reserved)s)",
                         product=product.display_name, qty=qty, uom=product.uom_id.name,
                         available=max(available, 0.0), on_hand=on_hand.get(product.id, 0.0),
                         reserved=reserved.get(product.id, 0.0)))
@@ -378,8 +409,9 @@ class TransferRequestLine(models.Model):
 
     qty_available = fields.Float(string='Stock Available', compute='_compute_qty_available',
                                  digits=(16, 3),
-                                 help='On hand di source location dikurangi sisa qty ITR lain yang '
-                                      'masih Draft / In Progress (dalam UoM produk).')
+                                 help='On hand di source location dikurangi qty TS Out yang belum Done '
+                                      '(termasuk Draft) dan sisa qty TR lain yang masih Draft / In Progress '
+                                      '(dalam UoM produk). Dihitung ulang setiap kali dibuka.')
 
     def _qty_in_product_uom(self, qty):
         self.ensure_one()
