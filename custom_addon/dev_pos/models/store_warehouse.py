@@ -10,5 +10,8 @@ class StockWarehouse(models.Model):
     # Standar Odoo size=5 -> kode SAP (mis. CANUGRAH, STPKWSBY) terpotong & bentrok.
     code = fields.Char(size=20)
 
+    # Ketik di field Many2one warehouse: cari berdasarkan nama ATAU kode warehouse
+    _rec_names_search = ['name', 'code']
+
     location_transit = fields.Many2one('stock.location', string="Transit Location")
     is_send_to_store = fields.Boolean(string="Is Send to Store", default=False)

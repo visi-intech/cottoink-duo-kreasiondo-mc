@@ -14,5 +14,32 @@
       </field>
     </record>
 
+    <!-- Search More / pencarian warehouse: bisa cari by kode warehouse -->
+    <record model="ir.ui.view" id="view_stock_warehouse_search_code">
+      <field name="name">stock.warehouse.search.code</field>
+      <field name="model">stock.warehouse</field>
+      <field name="inherit_id" ref="stock.stock_warehouse_view_search"/>
+      <field name="arch" type="xml">
+        <xpath expr="//field[@name='name']" position="attributes">
+          <attribute name="filter_domain">['|', ('name', 'ilike', self), ('code', 'ilike', self)]</attribute>
+        </xpath>
+        <xpath expr="//field[@name='name']" position="after">
+          <field name="code" string="Code"/>
+        </xpath>
+      </field>
+    </record>
+
+    <!-- Kolom kode di list warehouse (termasuk popup Search More) -->
+    <record model="ir.ui.view" id="view_stock_warehouse_tree_code">
+      <field name="name">stock.warehouse.tree.code</field>
+      <field name="model">stock.warehouse</field>
+      <field name="inherit_id" ref="stock.view_warehouse_tree"/>
+      <field name="arch" type="xml">
+        <xpath expr="//field[@name='name']" position="after">
+          <field name="code" string="Code"/>
+        </xpath>
+      </field>
+    </record>
+
   </data>
 </odoo>

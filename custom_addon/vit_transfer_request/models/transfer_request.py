@@ -379,7 +379,7 @@ class TransferRequestLine(models.Model):
     qty_available = fields.Float(string='Stock Available', compute='_compute_qty_available',
                                  digits=(16, 3),
                                  help='On hand di source location dikurangi sisa qty ITR lain yang '
-                                      'masih In Progress (dalam UoM produk).')
+                                      'masih Draft / In Progress (dalam UoM produk).')
 
     def _qty_in_product_uom(self, qty):
         self.ensure_one()
