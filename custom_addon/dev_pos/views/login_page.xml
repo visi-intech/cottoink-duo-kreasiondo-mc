@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Halaman login: "Powered by Odoo" diganti "Powered by POSVIT" -->
+    <template id="remove_powered_by_odoo" inherit_id="web.login_layout">
+        <xpath expr="//a[contains(@href, 'utm_medium=auth')]" position="replace">
+            <span>Powered by <span>POSVIT</span></span>
+        </xpath>
+    </template>
+</odoo>

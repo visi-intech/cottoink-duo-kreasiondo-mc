@@ -70,6 +70,7 @@
         'views/customer_group_view.xml',
         'reports/pos_order_shipping_label.xml',
         'views/res_config_settings_view.xml',
+        'views/login_page.xml',
         # 'reports/sales_report_view.xml',
         # 'reports/sales_report_menu_view.xml',
         # 'reports/report_layout_templates.xml',
