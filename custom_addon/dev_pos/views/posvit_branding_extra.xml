@@ -60,7 +60,7 @@
     <!-- Halaman backend: warna tema dan apple-touch-icon (PWA) -->
     <template id="webclient_bootstrap_posvit" inherit_id="web.webclient_bootstrap">
         <xpath expr="//meta[@name='theme-color']" position="attributes">
-            <attribute name="content">#8dc63f</attribute>
+            <attribute name="content">#059669</attribute>
         </xpath>
         <xpath expr="//link[@rel='apple-touch-icon']" position="attributes">
             <attribute name="href">/dev_pos/static/src/img/posvit_icon_ios.png</attribute>

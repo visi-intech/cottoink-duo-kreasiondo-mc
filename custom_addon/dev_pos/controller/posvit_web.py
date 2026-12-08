@@ -20,7 +20,7 @@ from lxml import html
 
 POSVIT_MODULE = 'dev_pos'
 POSVIT_NAME = 'POSVIT'
-POSVIT_COLOR = '#8dc63f'
+POSVIT_COLOR = '#059669'
 POSVIT_IMG = '/%s/static/src/img/' % POSVIT_MODULE
 
 
