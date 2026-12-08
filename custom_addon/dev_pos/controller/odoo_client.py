@@ -1,6 +1,8 @@
 import json
 import random
 import socket
+import threading
+import time
 import http.client
 import urllib.error
 import urllib.request
@@ -28,11 +30,40 @@ CONNECTION_ERRORS = (
 )
 
 
+# Error dari server tujuan yang sifatnya sementara (server sibuk) -> dicoba ulang.
+# "The Connection Pool Is Full": semua koneksi database Odoo tujuan sedang terpakai.
+RETRYABLE_SERVER_ERRORS = ('PoolError', 'The Connection Pool Is Full')
+
+
 class OdooClient:
 
     # Batas waktu (detik) per operasi socket: mencegah sync menggantung selamanya
     # kalau store tidak merespons. Dibuat longgar karena ada RPC yang memang lama.
     DEFAULT_TIMEOUT = 900
+
+    # Batas request bersamaan ke SATU server (dibagi semua thread / semua sync ke URL yang sama).
+    # Sync memakai ThreadPoolExecutor sampai 20 thread; tanpa batas ini pool koneksi database
+    # Odoo tujuan (db_maxconn) bisa penuh -> PoolError.
+    MAX_CONCURRENT_CALLS = 8
+    RETRY_ATTEMPTS = 4          # total percobaan untuk error sementara
+    RETRY_BASE_DELAY = 2        # detik, naik 2x tiap percobaan (2, 4, 8)
+
+    _semaphores = {}
+    _semaphores_lock = threading.Lock()
+
+    @classmethod
+    def _get_semaphore(cls, url):
+        with cls._semaphores_lock:
+            sem = cls._semaphores.get(url)
+            if sem is None:
+                sem = cls._semaphores[url] = threading.BoundedSemaphore(cls.MAX_CONCURRENT_CALLS)
+            return sem
+
+    @staticmethod
+    def _is_retryable_error(error):
+        data = error.get('data') or {}
+        text = f"{data.get('name', '')} {data.get('message', '')} {error.get('message', '')}"
+        return any(marker in text for marker in RETRYABLE_SERVER_ERRORS)
 
     # Konstruktor
     def __init__(self, url, db, username, password, server_name, timeout=None):
@@ -62,12 +93,19 @@ class OdooClient:
         }
         headers = {'Content-Type': 'application/json'}
         data = json.dumps(payload).encode('utf-8')
-        req = urllib.request.Request(self.url, data, headers)
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                result = json.loads(resp.read().decode('utf-8'))
-        except CONNECTION_ERRORS as e:
-            raise OdooConnectionError(getattr(self, 'server_name', None), self.url, e) from e
-        if result.get('error'):
-            raise Exception(result['error'])
-        return result['result']
+        semaphore = self._get_semaphore(self.url)
+        for attempt in range(1, self.RETRY_ATTEMPTS + 1):
+            req = urllib.request.Request(self.url, data, headers)
+            try:
+                with semaphore:
+                    with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                        result = json.loads(resp.read().decode('utf-8'))
+            except CONNECTION_ERRORS as e:
+                raise OdooConnectionError(getattr(self, 'server_name', None), self.url, e) from e
+            error = result.get('error')
+            if not error:
+                return result['result']
+            if attempt < self.RETRY_ATTEMPTS and self._is_retryable_error(error):
+                time.sleep(self.RETRY_BASE_DELAY * (2 ** (attempt - 1)))
+                continue
+            raise Exception(error)

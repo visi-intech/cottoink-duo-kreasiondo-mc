@@ -12,6 +12,7 @@
     'data': [
         'views/posvit_branding_templates.xml',
         'views/posvit_branding_extra.xml',
+        'data/posvit_bot_data.xml',
         # 'security/hr_security.xml',
         'security/security.xml',
         'security/ir.model.access.csv',
