@@ -69,7 +69,7 @@
 
     <!-- Halaman offline: alt logo -->
     <template id="webclient_offline_logo_posvit" inherit_id="web.webclient_offline">
-        <xpath expr="//img[@alt='Odoo logo']" position="attributes">
+        <xpath expr="//div[hasclass('card')]/img" position="attributes">
             <attribute name="alt">POSVIT logo</attribute>
         </xpath>
     </template>
