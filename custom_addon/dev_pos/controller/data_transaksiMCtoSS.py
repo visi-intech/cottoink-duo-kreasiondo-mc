@@ -124,6 +124,17 @@ class DataTransaksiMCtoSS:
         except Exception as e:
             self._log_sync_failed(f'Rekonsiliasi id_mc {model}', f"Gagal rekonsiliasi id_mc {model}: {e}")
 
+    def _log_sync_update_success(self, modul, record, model_name, start_time):
+        """Catat log Success (MC & store) untuk record yang sudah ada di store dan berhasil di-update."""
+        try:
+            end_time = time.time()
+            write_date = self.get_write_date(model_name, record['id'])
+            for set_log in (self.set_log_mc, self.set_log_ss):
+                set_log.create_log_note_success(record, start_time, end_time, end_time - start_time,
+                                                modul, write_date)
+        except Exception as e:
+            print(f"Gagal mencatat log success {modul}: {e}")
+
     def _log_sync_failed(self, modul, message, record=None, model_name=None):
         """Catat error sync ke Log Note MC dan Store. Tidak pernah melempar error."""
         record = record or {'name': modul}
@@ -4256,11 +4267,13 @@ class DataTransaksiMCtoSS:
                         }
                         self._strip_missing_target_fields('pos.payment.method', update_vals,
                                                           self.PAYMENT_METHOD_OPTIONAL_FIELDS)
+                        pm_start = time.time()
                         self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
                                                     self.target_client.uid, self.target_client.password,
                                                     'pos.payment.method', 'write',
                                                     [[existing_payment_method_dict[record['id']]], update_vals])
                         print(f"id_mc updated for existing Payment Method with ID: {existing_payment_method_dict[record['id']]}")
+                        self._log_sync_update_success('Payment Method', record, model_name, pm_start)
                     except Exception as e:
                         self._log_sync_failed('Payment Method',
                                               f"Gagal update Payment Method yang sudah ada di store: {e}",
@@ -4585,6 +4598,7 @@ class DataTransaksiMCtoSS:
                             # method POS. Jadi 'type' hanya dikirim kalau memang berbeda; kalau berbeda
                             # tapi journal dipakai payment method, type tidak dikirim dan dicatat.
                             type_note = None
+                            journal_start = time.time()
                             target_journal_id = existing_journal_dict[record['id']]
                             target_journal = self.target_client.call_odoo(
                                 'object', 'execute_kw', self.target_client.db,
@@ -4621,6 +4635,8 @@ class DataTransaksiMCtoSS:
                             print(f"id_mc and is_integrated updated for existing Journal with ID: {existing_journal_dict[record['id']]}")
                             if type_note:
                                 self._log_sync_failed('Journal', type_note, record, model_name)
+                            else:
+                                self._log_sync_update_success('Journal', record, model_name, journal_start)
                         except Exception as e:
                             self._log_sync_failed('Journal',
                                                   f"Gagal update Journal yang sudah ada di store: {e}",
