@@ -81,6 +81,9 @@
         # 'reports/portal_templates.xml',
     ],
     'assets': {
+        'web.assets_frontend': [
+            'dev_pos/static/src/css/login_page.css',
+        ],
         'point_of_sale._assets_pos': [
             'dev_pos/static/src/js/posvit_branding_terms.js',
             'dev_pos/static/src/xml/navbar_logo_posvit.xml',

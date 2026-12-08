@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Halaman login: "Powered by Odoo" diganti "Powered by POSVIT" -->
+    <!-- Tampilan halaman login POSVIT (CSS: static/src/css/login_page.css) -->
     <template id="remove_powered_by_odoo" inherit_id="web.login_layout">
+        <xpath expr="//t[@t-set='body_classname']" position="attributes">
+            <attribute name="t-value">'o_posvit_login'</attribute>
+        </xpath>
+        <xpath expr="//img[contains(@t-attf-src, '/web/binary/company_logo')]" position="after">
+            <div class="o_posvit_login_title">Selamat Datang</div>
+            <div class="o_posvit_login_subtitle">Silakan masuk untuk melanjutkan</div>
+        </xpath>
+        <!-- "Powered by Odoo" diganti "Powered by POSVIT" -->
         <xpath expr="//a[contains(@href, 'utm_medium=auth')]" position="replace">
-            <a href="https://visiintechsupport.odoo.com/" target="_blank">Powered by <span>POSVIT</span></a>
+            <span class="o_posvit_powered">Powered by <span>POSVIT</span></span>
         </xpath>
     </template>
 </odoo>

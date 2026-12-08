@@ -1,0 +1,183 @@
+/* Halaman login POSVIT (web.login_layout, body.o_posvit_login).
+   Palet hijau emerald (bersih, kontras teks putih tetap terbaca). */
+body.o_posvit_login {
+    --posvit-brand: #059669;
+    --posvit-brand-dark: #047857;
+    --posvit-brand-soft: rgba(16, 185, 129, 0.18);
+    --posvit-text: #1e293b;
+    --posvit-muted: #64748b;
+    --posvit-border: #e2e8f0;
+
+    min-height: 100vh;
+    background: linear-gradient(135deg, #e7f8f0 0%, #f7fcfa 45%, #e3f5ee 100%);
+    font-family: "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--posvit-text);
+    position: relative;
+    overflow-x: hidden;
+}
+
+/* ornamen lingkaran lembut di latar */
+body.o_posvit_login::before,
+body.o_posvit_login::after {
+    content: "";
+    position: fixed;
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
+}
+body.o_posvit_login::before {
+    width: 520px;
+    height: 520px;
+    top: -180px;
+    left: -160px;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.20) 0%, rgba(16, 185, 129, 0) 70%);
+}
+body.o_posvit_login::after {
+    width: 600px;
+    height: 600px;
+    bottom: -240px;
+    right: -200px;
+    background: radial-gradient(circle, rgba(5, 150, 105, 0.16) 0%, rgba(5, 150, 105, 0) 70%);
+}
+
+/* kartu di tengah layar */
+body.o_posvit_login #wrapwrap {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: transparent;
+}
+body.o_posvit_login main {
+    flex: 0 0 auto;
+}
+
+body.o_posvit_login .o_database_list {
+    max-width: 400px !important;
+    background: #ffffff !important;
+    border-radius: 20px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.10), 0 4px 12px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+    position: relative;
+}
+body.o_posvit_login .o_database_list::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--posvit-brand), #34d399);
+}
+body.o_posvit_login .o_database_list > .card-body {
+    padding: 2.25rem 2rem 1.5rem;
+}
+
+/* logo + judul */
+body.o_posvit_login .o_database_list .card-body > div:first-child {
+    border-bottom: 0 !important;
+    padding-bottom: 0.5rem !important;
+}
+body.o_posvit_login .o_posvit_login_title {
+    margin-top: 1.25rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--posvit-text);
+}
+body.o_posvit_login .o_posvit_login_subtitle {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--posvit-muted);
+}
+
+/* form */
+body.o_posvit_login .form-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.4rem;
+}
+body.o_posvit_login .form-control,
+body.o_posvit_login .form-select {
+    height: 46px;
+    border-radius: 10px;
+    border: 1px solid var(--posvit-border);
+    background-color: #f8fafc;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.95rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+body.o_posvit_login .form-control:focus,
+body.o_posvit_login .form-select:focus {
+    border-color: var(--posvit-brand);
+    background-color: #ffffff;
+    box-shadow: 0 0 0 4px var(--posvit-brand-soft);
+}
+body.o_posvit_login .form-control::placeholder {
+    color: #94a3b8;
+}
+
+/* tombol */
+body.o_posvit_login .btn-primary {
+    height: 46px;
+    border: 0;
+    border-radius: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    background: linear-gradient(135deg, var(--posvit-brand) 0%, var(--posvit-brand-dark) 100%);
+    box-shadow: 0 8px 18px rgba(5, 150, 105, 0.28);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+body.o_posvit_login .btn-primary:hover,
+body.o_posvit_login .btn-primary:focus {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(5, 150, 105, 0.36);
+}
+body.o_posvit_login .btn-primary:active {
+    transform: translateY(0);
+}
+
+/* tautan */
+body.o_posvit_login a,
+body.o_posvit_login .btn-link {
+    color: var(--posvit-brand);
+    text-decoration: none;
+}
+body.o_posvit_login a:hover,
+body.o_posvit_login .btn-link:hover {
+    color: var(--posvit-brand-dark);
+    text-decoration: underline;
+}
+
+body.o_posvit_login .alert {
+    border-radius: 10px;
+    font-size: 0.875rem;
+}
+
+/* footer */
+body.o_posvit_login .o_database_list .border-top {
+    border-color: #f1f5f9 !important;
+    color: var(--posvit-muted);
+}
+body.o_posvit_login .o_database_list .border-end {
+    border-color: var(--posvit-border) !important;
+}
+body.o_posvit_login .o_posvit_powered {
+    color: var(--posvit-muted);
+}
+body.o_posvit_login .o_posvit_powered > span {
+    font-weight: 700;
+    color: var(--posvit-brand);
+}
+
+@media (max-width: 480px) {
+    body.o_posvit_login .o_database_list {
+        border-radius: 16px;
+    }
+    body.o_posvit_login .o_database_list > .card-body {
+        padding: 1.75rem 1.25rem 1.25rem;
+    }
+}

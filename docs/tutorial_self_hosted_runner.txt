@@ -1,0 +1,128 @@
+=====================================================================
+ TUTORIAL PASANG SELF-HOSTED RUNNER GITHUB ACTIONS (SERVER WINDOWS)
+ Contoh: runner AFI "afi-project", folder C:\actions-runner-2, label "afi"
+ (dipakai oleh .github/workflows/deploy-mc.yml)
+=====================================================================
+
+CATATAN
+- 1 runner terdaftar ke 1 repo. Repo lain (mis. Cottoink vs AFI) = runner
+  lain di folder lain. Alternatif: daftarkan di level organisasi
+  (Org Settings > Actions > Runners) agar 1 runner dipakai banyak repo.
+- Token pendaftaran berlaku +/- 1 jam dan sekali pakai. JANGAN dibagikan.
+
+
+---------------------------------------------------------------------
+LANGKAH 1 - AMBIL TOKEN DI GITHUB
+---------------------------------------------------------------------
+1. Buka repo di GitHub > Settings > Actions > Runners
+   > New self-hosted runner.
+2. Pilih Windows, x64.
+3. Biarkan halaman terbuka; di sana ada perintah config.cmd lengkap
+   dengan --url dan --token.
+
+
+---------------------------------------------------------------------
+LANGKAH 2 - DOWNLOAD RUNNER DI SERVER
+---------------------------------------------------------------------
+Buka PowerShell sebagai Administrator di server:
+
+  mkdir C:\actions-runner-2 ; cd C:\actions-runner-2
+
+  $ver = (Invoke-RestMethod https://api.github.com/repos/actions/runner/releases/latest).tag_name.TrimStart('v')
+  Invoke-WebRequest -Uri "https://github.com/actions/runner/releases/download/v$ver/actions-runner-win-x64-$ver.zip" -OutFile actions-runner.zip
+
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  [System.IO.Compression.ZipFile]::ExtractToDirectory("$PWD\actions-runner.zip", "$PWD")
+
+  dir config.cmd        (pastikan file ini ada)
+
+Gunakan folder baru untuk setiap runner, jangan menimpa folder runner
+yang sudah ada (mis. C:\actions-runner milik repo lain).
+
+
+---------------------------------------------------------------------
+LANGKAH 3 - DAFTARKAN RUNNER
+---------------------------------------------------------------------
+Salin perintah config.cmd dari halaman GitHub, tambahkan opsi:
+
+  .\config.cmd --url https://github.com/<org>/<repo> --token <TOKEN> --name afi-project --labels afi --work _work --runasservice
+
+Jika dijalankan interaktif, jawab:
+  Runner group ............... Enter (Default)
+  Runner name ................ afi-project   (unik per runner)
+  Additional labels .......... afi           (harus sama dgn runs-on di yml)
+  Work folder ................ Enter (_work)
+  Run as service? ............ Y
+  User account for service ... Enter (nanti diganti di langkah 4)
+
+Hasil: Windows service bernama
+  actions.runner.<org>-<repo>.<nama-runner>
+
+
+---------------------------------------------------------------------
+LANGKAH 4 - SERVICE RUNNER JALAN SEBAGAI LocalSystem
+---------------------------------------------------------------------
+Workflow perlu stop/start service Odoo dan menulis ke C:\Program Files.
+Akun NETWORK SERVICE tidak punya izin, jadi ganti ke LocalSystem:
+
+  Get-Service actions.runner.*
+  sc.exe config "actions.runner.<org>-<repo>.afi-project" obj= LocalSystem
+  Restart-Service "actions.runner.<org>-<repo>.afi-project"
+
+
+---------------------------------------------------------------------
+LANGKAH 5 - CEK DI GITHUB
+---------------------------------------------------------------------
+Settings > Actions > Runners: status harus "Idle", label:
+  self-hosted, Windows, X64, afi
+Jika label "afi" belum ada: klik runner > ikon gear di Labels > tambah.
+
+
+---------------------------------------------------------------------
+LANGKAH 6 - SESUAIKAN WORKFLOW (.github/workflows/*.yml)
+---------------------------------------------------------------------
+  jobs:
+    deploy:
+      runs-on: [self-hosted, windows, afi]
+      env:
+        ODOO_DIR: 'C:\Program Files\Odoo 17.0.20250624'
+        ODOO_SERVICE: 'odoo-server-17.0-2'
+        ODOO_CONF: 'C:\Program Files\Odoo 17.0.20250624\server\odoo2.conf'
+        ODOO_DB: 'poc_2027_afi'
+
+Server dengan beberapa instance Odoo - cek service mana pakai conf mana:
+  Get-Service odoo*
+  nssm get odoo-server-17.0-2 AppParameters
+
+
+---------------------------------------------------------------------
+LANGKAH 7 - UJI
+---------------------------------------------------------------------
+Push ke main, atau GitHub > Actions > Deploy MC > Run workflow.
+
+
+---------------------------------------------------------------------
+TROUBLESHOOTING
+---------------------------------------------------------------------
+Job "Waiting for a runner" terus
+  -> label runs-on tidak cocok / runner offline / runner terdaftar di
+     repo lain.
+"config.cmd is not recognized"
+  -> zip belum diekstrak atau salah folder.
+Download 404
+  -> URL masih placeholder vX.Y.Z; pakai skrip di langkah 2.
+Stop-Service / copy ke Program Files "Access denied"
+  -> service runner masih NETWORK SERVICE; lakukan langkah 4.
+Runner Offline
+  -> Get-Service actions.runner.*  lalu  Start-Service <nama>
+Token expired
+  -> buat token baru di halaman New self-hosted runner.
+
+
+---------------------------------------------------------------------
+HAPUS / DAFTAR ULANG RUNNER
+---------------------------------------------------------------------
+  cd C:\actions-runner-2
+  .\config.cmd remove --token <TOKEN_REMOVE>
+
+TOKEN_REMOVE didapat di GitHub: klik runner > Remove.
