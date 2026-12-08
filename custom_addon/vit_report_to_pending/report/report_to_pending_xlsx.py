@@ -15,6 +15,10 @@ HEADERS = [
 ]
 COLUMN_WIDTHS = [30, 28, 30, 28, 14, 20, 27, 27, 16, 15, 15, 8, 40]
 
+STATUS_NOT_SENT = 'Belum dikirim'
+STATUS_SENT = 'Sudah dikirim'
+STATUS_RECEIVED = 'Sudah diterima'
+
 
 class ReportToPendingXlsx(models.AbstractModel):
     _name = 'report.vit_report_to_pending.report_to_pending_xlsx'
@@ -53,6 +57,20 @@ class ReportToPendingXlsx(models.AbstractModel):
             ('scheduled_date', '<', end),
         ], order='scheduled_date, name')
 
+    @staticmethod
+    def _get_status(out, ts_in_done):
+        """Status TO Pending.
+
+        - Sudah diterima : TS In sudah di-validate (done).
+        - Sudah dikirim  : TS Out sudah di-validate (done), TS In belum.
+        - Belum dikirim  : TS Out belum di-validate (draft; juga waiting/ready).
+        """
+        if ts_in_done:
+            return STATUS_RECEIVED
+        if out.state == 'done':
+            return STATUS_SENT
+        return STATUS_NOT_SENT
+
     def _get_rows(self, date_from, date_to):
         rows = []
         for out in self._get_ts_out_pickings(date_from, date_to):
@@ -70,7 +88,7 @@ class ReportToPendingXlsx(models.AbstractModel):
                 'tr_no': out.vit_transfer_request_id.doc_num or '',
                 'to_no': out.name or '',
                 'ti_no': ', '.join(ts_in_done.mapped('name')),
-                'status': 'Sudah TI' if ts_in_done else 'Belum di Kirim',
+                'status': self._get_status(out, ts_in_done),
                 'jenis_dokumen': 'Transfer Out',
                 # Tanggal Terima = Scheduled Date dokumen TS In (yang sudah done).
                 'tanggal_terima': self._local_date(ts_in_done[:1].scheduled_date) if ts_in_done else False,
