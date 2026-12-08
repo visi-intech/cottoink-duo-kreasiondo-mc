@@ -3982,6 +3982,7 @@ class TsOutAPI(http.Controller):
                 'created_date': created_date,
                 'scheduled_date': scheduled_date,
                 'date_done': date_done,
+                'note': html2plaintext(transit_out.note or '').strip(),
                 'items': data_transit_out_lines,
             }
             return werkzeug.wrappers.Response(
@@ -4145,6 +4146,7 @@ class TsInAPI(http.Controller):
                 'created_date': created_date,
                 'scheduled_date': scheduled_date,
                 'date_done': date_done,
+                'note': html2plaintext(transit_in.note or '').strip(),
                 'items': data_transit_in_lines,
             }
             return werkzeug.wrappers.Response(
