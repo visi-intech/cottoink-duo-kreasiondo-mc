@@ -37,7 +37,6 @@
               </tr>
               <tr>
                 <td>Shift Number</td><td>:</td><td><t t-esc="o._vit_report_doc_num()"/></td>
-                <td>Integrated</td><td>:</td><td><t t-esc="'Ya' if o.is_integrated else 'Tidak'"/></td>
               </tr>
               <tr>
                 <td>Cashier</td><td>:</td><td><t t-esc="o.cashier_id.name or '-'"/></td>
@@ -46,7 +45,7 @@
               <tr>
                 <td>Session</td><td>:</td><td><t t-esc="o.session_id.name or '-'"/></td>
                 <td>Modal</td><td>:</td>
-                <td><t t-esc="o.modal" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                <td><t t-esc="o._vit_report_amount(o.modal)"/></td>
               </tr>
               <tr>
                 <td>Start Date</td><td>:</td><td><span t-field="o.start_date"/></td>
@@ -71,9 +70,9 @@
                     <td style="border: 1px solid #000; padding: 4px; text-align: center;"><t t-esc="line_index + 1"/></td>
                     <td style="border: 1px solid #000; padding: 4px;"><span t-field="line.payment_date"/></td>
                     <td style="border: 1px solid #000; padding: 4px;"><t t-esc="line.payment_method_id.name"/></td>
-                    <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="line.amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
-                    <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="line.expected_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
-                    <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="line.amount_difference" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                    <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="o._vit_report_amount(line.amount)"/></td>
+                    <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="o._vit_report_amount(line.expected_amount)"/></td>
+                    <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="o._vit_report_amount(line.amount_difference)"/></td>
                   </tr>
                 </t>
                 <tr t-if="not o.line_ids">
@@ -83,9 +82,9 @@
               <tfoot>
                 <tr style="font-weight: bold;">
                   <td colspan="3" style="border: 1px solid #000; padding: 4px; text-align: right;">Total</td>
-                  <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="sum(o.line_ids.mapped('amount'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
-                  <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="sum(o.line_ids.mapped('expected_amount'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
-                  <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="sum(o.line_ids.mapped('amount_difference'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                  <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="o._vit_report_amount(sum(o.line_ids.mapped('amount')))"/></td>
+                  <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="o._vit_report_amount(sum(o.line_ids.mapped('expected_amount')))"/></td>
+                  <td style="border: 1px solid #000; padding: 4px; text-align: right;"><t t-esc="o._vit_report_amount(sum(o.line_ids.mapped('amount_difference')))"/></td>
                 </tr>
               </tfoot>
             </table>

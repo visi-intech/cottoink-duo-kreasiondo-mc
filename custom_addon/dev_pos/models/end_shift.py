@@ -54,6 +54,15 @@ class EndShiftSession(models.Model):
             return {'code': warehouse.code or '', 'name': warehouse.name or ''}
         return {'code': '', 'name': config.name or ''}
 
+    def _vit_report_amount(self, value):
+        """Format angka untuk printout (pemisah ribuan sesuai bahasa user, 2 desimal).
+        Widget float QWeb menyisipkan ZERO WIDTH NO-BREAK SPACE setelah tanda minus,
+        yang tercetak sebagai 'ï»¿' di PDF -- jadi diformat manual di sini."""
+        lang = self.env['res.lang']._lang_get(self.env.lang or 'en_US') or self.env['res.lang']._lang_get('en_US')
+        if lang:
+            return lang.format('%.2f', value or 0.0, grouping=True)
+        return '{:,.2f}'.format(value or 0.0)
+
     def _vit_report_doc_num(self):
         """Shift Number untuk printout: segmen pertama format lama (nama POS, mis.
         STOREKOTAKASABLANKA/20261125/112216/00002) diganti kode warehouse -> KOKAS/20261125/112216/00002.
