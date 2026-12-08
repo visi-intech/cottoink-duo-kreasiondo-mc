@@ -1,4 +1,4 @@
-// Warna brand (tema MC = hijau, sama dengan dev_pos/static/src/css/theme_custom.css).
+// Warna brand (tema MC = hijau emerald, sama dengan dev_pos/static/src/css/theme_custom.css).
 //
 // File ini dimuat SEBELUM web/static/src/scss/primary_variables.scss (lihat __manifest__.py,
 // direktif "before"). Di file Odoo semua variabel brand memakai "!default", jadi kalau sudah
@@ -7,7 +7,7 @@
 // memakai warna ini. Kalau baru ditimpa SESUDAH file Odoo, turunannya tetap ungu.
 //
 // Untuk Store: ganti $vit-brand-color jadi #2596be.
-$vit-brand-color: #8dc63f;
+$vit-brand-color: #059669;
 
 $o-community-color: $vit-brand-color;
 $o-brand-odoo: $vit-brand-color;

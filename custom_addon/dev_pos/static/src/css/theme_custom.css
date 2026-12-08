@@ -1,12 +1,12 @@
 /* static/src/css/custom_theme.css */
 
 :root {
-    --primary: #8dc63f;
-    --primary-dark: #719f32;
-    --primary-light: #9ed154;
-    --o-primary: #8dc63f !important;
-    --o-primary-hover: #719f32 !important;
-    --o-primary-active: #5c8229 !important;
+    --primary: #059669;
+    --primary-dark: #047857;
+    --primary-light: #10b981;
+    --o-primary: #059669 !important;
+    --o-primary-hover: #047857 !important;
+    --o-primary-active: #065f46 !important;
 }
 
 /* Warna Background */
@@ -134,8 +134,8 @@ a:hover {
 nav.o_main_navbar,
 .o_main_navbar > ul > li > a,
 .o_main_navbar > ul > li.o_extra_menu_items > a {
-    background-color: #8dc63f !important;
-    border-color: #8dc63f !important;
+    background-color: #059669 !important;
+    border-color: #059669 !important;
     color: #ffffff !important;
 }
 
@@ -155,27 +155,27 @@ nav.o_main_navbar,
 
 /* Sub-menu hover state */
 .o_main_navbar .dropdown-menu > a:hover {
-    background-color: #8dc63f !important;
+    background-color: #059669 !important;
 }
 
 /* Specific menu items */
 .o_menu_sections,
 .o_menu_sections > a,
 .o_menu_sections .dropdown-toggle {
-    background-color: #8dc63f !important;
+    background-color: #059669 !important;
     color: #ffffff !important;
 }
 
 /* Menu brand/logo area */
 .o_menu_brand {
-    background-color: #8dc63f !important;
+    background-color: #059669 !important;
     color: #ffffff !important;
 }
 
 /* Switch view buttons - active state only */
 .o_cp_switch_buttons.btn-group .btn-secondary.active {
-    background-color: #8dc63f !important;
-    border-color: #8dc63f !important;
+    background-color: #059669 !important;
+    border-color: #059669 !important;
     color: #ffffff !important;
 }
 
@@ -194,102 +194,102 @@ nav.o_main_navbar,
 
 /* Top navigation bar - more specific selector */
 header > nav.o_main_navbar {
-    background-color: #8dc63f !important;
+    background-color: #059669 !important;
 }
 
 /* Additional specificity for menu items */
 .o_main_navbar .o_menu_sections > div,
 .o_main_navbar .o_menu_sections > a {
-    background-color: #8dc63f !important;
+    background-color: #059669 !important;
 }
 
 /* POS Specific Styles */
 .pos .pos-topheader {
-    background-color: #8dc63f !important;
+    background-color: #059669 !important;
 }
 
 .pos .button {
-    background: #8dc63f !important;
+    background: #059669 !important;
     color: white !important;
 }
 
 .pos .button:hover {
-    background: #719f32 !important;
+    background: #047857 !important;
 }
 
 .pos .payment-screen .button {
-    background: #8dc63f !important;
+    background: #059669 !important;
 }
 
 .pos .payment-screen .button:hover {
-    background: #719f32 !important;
+    background: #047857 !important;
 }
 
 .pos .numpad button {
-    background: #8dc63f !important;
+    background: #059669 !important;
     color: white !important;
 }
 
 .pos .numpad button:hover {
-    background: #719f32 !important;
+    background: #047857 !important;
 }
 
 .pos .control-button {
-    background: #8dc63f !important;
+    background: #059669 !important;
     color: white !important;
 }
 
 .pos .control-button:hover {
-    background: #719f32 !important;
+    background: #047857 !important;
 }
 
 .pos .product.selected {
-    border-color: #8dc63f !important;
+    border-color: #059669 !important;
 }
 
 .pos .category-button {
-    background: #8dc63f !important;
+    background: #059669 !important;
     color: white !important;
 }
 
 .pos .category-button:hover {
-    background: #719f32 !important;
+    background: #047857 !important;
 }
 
 .pos .paymentmethod {
-    background: #8dc63f !important;
+    background: #059669 !important;
     color: white !important;
 }
 
 .pos .paymentmethod:hover {
-    background: #719f32 !important;
+    background: #047857 !important;
 }
 
 .pos .pos-rightheader > * {
-    background: #8dc63f !important;
+    background: #059669 !important;
     color: white !important;
 }
 
 .pos .actionpad .button {
-    background: #8dc63f !important;
+    background: #059669 !important;
 }
 
 .pos .payment-screen .payment-buttons .button {
-    background: #8dc63f !important;
+    background: #059669 !important;
 }
 
 .pos *::-webkit-scrollbar-thumb {
-    background: #8dc63f !important;
+    background: #059669 !important;
 }
 
 .pos .category-button.selected {
-    background: #719f32 !important;
+    background: #047857 !important;
 }
 
 .pos .order .orderline.selected {
-    background: rgba(141, 198, 63, 0.2) !important;
+    background: rgba(5, 150, 105, 0.2) !important;
 }
 
 .pos .modal-header {
-    background: #8dc63f !important;
+    background: #059669 !important;
 }

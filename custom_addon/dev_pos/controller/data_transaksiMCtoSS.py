@@ -4580,8 +4580,10 @@ class DataTransaksiMCtoSS:
                                 if account_id:
                                     update_vals[field_name] = int(account_id)
 
-                            # Odoo menolak ganti type journal yang sudah dipakai payment method POS.
-                            # Kalau begitu, type tidak dikirim (field lain tetap di-update) dan dicatat.
+                            # Constraint point_of_sale `_check_type` jalan setiap kali 'type' ikut
+                            # di-write (walau nilainya sama) dan menolak kalau journal dipakai payment
+                            # method POS. Jadi 'type' hanya dikirim kalau memang berbeda; kalau berbeda
+                            # tapi journal dipakai payment method, type tidak dikirim dan dicatat.
                             type_note = None
                             target_journal_id = existing_journal_dict[record['id']]
                             target_journal = self.target_client.call_odoo(
@@ -4589,7 +4591,9 @@ class DataTransaksiMCtoSS:
                                 self.target_client.uid, self.target_client.password,
                                 'account.journal', 'read', [[target_journal_id], ['type']])
                             target_type = target_journal[0]['type'] if target_journal else None
-                            if target_type and target_type != update_vals.get('type'):
+                            if not update_vals.get('type') or target_type == update_vals.get('type'):
+                                update_vals.pop('type', None)
+                            elif target_type:
                                 used_by_payment = self.target_client.call_odoo(
                                     'object', 'execute_kw', self.target_client.db,
                                     self.target_client.uid, self.target_client.password,
