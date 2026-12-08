@@ -54,6 +54,19 @@ class EndShiftSession(models.Model):
             return {'code': warehouse.code or '', 'name': warehouse.name or ''}
         return {'code': '', 'name': config.name or ''}
 
+    def _vit_report_doc_num(self):
+        """Shift Number untuk printout: segmen pertama format lama (nama POS, mis.
+        STOREKOTAKASABLANKA/20261125/112216/00002) diganti kode warehouse -> KOKAS/20261125/112216/00002.
+        Format baru (tanpa '/') ditampilkan apa adanya."""
+        self.ensure_one()
+        doc_num = self.doc_num or ''
+        code = self._vit_report_store().get('code')
+        parts = doc_num.split('/')
+        if code and len(parts) > 1:
+            parts[0] = code
+            return '/'.join(parts)
+        return doc_num or '-'
+
     def action_print_end_shift(self):
         return self.env.ref('dev_pos.action_report_end_shift').report_action(self, config=False)
 

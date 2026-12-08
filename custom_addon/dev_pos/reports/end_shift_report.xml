@@ -7,7 +7,7 @@
       <field name="report_type">qweb-pdf</field>
       <field name="report_name">dev_pos.report_end_shift</field>
       <field name="report_file">dev_pos.report_end_shift</field>
-      <field name="print_report_name">'Shift - %s' % ((object.doc_num or object.cashier_id.name or '').replace('/', '-'))</field>
+      <field name="print_report_name">'Shift - %s' % ((object.doc_num and object._vit_report_doc_num() or object.cashier_id.name or '').replace('/', '-'))</field>
       <field name="binding_model_id" ref="model_end_shift"/>
       <field name="binding_type">report</field>
     </record>
@@ -36,7 +36,7 @@
                 <td style="width: 30%;"><t t-esc="state_label"/></td>
               </tr>
               <tr>
-                <td>Shift Number</td><td>:</td><td><t t-esc="o.doc_num or '-'"/></td>
+                <td>Shift Number</td><td>:</td><td><t t-esc="o._vit_report_doc_num()"/></td>
                 <td>Integrated</td><td>:</td><td><t t-esc="'Ya' if o.is_integrated else 'Tidak'"/></td>
               </tr>
               <tr>
