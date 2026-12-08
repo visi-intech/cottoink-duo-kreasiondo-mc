@@ -28,6 +28,8 @@ const POSVIT_TERMS = {
     "IMPORTANT: Bug Report From Odoo Point Of Sale": "IMPORTANT: Bug Report From POSVIT Point Of Sale",
     "Meanwhile connection is back, Odoo Point of Sale will operate limited operations. Check your connection or continue with limited functionalities":
         "Meanwhile connection is back, POSVIT Point of Sale will operate limited operations. Check your connection or continue with limited functionalities",
+    "This type of image is not supported for cropping.<br/>If you want to crop it, please first download it from the original source and upload it in Odoo.":
+        "This type of image is not supported for cropping.<br/>If you want to crop it, please first download it from the original source and upload it in POSVIT.",
     // Struk POS (core point_of_sale dan custom_receipts_for_pos)
     "Powered by Odoo": "Powered by POSVIT",
     "Odoo Point of Sale": "POSVIT Point of Sale",

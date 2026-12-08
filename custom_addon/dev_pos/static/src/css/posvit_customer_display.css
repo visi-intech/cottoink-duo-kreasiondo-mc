@@ -1,0 +1,4 @@
+/* Customer display POS: logo Odoo di footer diganti logo POSVIT */
+body .pos-customer_facing_display .pos-payment_info .pos-odoo_logo_container .logo {
+    background-image: url(/dev_pos/static/src/img/posvit_logo_wide.png) !important;
+}

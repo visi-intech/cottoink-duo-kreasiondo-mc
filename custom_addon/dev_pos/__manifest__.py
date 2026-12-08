@@ -11,6 +11,8 @@
     'depends': ['base', 'sale', 'stock', 'point_of_sale', 'account', 'mrp', 'loyalty', 'sale_loyalty', 'purchase', 'hr', 'l10n_id', 'l10n_id_efaktur', 'stock_no_negative'], #, 'l10n_id_efaktur_coretax'
     'data': [
         'views/posvit_branding_templates.xml',
+        'views/posvit_branding_extra.xml',
+        'data/posvit_bot_data.xml',
         # 'security/hr_security.xml',
         'security/security.xml',
         'security/ir.model.access.csv',
@@ -82,6 +84,8 @@
     'assets': {
         'point_of_sale._assets_pos': [
             'dev_pos/static/src/js/posvit_branding_terms.js',
+            'dev_pos/static/src/xml/navbar_logo_posvit.xml',
+            'dev_pos/static/src/css/posvit_customer_display.css',
         ],
         'web.assets_backend': [
             'dev_pos/static/src/xml/button_generate_report.xml',

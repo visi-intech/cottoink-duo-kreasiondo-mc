@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Sisa tampilan "Odoo" yang belum tertangani branding sebelumnya:
+         tab title dan favicon halaman POS, email auth_signup, email digest.
+         Template asli: point_of_sale/views/pos_assets_index.xml,
+         auth_signup/views/auth_signup_templates_email.xml, digest/data/digest_data.xml -->
+
+    <!-- Halaman POS: title tab dan favicon -->
+    <template id="pos_index_posvit" inherit_id="point_of_sale.index">
+        <xpath expr="//head/title" position="replace">
+            <title>POSVIT</title>
+        </xpath>
+        <xpath expr="//link[@rel='shortcut icon'][@type='image/x-icon']" position="replace">
+            <link rel="shortcut icon" href="/dev_pos/static/src/img/fav-icon.ico" type="image/x-icon"/>
+        </xpath>
+        <!-- Ikon touch (PWA/home screen) -->
+        <xpath expr="//link[@rel='shortcut icon'][@sizes='196x196']" position="attributes">
+            <attribute name="href">/dev_pos/static/src/img/posvit_icon_192.png</attribute>
+        </xpath>
+        <xpath expr="//link[@rel='shortcut icon'][@sizes='128x128']" position="attributes">
+            <attribute name="href">/dev_pos/static/src/img/posvit_icon_192.png</attribute>
+        </xpath>
+        <xpath expr="//link[@rel='apple-touch-icon'][not(@sizes)]" position="attributes">
+            <attribute name="href">/dev_pos/static/src/img/posvit_icon_ios.png</attribute>
+        </xpath>
+        <xpath expr="//link[@rel='apple-touch-icon'][@sizes='76x76']" position="attributes">
+            <attribute name="href">/dev_pos/static/src/img/posvit_icon_ios.png</attribute>
+        </xpath>
+        <xpath expr="//link[@rel='apple-touch-icon'][@sizes='120x120']" position="attributes">
+            <attribute name="href">/dev_pos/static/src/img/posvit_icon_ios.png</attribute>
+        </xpath>
+        <xpath expr="//link[@rel='apple-touch-icon'][@sizes='152x152']" position="attributes">
+            <attribute name="href">/dev_pos/static/src/img/posvit_icon_ios.png</attribute>
+        </xpath>
+    </template>
+
+    <!-- Email reset password dan alert login dari device baru -->
+    <template id="reset_password_email_posvit" inherit_id="auth_signup.reset_password_email">
+        <xpath expr="//td[contains(text(), 'Powered by')]/a" position="replace">
+            <a target="_blank" href="https://visiintechsupport.odoo.com/" style="color: #875A7B;">POSVIT</a>
+        </xpath>
+    </template>
+
+    <template id="alert_login_new_device_posvit" inherit_id="auth_signup.alert_login_new_device">
+        <xpath expr="//td[contains(text(), 'Powered by')]/a" position="replace">
+            <a target="_blank" href="https://visiintechsupport.odoo.com/" style="color: #875A7B;">POSVIT</a>
+        </xpath>
+    </template>
+
+    <!-- Email Digest (KPI) -->
+    <template id="digest_mail_main_posvit" inherit_id="digest.digest_mail_main">
+        <xpath expr="//p[@id='powered']" position="replace">
+            <p class="by_odoo" id="powered">
+                Powered by <a href="https://visiintechsupport.odoo.com/" target="_blank" class="odoo_link">
+                    <span class="odoo_link_text">POSVIT</span></a>
+            </p>
+        </xpath>
+    </template>
+
+    <!-- Halaman backend: warna tema dan apple-touch-icon (PWA) -->
+    <template id="webclient_bootstrap_posvit" inherit_id="web.webclient_bootstrap">
+        <xpath expr="//meta[@name='theme-color']" position="attributes">
+            <attribute name="content">#8dc63f</attribute>
+        </xpath>
+        <xpath expr="//link[@rel='apple-touch-icon']" position="attributes">
+            <attribute name="href">/dev_pos/static/src/img/posvit_icon_ios.png</attribute>
+        </xpath>
+    </template>
+
+    <!-- Halaman offline: alt logo -->
+    <template id="webclient_offline_logo_posvit" inherit_id="web.webclient_offline">
+        <xpath expr="//img[@alt='Odoo logo']" position="attributes">
+            <attribute name="alt">POSVIT logo</attribute>
+        </xpath>
+    </template>
+
+    <!-- Invoice PDF: logo "O" Odoo yang menimpa QR code dihapus (QR tetap bisa discan) -->
+    <template id="report_invoice_document_posvit" inherit_id="account.report_invoice_document">
+        <xpath expr="//img[@id='qrcode_odoo_logo']" position="replace"/>
+    </template>
+</odoo>
