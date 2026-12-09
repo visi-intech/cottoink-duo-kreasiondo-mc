@@ -86,12 +86,12 @@
                     <field name="product_uom_id" string="UoM" options="{'no_create': True}"/>
                     <field name="qty_transferred" string="Transferred Qty" readonly="1"/>
                     <field name="qty_remaining" string="Remaining Qty" readonly="1"/>
-                    <field name="vit_notes" string="Keterangan"/>
+                    <field name="vit_notes" string="Note"/>
                   </tree>
                 </field>
               </page>
-              <page string="Keterangan">
-                <field name="vit_notes" nolabel="1" placeholder="Tambahkan keterangan di sini..."
+              <page string="Note">
+                <field name="vit_notes" nolabel="1" placeholder="Add a note here..."
                        options="{'resizable': true}" readonly="state in ('done', 'cancel') or has_active_transfer_out"/>
               </page>
             </notebook>

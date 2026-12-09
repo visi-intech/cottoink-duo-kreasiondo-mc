@@ -51,7 +51,7 @@ class TransferRequest(models.Model):
                                        default=lambda self: self.env.user)
     company_id = fields.Many2one('res.company', string='Company', required=True,
                                   default=lambda self: self.env.company)
-    vit_notes = fields.Text(string='Keterangan')
+    vit_notes = fields.Text(string='Note')
 
     state = fields.Selection([
         ('draft', 'Draft'),
@@ -399,7 +399,7 @@ class TransferRequestLine(models.Model):
     product_code = fields.Char(string='Product Code', related='product_id.default_code', readonly=True)
     product_uom_qty = fields.Float(string='Requested Qty', required=True, default=1.0, digits=(16, 3))
     product_uom_id = fields.Many2one('uom.uom', string='UoM', required=True)
-    vit_notes = fields.Char(string='Keterangan')
+    vit_notes = fields.Char(string='Note')
     vit_line_number_sap = fields.Integer(string='Line Number SAP')
 
     move_ids = fields.One2many('stock.move', 'vit_transfer_request_line_id', string='Stock Moves')

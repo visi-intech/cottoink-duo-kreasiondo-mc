@@ -82,6 +82,10 @@
           <attribute name="readonly">True</attribute>
           <attribute name="invisible">not vit_transfer_request_id</attribute>
         </xpath>
+        <!-- Tab Note TS Out / TS In: tidak bisa diubah kalau state Done / Cancel (sama seperti Transfer Request) -->
+        <xpath expr="//field[@name='note']" position="attributes">
+          <attribute name="readonly">state in ('done', 'cancel') and (vit_is_ts_out or vit_is_ts_in)</attribute>
+        </xpath>
       </field>
     </record>
   </data>
