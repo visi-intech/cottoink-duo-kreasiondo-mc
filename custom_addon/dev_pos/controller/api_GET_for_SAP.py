@@ -586,6 +586,7 @@ class PaymentAPI(http.Controller):
                         'create_date': str(payment_date_jakarta),
                         'payment_method_pos_id': payment_line.payment_method_id.id,
                         'payment_method_pos': payment_line.payment_method_id.name,
+                        'mdr': payment_line.payment_method_id.mdr,
                         'payment_method_journal_id': payment_line.payment_method_id.journal_id.inbound_payment_method_line_ids.payment_method_id.id,
                         'payment_method_journal_name': payment_line.payment_method_id.journal_id.inbound_payment_method_line_ids.payment_method_id.name,
                     }
@@ -696,6 +697,7 @@ class PaymentReturnCreditMemoAPI(http.Controller):
                         'create_date': str(payment_date_jakarta),
                         'payment_method_pos_id': payment_line.payment_method_id.id,
                         'payment_method_pos': payment_line.payment_method_id.name,
+                        'mdr': payment_line.payment_method_id.mdr,
                         'payment_method_journal_id': payment_line.payment_method_id.journal_id.inbound_payment_method_line_ids.payment_method_id.id,
                         'payment_method_journal_name': payment_line.payment_method_id.journal_id.inbound_payment_method_line_ids.payment_method_id.name
                     }

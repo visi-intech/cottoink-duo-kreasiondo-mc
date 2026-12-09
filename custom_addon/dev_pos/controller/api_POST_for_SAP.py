@@ -421,8 +421,25 @@ class POSTEmployee(http.Controller):
                 'gender': 'gender',
                 'birthdate': 'birthday',
                 'is_sales': 'is_sales',
+                'is_cashier': 'is_cashier',
+                'is_pic': 'is_pic',
+                'active': 'active',  # false = archive, true = unarchive
             }
-            Employee = env['hr.employee'].sudo()
+            bool_fields = {'is_sales', 'is_cashier', 'is_pic', 'active'}
+
+            def to_bool(key, value):
+                if isinstance(value, bool):
+                    return value
+                if isinstance(value, (int, float)) and value in (0, 1):
+                    return bool(value)
+                if isinstance(value, str) and value.strip().lower() in ('true', '1', 'yes', 'y'):
+                    return True
+                if isinstance(value, str) and value.strip().lower() in ('false', '0', 'no', 'n'):
+                    return False
+                raise ValueError(f"'{key}' harus boolean (true/false), diterima: {value!r}")
+
+            # active_test=False: employee yang sudah di-archive tetap ketemu (untuk update / unarchive)
+            Employee = env['hr.employee'].sudo().with_context(active_test=False)
 
             # Process each item: create kalau belum ada, update kalau sudah ada.
             # Dicocokkan lewat employee_code; kalau employee_code tidak dikirim, lewat name.
@@ -444,6 +461,9 @@ class POSTEmployee(http.Controller):
                     with env.cr.savepoint():
                         # Hanya key yang dikirim yang diproses (key tidak dikirim = tidak diubah)
                         vals = {field: data.get(key) for key, field in field_map.items() if key in data}
+                        for field in bool_fields & vals.keys():
+                            if vals[field] not in (None, ''):
+                                vals[field] = to_bool(field, vals[field])
 
                         if employee:
                             vals.pop('vit_employee_code', None)  # kunci pencocokan, tidak diubah
@@ -455,18 +475,23 @@ class POSTEmployee(http.Controller):
                                 'id': employee.id,
                                 'employee_code': employee.vit_employee_code,
                                 'name': employee.name,
+                                'active': employee.active,
                             })
                         else:
                             if not name:
                                 raise ValueError(f"Employee dengan code '{employee_code}' belum ada; "
                                                  f"name wajib diisi untuk membuat employee baru.")
-                            vals.setdefault('is_sales', False)
+                            vals = {k: v for k, v in vals.items() if v not in (None, '')}
+                            for field in ('is_sales', 'is_cashier', 'is_pic'):
+                                vals.setdefault(field, False)
+                            vals.setdefault('active', True)
                             vals['create_uid'] = uid
                             employee = Employee.create(vals)
                             created.append({
                                 'id': employee.id,
                                 'employee_code': employee.vit_employee_code,
                                 'name': employee.name,
+                                'active': employee.active,
                             })
 
                 except Exception as e:
