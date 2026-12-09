@@ -38,6 +38,7 @@
             <button name="action_cancel" string="Cancel" type="object"
                     invisible="state in ('done', 'cancel')"/>
             <button name="action_print_stock_transfer" string="Print Stock Transfer" type="object"
+                    class="oe_highlight"
                     invisible="state != 'done'"/>
             <field name="has_active_transfer_out" invisible="1"/>
             <field name="state" widget="statusbar"
