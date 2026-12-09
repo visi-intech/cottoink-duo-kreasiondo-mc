@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Dialog upgrade Enterprise (Settings): judul "Odoo Enterprise" adalah ekspresi OWL,
+         bukan teks _t, jadi tidak ikut kamus posvit_branding_terms.js. -->
+    <t t-name="posvit.UpgradeDialog" t-inherit="web.UpgradeDialog" t-inherit-mode="extension">
+        <xpath expr="//Dialog" position="attributes">
+            <attribute name="title">'POSVIT Enterprise'</attribute>
+        </xpath>
+    </t>
+</templates>
