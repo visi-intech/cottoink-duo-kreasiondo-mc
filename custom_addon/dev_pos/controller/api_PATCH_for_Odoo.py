@@ -72,9 +72,10 @@ class MasterEmployeePATCH(http.Controller):
                         'work_phone': data.get('work_phone'),
                         'mobile_phone': data.get('mobile_phone'),
                         'gender': data.get('gender'),
-                        'birthdate': data.get('birthdate'),
+                        # Odoo 17: birthdate -> birthday, address_home_id -> private_street (teks)
+                        'birthday': data.get('birthdate'),
                         'is_sales': data.get('is_sales'),
-                        'address_home_id': data.get('address_home_id'),
+                        'private_street': data.get('address_home_id'),
                         'write_uid': uid,
                     }
 

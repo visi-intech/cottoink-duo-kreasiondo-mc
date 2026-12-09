@@ -406,61 +406,83 @@ class POSTEmployee(http.Controller):
             if not isinstance(items, list):
                 return {'status': "Failed", 'code': 400, 'message': "'items' must be a list."}
 
-            created = []  # To store successfully created employees
-            failed = []   # To store failed employees
+            created = []  # employee baru
+            updated = []  # employee yang sudah ada dan di-update
+            failed = []   # employee yang gagal
 
-            # Process each item
+            # Mapping key JSON -> field hr.employee (Odoo 17)
+            field_map = {
+                'employee_code': 'vit_employee_code',
+                'name': 'name',
+                'work_email': 'work_email',
+                'work_phone': 'work_phone',
+                'mobile_phone': 'mobile_phone',
+                'address_home_id': 'private_street',
+                'gender': 'gender',
+                'birthdate': 'birthday',
+                'is_sales': 'is_sales',
+            }
+            Employee = env['hr.employee'].sudo()
+
+            # Process each item: create kalau belum ada, update kalau sudah ada.
+            # Dicocokkan lewat employee_code; kalau employee_code tidak dikirim, lewat name.
             for data in items:
                 try:
-                    # Validate department
-                    department_id = data.get('department_id')
-                    department = env['hr.department'].sudo().browse(department_id)
+                    if not isinstance(data, dict):
+                        raise ValueError("Item harus berupa object.")
+                    employee_code = data.get('employee_code')
+                    name = data.get('name')
+                    if not employee_code and not name:
+                        raise ValueError("employee_code atau name wajib diisi.")
 
-                    # Check if employee name already exists
-                    existing_employee = env['hr.employee'].sudo().search([('name', '=', data.get('name'))], limit=1)
-                    if existing_employee:
-                        failed.append({
-                            'data': data,
-                            'message': f"Employee with name '{data.get('name')}' already exists.",
-                            'id': existing_employee.id  # Provide the existing employee's ID
-                        })
-                        continue
+                    if employee_code:
+                        employee = Employee.search([('vit_employee_code', '=', employee_code)], limit=1)
+                    else:
+                        employee = Employee.search([('name', '=', name)], limit=1)
 
-                    # Create employee
-                    employee_data = {
-                        'vit_employee_code': data.get('employee_code'),
-                        'name': data.get('name'),
-                        'work_email': data.get('work_email'),
-                        'work_phone': data.get('work_phone'),
-                        'mobile_phone': data.get('mobile_phone'),
-                        'create_uid': uid,
-                        'private_street': data.get('address_home_id'),
-                        'gender': data.get('gender'),
-                        'birthday': data.get('birthdate'),
-                        'is_sales': data.get('is_sales', False)
-                    }
+                    # Savepoint per item: kalau satu item gagal di database, item lain tetap jalan
+                    with env.cr.savepoint():
+                        # Hanya key yang dikirim yang diproses (key tidak dikirim = tidak diubah)
+                        vals = {field: data.get(key) for key, field in field_map.items() if key in data}
 
-                    employee = env['hr.employee'].sudo().create(employee_data)
-
-                    created.append({
-                        'id': employee.id,
-                        'employee_code': employee.vit_employee_code,
-                        'name': employee.name,
-                    })
+                        if employee:
+                            vals.pop('vit_employee_code', None)  # kunci pencocokan, tidak diubah
+                            # Nilai kosong ("" / null) tidak menimpa data yang sudah ada
+                            vals = {k: v for k, v in vals.items() if v not in (None, '')}
+                            if vals:
+                                employee.write(vals)
+                            updated.append({
+                                'id': employee.id,
+                                'employee_code': employee.vit_employee_code,
+                                'name': employee.name,
+                            })
+                        else:
+                            if not name:
+                                raise ValueError(f"Employee dengan code '{employee_code}' belum ada; "
+                                                 f"name wajib diisi untuk membuat employee baru.")
+                            vals.setdefault('is_sales', False)
+                            vals['create_uid'] = uid
+                            employee = Employee.create(vals)
+                            created.append({
+                                'id': employee.id,
+                                'employee_code': employee.vit_employee_code,
+                                'name': employee.name,
+                            })
 
                 except Exception as e:
                     failed.append({
                         'data': data,
                         'message': f"Error: {str(e)}",
-                        'id': None  # ID is not created, so set it to None
+                        'id': None
                     })
 
             # Return response
             return {
                 'code': 200,
                 'status': 'success',
-                'created_employees': created,  # List of successfully created employees
-                'failed_employees': failed    # List of employees that failed to create with ID and reason
+                'created_employees': created,  # employee baru
+                'updated_employees': updated,  # employee yang sudah ada dan di-update
+                'failed_employees': failed     # employee yang gagal beserta alasannya
             }
 
         except Exception as e:

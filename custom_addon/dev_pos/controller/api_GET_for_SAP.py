@@ -485,9 +485,10 @@ class GETEmployee(http.Controller):
                     'work_phone': emp.work_phone,
                     'mobile_phone': emp.mobile_phone,
                     'gender': emp.gender,
-                    'birthdate': str(emp.birthdate) if emp.birthdate else None,
+                    # Odoo 17: birthdate -> birthday, address_home_id -> private_street (teks)
+                    'birthdate': str(emp.birthday) if emp.birthday else None,
                     'is_sales': emp.is_sales,
-                    'address_home_id': emp.address_home_id.id if emp.address_home_id else None,
+                    'address_home_id': emp.private_street or None,
                 })
 
             total_pages = (total_records + pageSize - 1) // pageSize
