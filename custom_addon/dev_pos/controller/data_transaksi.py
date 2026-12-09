@@ -866,6 +866,80 @@ class DataTransaksi:
                                          ['id', 'vit_trxid', 'vit_id']):
                     existing_keys[(order.get('vit_trxid'), str(order.get('vit_id')))] = order['id']
 
+            def backfill_salesperson(items):
+                """Lengkapi Salesperson (pos.order.line.user_id -> hr.employee) pada line order
+                yang sudah ada di MC tetapi salesperson-nya masih kosong. Line dicocokkan per
+                order MC + default_code produk. Salesperson yang sudah terisi tidak ditimpa.
+                Return {source_order_id: jumlah line yang diisi}."""
+                filled = {}
+                target_to_source = {target_id: record['id'] for record, target_id in items}
+                src_lines = search_read(
+                    self.source_client, 'pos.order.line',
+                    [['order_id', 'in', list(target_to_source.values())], ['user_id', '!=', False]],
+                    ['order_id', 'product_id', 'user_id'])
+                if not src_lines:
+                    return filled
+
+                src_emp_ids = list({m2o_id(l['user_id']) for l in src_lines})
+                src_prod_ids = list({m2o_id(l['product_id']) for l in src_lines if l.get('product_id')})
+                src_info = run_parallel({
+                    'emps': lambda: search_read(self.source_client, 'hr.employee',
+                                                [['id', 'in', src_emp_ids]], ['id', 'id_mc']),
+                    'prods': lambda: search_read(self.source_client, 'product.product',
+                                                 [['id', 'in', src_prod_ids]], ['id', 'default_code']),
+                    'mc_lines': lambda: search_read(self.target_client, 'pos.order.line',
+                                                    [['order_id', 'in', list(target_to_source)],
+                                                     ['user_id', '=', False]],
+                                                    ['id', 'order_id', 'product_id']),
+                })
+                src_emp_mc = {}
+                for emp in src_info['emps']:
+                    try:
+                        src_emp_mc[emp['id']] = int(emp['id_mc']) if emp.get('id_mc') else None
+                    except (TypeError, ValueError):
+                        pass
+                src_prod_code = {pr['id']: pr.get('default_code') for pr in src_info['prods']}
+                mc_lines = src_info['mc_lines']
+                if not mc_lines:
+                    return filled
+
+                mc_prod_ids = list({m2o_id(l['product_id']) for l in mc_lines if l.get('product_id')})
+                mc_emp_ids = list({v for v in src_emp_mc.values() if v})
+                mc_info = run_parallel({
+                    'prods': lambda: search_read(self.target_client, 'product.product',
+                                                 [['id', 'in', mc_prod_ids]], ['id', 'default_code']),
+                    'emps': lambda: search_read(self.target_client, 'hr.employee',
+                                                [['id', 'in', mc_emp_ids]], ['id']) if mc_emp_ids else [],
+                })
+                mc_prod_code = {pr['id']: pr.get('default_code') for pr in mc_info['prods']}
+                mc_emp_exists = {emp['id'] for emp in mc_info['emps']}
+
+                # (order MC, default_code) -> antrian line MC yang salesperson-nya kosong
+                mc_slots = {}
+                for line in mc_lines:
+                    code = mc_prod_code.get(m2o_id(line.get('product_id')))
+                    if code:
+                        mc_slots.setdefault((m2o_id(line['order_id']), code), []).append(line['id'])
+
+                source_to_target = {v: k for k, v in target_to_source.items()}
+                writes = {}  # employee MC -> [line MC]
+                for line in src_lines:
+                    src_order = m2o_id(line['order_id'])
+                    emp_mc = src_emp_mc.get(m2o_id(line['user_id']))
+                    code = src_prod_code.get(m2o_id(line.get('product_id')))
+                    slots = mc_slots.get((source_to_target.get(src_order), code))
+                    if not emp_mc or emp_mc not in mc_emp_exists or not code or not slots:
+                        continue
+                    writes.setdefault(emp_mc, []).append(slots.pop(0))
+                    filled[src_order] = filled.get(src_order, 0) + 1
+
+                for emp_mc, line_ids in writes.items():
+                    call_with_retry(lambda emp_mc=emp_mc, line_ids=line_ids: self.target_client.call_odoo(
+                        'object', 'execute_kw', self.target_client.db,
+                        self.target_client.uid, self.target_client.password,
+                        'pos.order.line', 'write', [line_ids, {'user_id': emp_mc}]))
+                return filled
+
             already_exists = []
             to_process = []
             for record in transaksi_posorder_invoice:
@@ -878,7 +952,16 @@ class DataTransaksi:
             # Order yang sudah ada di MC tapi belum ditandai di SS (sisa sync yang gagal sebagian):
             # tandai sebagai integrated supaya tidak terus ditarik ulang setiap sync.
             if already_exists:
-                print(f"{len(already_exists)} order sudah ada di MC, menandai is_integrated di store...")
+                print(f"{len(already_exists)} order sudah ada di MC, melengkapi salesperson & menandai is_integrated di store...")
+
+                # Lengkapi salesperson yang masih kosong di MC (mis. order lama sebelum perbaikan mapping).
+                # Untuk mengulang order lama: set is_integrated = False di store lalu jalankan sync lagi.
+                try:
+                    salesperson_filled = backfill_salesperson(already_exists)
+                except Exception as e:
+                    salesperson_filled = {}
+                    log_note_mc(f"Sync Invoice {store_name}",
+                                f"Gagal melengkapi salesperson untuk order yang sudah ada di MC: {e}", 'Failed')
 
                 def mark_integrated(item):
                     record, target_id = item
@@ -887,9 +970,11 @@ class DataTransaksi:
                             'object', 'execute_kw', self.source_client.db,
                             self.source_client.uid, self.source_client.password,
                             'pos.order', 'write', [[record['id']], {'is_integrated': True, 'id_mc': target_id}])
+                        filled = salesperson_filled.get(record['id'])
+                        extra = f" Salesperson dilengkapi pada {filled} line." if filled else ""
                         log_note_mc(record.get('name'),
                                     f"Order {record.get('name')} sudah ada di MC (ID {target_id}); "
-                                    f"tidak dibuat ulang, hanya ditandai Integrated di {store_name}.",
+                                    f"tidak dibuat ulang, hanya ditandai Integrated di {store_name}.{extra}",
                                     'Success')
                     except Exception as e:
                         log_note_mc(record.get('name'),
@@ -947,7 +1032,8 @@ class DataTransaksi:
             product_ids = list({m2o_id(line['product_id']) for line in pos_order_lines if line.get('product_id')})
             tax_ids = list({tax_id for line in pos_order_lines for tax_id in (line.get('tax_ids') or [])})
             payment_method_ids = list({m2o_id(p['payment_method_id']) for p in pos_payments if p.get('payment_method_id')})
-            user_ids_from_lines = list({m2o_id(line['user_id']) for line in pos_order_lines if line.get('user_id')})
+            # pos.order.line.user_id (Salesperson) adalah Many2one ke hr.employee, bukan res.users
+            salesperson_ids = list({m2o_id(line['user_id']) for line in pos_order_lines if line.get('user_id')})
 
             # === TAHAP 2: master data store (paralel) ===
             stage2_tasks = {}
@@ -961,9 +1047,9 @@ class DataTransaksi:
             if payment_method_ids:
                 stage2_tasks['payment_methods'] = lambda: search_read(
                     self.source_client, 'pos.payment.method', [['id', 'in', payment_method_ids]], ['id', 'id_mc', 'name'])
-            if user_ids_from_lines:
-                stage2_tasks['user_employees'] = lambda: search_read(
-                    self.source_client, 'hr.employee', [['user_id', 'in', user_ids_from_lines]], ['id', 'user_id', 'id_mc'])
+            if salesperson_ids:
+                stage2_tasks['salespersons'] = lambda: search_read(
+                    self.source_client, 'hr.employee', [['id', 'in', salesperson_ids]], ['id', 'name', 'id_mc'])
             stage2 = run_parallel(stage2_tasks)
 
             source_taxes_dict = {t['id']: t['id_mc'] for t in stage2.get('taxes', [])}
@@ -986,13 +1072,14 @@ class DataTransaksi:
                     if product.get('default_code'):
                         regular_products.add(product['default_code'])
 
-            # source user_id -> employee id_mc (id employee di MC)
-            source_user_to_emp_mc = {}
-            for emp in stage2.get('user_employees', []):
-                source_user_id = m2o_id(emp.get('user_id'))
-                if source_user_id and emp.get('id_mc'):
+            # employee store -> id employee di MC (id_mc)
+            source_emp_to_mc = {}
+            salesperson_names = {}
+            for emp in stage2.get('salespersons', []):
+                salesperson_names[emp['id']] = emp.get('name')
+                if emp.get('id_mc'):
                     try:
-                        source_user_to_emp_mc[source_user_id] = int(emp['id_mc'])
+                        source_emp_to_mc[emp['id']] = int(emp['id_mc'])
                     except (TypeError, ValueError):
                         pass
 
@@ -1006,10 +1093,10 @@ class DataTransaksi:
                 stage3_tasks['products_service'] = lambda: search_read(
                     self.target_client, 'product.product',
                     [['name', 'in', list(service_products)], ['detailed_type', '=', 'service']], ['id', 'name'])
-            if source_user_to_emp_mc:
-                emp_mc_ids = list(set(source_user_to_emp_mc.values()))
+            if source_emp_to_mc:
+                emp_mc_ids = list(set(source_emp_to_mc.values()))
                 stage3_tasks['target_employees'] = lambda: search_read(
-                    self.target_client, 'hr.employee', [['id', 'in', emp_mc_ids]], ['id', 'user_id'])
+                    self.target_client, 'hr.employee', [['id', 'in', emp_mc_ids]], ['id'])
             stage3 = run_parallel(stage3_tasks)
 
             product_target_dict = {}
@@ -1018,13 +1105,11 @@ class DataTransaksi:
             for prod in stage3.get('products_service', []):
                 product_target_dict[prod['name']] = prod['id']
 
-            target_emp_user = {emp['id']: m2o_id(emp.get('user_id')) for emp in stage3.get('target_employees', [])
-                               if emp.get('user_id')}
-            users_source_dict = {}
-            for source_user_id, emp_mc_id in source_user_to_emp_mc.items():
-                if target_emp_user.get(emp_mc_id):
-                    users_source_dict[source_user_id] = target_emp_user[emp_mc_id]
-            print(f"Total user_id mappings created: {len(users_source_dict)}")
+            # Hanya pakai id_mc yang employee-nya benar-benar ada di MC
+            target_emp_ids = {emp['id'] for emp in stage3.get('target_employees', [])}
+            salesperson_source_dict = {src_id: mc_id for src_id, mc_id in source_emp_to_mc.items()
+                                       if mc_id in target_emp_ids}
+            print(f"Total salesperson mappings created: {len(salesperson_source_dict)}")
 
             def log_failed(record, message):
                 print(message)
@@ -1054,10 +1139,12 @@ class DataTransaksi:
                             missing_products.append(f"Product: {identifier or source_product_info.get('name', 'Unknown')}")
                         continue
 
-                    source_user_id = m2o_id(line.get('user_id')) if line.get('user_id') else None
-                    target_user_id = users_source_dict.get(source_user_id) if source_user_id else None
-                    if source_user_id and not target_user_id:
-                        missing_users.append(f"User ID {source_user_id} tidak ditemukan mapping ke target")
+                    source_sp_id = m2o_id(line.get('user_id')) if line.get('user_id') else None
+                    target_user_id = salesperson_source_dict.get(source_sp_id) if source_sp_id else None
+                    if source_sp_id and not target_user_id:
+                        missing_users.append(
+                            f"Salesperson {salesperson_names.get(source_sp_id) or source_sp_id} "
+                            f"(ID store {source_sp_id}) belum punya ID MC / tidak ada di MC")
 
                     tax_ids_mc = [source_taxes_dict[tax_id] for tax_id in (line.get('tax_ids') or [])
                                   if tax_id in source_taxes_dict]

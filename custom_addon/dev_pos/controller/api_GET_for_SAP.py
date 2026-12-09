@@ -2368,6 +2368,13 @@ class InvoiceOrder(http.Controller):
 
             data_invoice_lines = []
             line_number = 0
+
+            # Salesperson (hr.employee) per produk dari line PoS order asal invoice. Line invoice
+            # tidak mewarisi salesperson dari PoS, jadi diambil dari pos.order.line.user_id.
+            # Antrian per produk supaya produk yang sama dengan salesperson berbeda tetap berpasangan.
+            pos_salesperson_queue = {}
+            for pos_line in invoicing.pos_order_ids.lines:
+                pos_salesperson_queue.setdefault(pos_line.product_id.id, []).append(pos_line.user_id)
             
             _logger.info(f"=== Starting to process {len(invoice_lines)} invoice lines for invoice {invoicing.name} ===")
             
@@ -2481,11 +2488,14 @@ class InvoiceOrder(http.Controller):
                     user_name = ""
                     user_code = ""
                     try:
-                        if hasattr(line, 'user_id') and line.user_id:
-                            user_id = line.user_id.id
-                            user_name = line.user_id.name
-                            if hasattr(line.user_id, 'vit_employee_code'):
-                                user_code = line.user_id.vit_employee_code or ""
+                        # Salesperson dari hr.employee: line invoice dulu, kalau kosong dari line PoS
+                        queue = pos_salesperson_queue.get(line.product_id.id)
+                        pos_employee = queue.pop(0) if queue else request.env['hr.employee']
+                        employee = line.user_id or pos_employee
+                        if employee:
+                            user_id = employee.id
+                            user_name = employee.name or ""
+                            user_code = employee.vit_employee_code or ""
                     except Exception as user_error:
                         _logger.warning(f"Error processing user for line {line.id}: {str(user_error)}")
 
