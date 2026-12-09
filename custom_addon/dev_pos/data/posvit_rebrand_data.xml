@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Branding tahap C: ganti teks "Odoo" pada record core ber-noupdate
+         (email undangan/portal, digest, grup notifikasi, pesan selamat datang).
+         Teks view/help/label diganti saat dibaca, lihat models/posvit_rebrand.py -->
+    <function model="posvit.rebrand" name="_run"/>
+</odoo>
