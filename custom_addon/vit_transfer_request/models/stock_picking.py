@@ -389,6 +389,15 @@ class StockPicking(models.Model):
                 continue
             if ts_in:
                 picking.message_post(body=_("TS In %s dibuat otomatis setelah TS Out ini Done.", ts_in.name))
+        # Cek ulang status Transfer Request setelah picking (dan backorder-nya) selesai diproses:
+        # TS Out sebagian tetap menutup request (lihat transfer.request._update_fulfilment_state).
+        self.vit_transfer_request_id._update_fulfilment_state()
+        return res
+
+    def action_cancel(self):
+        """Backorder TS Out yang dibatalkan: request yang tinggal menunggu backorder itu jadi Done."""
+        res = super().action_cancel()
+        self.vit_transfer_request_id._update_fulfilment_state()
         return res
 
     def _vit_check_ts_in_equals_ts_out(self):

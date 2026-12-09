@@ -364,7 +364,12 @@ class TransferRequest(models.Model):
         }
 
     def _update_fulfilment_state(self):
-        """Dipanggil setelah Transfer Out divalidasi, untuk maju ke Done kalau semua item sudah ditransfer."""
+        """Dipanggil setelah Transfer Out divalidasi / dibatalkan. Request maju ke Done kalau:
+        - semua item sudah ditransfer penuh, ATAU
+        - sudah ada Transfer Out yang Done dan tidak ada lagi Transfer Out yang masih berjalan
+          (bukan Done / Cancel). Pengiriman sebagian tetap menutup request; sisanya tidak
+          dikirim dan tetap terlihat di Remaining Qty.
+        Kalau user memilih Create Backorder, request baru Done setelah backorder itu Done / Cancel."""
         precision = self.env['decimal.precision'].precision_get('Product Unit of Measure')
         for record in self:
             if record.state != 'in_progress':
@@ -375,7 +380,10 @@ class TransferRequest(models.Model):
             fully_transferred = all(
                 float_compare(line.qty_remaining, 0.0, precision_digits=precision) <= 0
                 for line in lines)
-            if fully_transferred:
+            pickings = record.picking_ids
+            has_done = any(p.state == 'done' for p in pickings)
+            has_pending = any(p.state not in ('done', 'cancel') for p in pickings)
+            if fully_transferred or (has_done and not has_pending):
                 record.state = 'done'
 
 
