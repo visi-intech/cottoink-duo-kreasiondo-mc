@@ -426,6 +426,12 @@ class StockPicking(models.Model):
         self.move_ids._check_vit_ts_in_not_over_ts_out()
         return super().button_validate()
 
+    def action_print_stock_transfer(self):
+        """Cetak report Stock Transfer dari form TS Out / TS In. Hanya untuk dokumen Done."""
+        if any(p.state != 'done' for p in self):
+            raise UserError(_("Report Stock Transfer hanya bisa dicetak untuk dokumen yang sudah Done."))
+        return self.env.ref('vit_transfer_request.action_report_stock_transfer_vit').report_action(self)
+
     def action_view_ts_in(self):
         self.ensure_one()
         self._check_ts_in_access()

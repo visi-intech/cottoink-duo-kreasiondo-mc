@@ -86,8 +86,14 @@
         <xpath expr="//button[@name='action_open_label_type']" position="attributes">
           <attribute name="invisible">vit_is_ts_out or vit_is_ts_in</attribute>
         </xpath>
-        <xpath expr="//header/button[@string='Return']" position="attributes">
+        <xpath expr="//button[@name='%(stock.act_stock_return_picking)d']" position="attributes">
           <attribute name="invisible">state != 'done' or vit_is_ts_out or vit_is_ts_in</attribute>
+        </xpath>
+        <!-- TS Out / TS In: tombol cetak report Stock Transfer, hanya muncul saat state Done -->
+        <xpath expr="//button[@name='%(stock.act_stock_return_picking)d']" position="after">
+          <button name="action_print_stock_transfer" string="Print Stock Transfer" type="object"
+                  class="oe_highlight" groups="base.group_user"
+                  invisible="state != 'done' or (not vit_is_ts_out and not vit_is_ts_in)"/>
         </xpath>
         <!-- Tab Note TS Out / TS In: tidak bisa diubah kalau state Done / Cancel (sama seperti Transfer Request) -->
         <xpath expr="//field[@name='note']" position="attributes">
