@@ -352,6 +352,13 @@ class TransferRequest(models.Model):
         # smart button Transfer Out & chatter ter-update). TS Out dibuka lewat smart button.
         return True
 
+    def action_print_stock_transfer(self):
+        """Cetak report Stock Transfer. Hanya untuk Transfer Request yang sudah Done."""
+        if any(record.state != 'done' for record in self):
+            raise UserError(_("Report Stock Transfer hanya bisa dicetak untuk Transfer Request yang sudah Done."))
+        return self.env.ref(
+            'vit_transfer_request.action_report_transfer_request_stock_transfer').report_action(self)
+
     def action_view_transfer_out(self):
         self.ensure_one()
         return {

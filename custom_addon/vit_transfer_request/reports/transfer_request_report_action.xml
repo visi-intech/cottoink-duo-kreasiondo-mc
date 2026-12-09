@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Action report "Stock Transfer" untuk Transfer Request (transfer.request).
+         Dipanggil dari tombol Print Stock Transfer di form Transfer Request (muncul saat state Done).
+         Sengaja tanpa binding_model_id supaya tidak muncul di menu Print untuk state selain Done.
+         Pakai paper format yang sama dengan report TS Out / TS In (paperformat_stock_transfer_vit).
+         Isi template ada di transfer_request_report_template.xml. -->
+    <record id="action_report_transfer_request_stock_transfer" model="ir.actions.report">
+        <field name="name">Stock Transfer</field>
+        <field name="model">transfer.request</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">vit_transfer_request.report_transfer_request_stock_transfer_template</field>
+        <field name="report_file">vit_transfer_request.report_transfer_request_stock_transfer_template</field>
+        <field name="print_report_name">'Stock Transfer - %s' % (object.doc_num or '').replace('/', '-')</field>
+        <field name="paperformat_id" ref="paperformat_stock_transfer_vit"/>
+    </record>
+</odoo>

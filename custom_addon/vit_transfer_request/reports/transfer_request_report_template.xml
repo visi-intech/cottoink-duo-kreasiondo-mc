@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <template id="report_transfer_request_stock_transfer_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="moves" t-value="o.line_ids.filtered(lambda l: l.qty_transferred)"/>
+                <t t-set="company" t-value="o.company_id"/>
+                <t t-set="dest_wh" t-value="o.warehouse_dest_id"/>
+                <t t-set="src_wh" t-value="o.warehouse_id"/>
+
+                <div class="article"
+                     t-att-data-oe-model="o and o._name"
+                     t-att-data-oe-id="o and o.id"
+                     t-att-data-oe-lang="o and o.env.context.get('lang')">
+
+                    <style>
+                        table.stf, table.stf thead, table.stf tbody, table.stf tfoot, table.stf tr, table.stf td, table.stf th { border-style: none; border-width: 0; }
+                    </style>
+                    <div style="font-family: Arial, sans-serif; font-size: 12px;">
+
+                                <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #FFF;">
+                                    <tr>
+                                        <td style="width: 50%;"></td>
+                                        <td style="width: 50%; text-align: right; vertical-align: top;">
+                                            <img t-if="company.logo" t-att-src="image_data_uri(company.logo)"
+                                                 style="max-height: 50px; max-width: 520px;" alt="Logo"/>
+                                            <div t-else="" style="font-size: 26px; font-weight: bold; letter-spacing: 1px;">
+                                                <t t-out="(company.partner_id.name or company.name or '').upper()"/>
+                                            </div>
+                                            <div style="font-weight: bold; margin-top: 2px; text-transform: uppercase;"><t t-out="company.name"/></div>
+                                            <div t-if="company.street"><t t-out="company.street"/><t t-if="company.street2">, <t t-out="company.street2"/></t></div>
+                                            <div t-if="company.city or company.zip or company.country_id">
+                                                <t t-out="company.city or ''"/>
+                                                <t t-if="company.zip">, <t t-out="company.zip"/></t>
+                                                <t t-if="company.country_id"> - <t t-out="company.country_id.name"/></t>
+                                            </div>
+                                            <div t-if="company.phone">Telephone: <t t-out="company.phone"/></div>
+                                            <div t-if="company.website"><t t-out="company.website"/></div>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <hr style="border: 0; border-top: 1px solid #000; margin: 8px 0 10px 0;"/>
+
+                                <table class="stf" style="width: 100%; border-collapse: collapse; border: 1px solid #FFF;">
+                                    <tr>
+                                        <td style="width: 46%; vertical-align: top; padding-right: 14px; padding-top: 34px;">
+                                            <table class="stf" style="width: 100%; border-collapse: collapse;">
+                                                <tr>
+                                                    <td style="width: 24%; vertical-align: top; padding: 2px 0;">Attn</td>
+                                                    <td style="width: 3%; vertical-align: top; padding: 2px 0;">:</td>
+                                                    <td style="padding: 2px 0;"></td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="vertical-align: top; padding: 2px 0;">Deliver to</td>
+                                                    <td style="vertical-align: top; padding: 2px 0;">:</td>
+                                                    <td style="padding: 2px 0;">
+                                                        <t t-if="dest_wh"><t t-out="dest_wh.code"/> - <t t-out="dest_wh.name"/></t>
+                                                        <t t-else=""><t t-out="o.location_dest_id.display_name"/></t>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="vertical-align: top; padding: 2px 0;">Remarks</td>
+                                                    <td style="vertical-align: top; padding: 2px 0;">:</td>
+                                                    <td style="padding: 2px 0;">
+                                                        <t t-out="o.vit_notes or ''"/>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td style="width: 54%; vertical-align: top;">
+                                            <table class="stf" style="width: 70%; border-collapse: separate; border-spacing: 0; border: 2px solid #000; margin-bottom: 8px; align: center;">
+                                                <tr>
+                                                    <td style="text-align: center; font-size: 18px; font-weight: bold; padding: 6px;">STOCK TRANSFER</td>
+                                                </tr>
+                                            </table>
+                                            <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0;">
+                                                <tr>
+                                                    <td style="padding: 3px 5px; width: 50%; border-top: 1px solid #000; border-bottom: 1px solid #000;">
+                                                        Date : <t t-out="max(o.picking_ids.filtered(lambda p: p.state == 'done' and p.date_done).mapped('date_done'), default=False) or o.request_date" t-options="{'widget': 'date', 'format': 'dd/MM/yyyy'}"/>
+                                                    </td>
+                                                    <td style="padding: 3px 5px; width: 50%; border-top: 1px solid #000; border-bottom: 1px solid #000;">
+                                                        Order No. : <t t-out="o.doc_num"/>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 3px 5px">Customer Code :</td>
+                                                    <td style="padding: 3px 5px;">
+                                                        Base Document : <t t-out="', '.join(o.picking_ids.filtered(lambda p: p.state == 'done').mapped('name'))"/>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding: 3px 5px; border-top: 1px solid #000; border-bottom: 1px solid #000;">
+                                                        ETD : <t t-out="o.scheduled_date or o.request_date" t-options="{'widget': 'date', 'format': 'dd/MM/yyyy'}"/>
+                                                    </td>
+                                                    <td style="padding: 3px 5px; border-top: 1px solid #000; border-bottom: 1px solid #000;">
+                                                        Delivered From :
+                                                        <t t-if="src_wh"><t t-out="src_wh.code"/> - <t t-out="src_wh.name"/></t>
+                                                        <t t-else=""><t t-out="o.location_id.display_name"/></t>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <div style="margin: 14px 0 6px 0;">
+                                    Dear Sir / Madam,<br/>
+                                    We would like to submit our stock transfer the following
+                                </div>
+
+                                <table class="stf" style="width: 100%; border-collapse: collapse;">
+                                    <thead>
+                                        <tr>
+                                            <th style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; width: 6%; text-align: center;">No.</th>
+                                            <th style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; width: 22%; text-align: left;">Item Code</th>
+                                            <th style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; text-align: left;">Item Name</th>
+                                            <th style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; width: 18%; text-align: left;">Product Desc</th>
+                                            <th style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; width: 12%; text-align: left;">Color</th>
+                                            <th style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; width: 10%; text-align: right;">Qty</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="moves" t-as="line">
+                                            <td t-attf-style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; text-align: center;"><t t-out="line_index + 1"/></td>
+                                            <td t-attf-style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.default_code or ''"/></td>
+                                            <td t-attf-style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.name"/></td>
+                                            <td style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.vit_sub_category or line.product_id.vit_category or line.product_id.categ_id.name or ''"/></td>
+                                            <td style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px;"><t t-out="line.product_id.vit_color or ''"/></td>
+                                            <td style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; text-align: right;">
+                                                <t t-out="line.qty_transferred" t-options="{'widget': 'float', 'precision': 0}"/> PCS
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="3" style="padding: 4px 6px;"></td>
+                                            <td style="padding: 4px 6px; text-align: right; font-weight: bold;">Total</td>
+                                            <td style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px;"></td>
+                                            <td style="border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 4px 6px; text-align: right; font-weight: bold;">
+                                                <t t-out="sum(moves.mapped('qty_transferred'))" t-options="{'widget': 'float', 'precision': 0}"/> PCS
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                    </div>
+                </div>
+
+                <div class="footer" style="font-family: Arial, sans-serif; font-size: 12px;">
+                    <style>
+                        table.stf, table.stf thead, table.stf tbody, table.stf tfoot, table.stf tr, table.stf td, table.stf th { border-style: none; border-width: 0; }
+                    </style>
+                    <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0; page-break-inside: avoid; border: 1px solid #FFF;">
+                        <tr>
+                            <td style="width: 25%; padding: 0 10px; text-align: center; vertical-align: bottom;">Received by.</td>
+                            <td style="width: 25%; padding: 0 10px; text-align: center; vertical-align: bottom;">Delivered by.</td>
+                            <td style="width: 25%; padding: 0 10px; text-align: center; vertical-align: bottom;">Prepared by.</td>
+                            <td style="width: 25%; padding: 0 10px; text-align: center; vertical-align: bottom;">Acknowledged by.</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0 10px;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
+                            <td style="padding: 0 10px;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
+                            <td style="padding: 0 10px;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
+                            <td style="padding: 0 10px;"><div style="height: 50px; border-bottom: 1px solid #000;"></div></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 3px 10px; text-align: center;"></td>
+                            <td style="padding: 3px 10px; text-align: center;"></td>
+                            <td style="padding: 3px 10px; text-align: center;">Logistic</td>
+                            <td style="padding: 3px 10px; text-align: center;">Logistic Manager</td>
+                        </tr>
+                    </table>
+                    <div style="font-size: 10px; margin-top: 8px;">
+                        <div>Page <span class="page"/> of <span class="topage"/></div>
+                        <div>
+                            Printed By: <t t-out="user.name"/>
+                            on <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M:%S')"/>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
