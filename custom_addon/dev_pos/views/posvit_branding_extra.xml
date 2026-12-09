@@ -90,4 +90,38 @@
     <template id="report_invoice_document_posvit" inherit_id="account.report_invoice_document">
         <xpath expr="//img[@id='qrcode_odoo_logo']" position="replace"/>
     </template>
+
+    <!-- Judul tab report HTML (preview report) -->
+    <template id="report_layout_posvit" inherit_id="web.report_layout">
+        <xpath expr="//head/title" position="replace">
+            <title><t t-esc="title or 'POSVIT Report'"/></title>
+        </xpath>
+    </template>
+    <template id="report_preview_layout_posvit" inherit_id="web.report_preview_layout">
+        <xpath expr="//head/title" position="replace">
+            <title><t t-esc="title or 'POSVIT Report'"/></title>
+        </xpath>
+    </template>
+
+    <!-- Halaman public Discuss: judul tab dan favicon (template ini tidak memakai web.layout) -->
+    <template id="discuss_public_channel_posvit" inherit_id="mail.discuss_public_channel_template">
+        <xpath expr="//head/title" position="replace">
+            <title t-esc="title or 'POSVIT'"/>
+        </xpath>
+        <xpath expr="//head/link[@rel='shortcut icon']" position="replace">
+            <link type="image/x-icon" rel="shortcut icon" t-att-href="x_icon or '/dev_pos/static/src/img/fav-icon.ico'"/>
+        </xpath>
+    </template>
+
+    <!-- Settings > Web App Name: placeholder "Odoo" -> "POSVIT" (view form biasa, bukan QWeb) -->
+    <record id="res_config_settings_web_app_name_posvit" model="ir.ui.view">
+        <field name="name">res.config.settings.web.app.name.posvit</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base_setup.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='web_app_name']" position="attributes">
+                <attribute name="placeholder">POSVIT</attribute>
+            </xpath>
+        </field>
+    </record>
 </odoo>

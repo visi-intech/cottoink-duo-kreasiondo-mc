@@ -33,6 +33,10 @@ const POSVIT_TERMS = {
     // Struk POS (core point_of_sale dan custom_receipts_for_pos)
     "Powered by Odoo": "Powered by POSVIT",
     "Odoo Point of Sale": "POSVIT Point of Sale",
+    // Dialog upgrade (Settings, fitur Enterprise) dan notifikasi IAP
+    "Get this feature and much more with Odoo Enterprise!":
+        "Get this feature and much more with POSVIT Enterprise!",
+    "Start a Trial at Odoo": "Start a Trial at POSVIT",
 };
 
 for (const [source, target] of Object.entries(POSVIT_TERMS)) {
