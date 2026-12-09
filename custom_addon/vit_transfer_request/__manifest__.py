@@ -37,6 +37,11 @@ Modul ini hanya menambah di sisi MC, tidak ada perubahan di POSVIT Store.
         'reports/transfer_request_report_template.xml',
         'reports/transfer_request_report_action.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'vit_transfer_request/static/src/js/ts_print_menu.js',
+        ],
+    },
     'license': 'LGPL-3',
     'installable': True,
     'auto_install': False,
