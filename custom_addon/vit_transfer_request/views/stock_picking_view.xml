@@ -82,11 +82,13 @@
           <attribute name="readonly">True</attribute>
           <attribute name="invisible">not vit_transfer_request_id</attribute>
         </xpath>
-        <!-- TS Out / TS In: tombol Print Labels dan Return disembunyikan. Dokumen lain tidak berubah. -->
+        <!-- TS Out / TS In: tombol Print Labels disembunyikan. Dokumen lain tidak berubah. -->
         <xpath expr="//button[@name='action_open_label_type']" position="attributes">
           <attribute name="invisible">vit_is_ts_out or vit_is_ts_in</attribute>
         </xpath>
-        <xpath expr="//button[@name='%(stock.act_stock_return_picking)d']" position="attributes">
+        <!-- TS Out / TS In: tombol Print (Delivery Slip, action_report_delivery) disembunyikan.
+             Tombol Return tetap tampil. -->
+        <xpath expr="//button[@name='%(stock.action_report_delivery)d']" position="attributes">
           <attribute name="invisible">state != 'done' or vit_is_ts_out or vit_is_ts_in</attribute>
         </xpath>
         <!-- TS Out / TS In: tombol cetak report Stock Transfer, hanya muncul saat state Done -->
