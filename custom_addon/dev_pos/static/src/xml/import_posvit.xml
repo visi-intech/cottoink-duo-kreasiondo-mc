@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Layar Import (base_import): teks "Odoo" di template OWL diganti POSVIT.
+         Template asli: base_import/static/src/import_data_content/import_data_content.xml -->
+    <t t-name="dev_pos.ImportDataContentPosvit" t-inherit="ImportDataContent" t-inherit-mode="extension">
+        <xpath expr="//p[hasclass('alert-info')][contains(., 'Odoo can try')]" position="replace">
+            <p class="alert alert-info mb-0">
+                If the file contains the column names, POSVIT can try auto-detecting the
+                field corresponding to the column. This makes imports
+                simpler especially when the file has many columns.
+            </p>
+        </xpath>
+        <xpath expr="//th[contains(., 'Odoo Field')]" position="replace">
+            <th scope="col" style="width: 20%;">POSVIT Field</th>
+        </xpath>
+    </t>
+</templates>

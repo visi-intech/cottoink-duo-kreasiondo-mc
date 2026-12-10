@@ -57,6 +57,12 @@
         </xpath>
     </template>
 
+    <!-- Email Digest: banner "Odoo Mobile" (gambar odoo.com + link Play Store / App Store aplikasi Odoo)
+         dihapus, POSVIT tidak punya aplikasi mobile itu. -->
+    <template id="digest_mail_main_no_mobile_posvit" inherit_id="digest.digest_mail_main">
+        <xpath expr="//tr[@t-call='digest.digest_section_mobile']" position="replace"/>
+    </template>
+
     <!-- Halaman backend: warna tema dan apple-touch-icon (PWA) -->
     <template id="webclient_bootstrap_posvit" inherit_id="web.webclient_bootstrap">
         <xpath expr="//meta[@name='theme-color']" position="attributes">

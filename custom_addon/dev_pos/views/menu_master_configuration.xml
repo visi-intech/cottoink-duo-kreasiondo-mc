@@ -1,7 +1,7 @@
 <odoo>
   <data>
     <!-- Menu konfigurasi utama -->
-    <menuitem id="setting_config_menu_root" name="Master Configurasi"/>
+    <menuitem id="setting_config_menu_root" name="Master Configurasi" web_icon="dev_pos,static/src/img/menu_icon.png"/>
     <!-- Configurasi Server (setting.config) langsung di bawah menu utama, khusus admin -->
     <menuitem id="setting_config_model_menu_action"
               name="Konfigurasi Server"

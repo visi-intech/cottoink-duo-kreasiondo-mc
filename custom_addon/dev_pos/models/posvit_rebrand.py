@@ -139,6 +139,11 @@ class PosvitRebrand(models.AbstractModel):
         ('digest.digest_digest_default', {'name': rebrand}),
         ('digest.digest_tip_digest_2', {'name': rebrand, 'tip_description': rebrand_template_html}),
         ('digest.digest_tip_digest_3', {'tip_description': rebrand_template_html}),
+        ('stock.digest_tip_stock_0', {'tip_description': rebrand_template_html}),
+        ('purchase.digest_tip_purchase_0', {'tip_description': rebrand_template_html}),
+        ('purchase.digest_tip_purchase_1', {'tip_description': rebrand_template_html}),
+        ('mrp.digest_tip_mrp_0', {'tip_description': rebrand_template_html}),
+        ('sale_management.digest_tip_sale1_management_0', {'name': rebrand, 'tip_description': rebrand_template_html}),
         ('mail.group_mail_notification_type_inbox', {'name': rebrand}),
         # mail.message.subject tidak translatable
         ('mail.module_install_notification', {'subject': rebrand}),

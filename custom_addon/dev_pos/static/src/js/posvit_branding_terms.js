@@ -37,6 +37,11 @@ const POSVIT_TERMS = {
     "Get this feature and much more with Odoo Enterprise!":
         "Get this feature and much more with POSVIT Enterprise!",
     "Start a Trial at Odoo": "Start a Trial at POSVIT",
+    // Layar Import (base_import): tooltip format tanggal / waktu
+    "Use YYYY to represent the year, MM for the month and DD for the day. Include separators such as a dot, forward slash or dash. You can use a custom format in addition to the suggestions provided. Leave empty to let Odoo guess the format (recommended)":
+        "Use YYYY to represent the year, MM for the month and DD for the day. Include separators such as a dot, forward slash or dash. You can use a custom format in addition to the suggestions provided. Leave empty to let POSVIT guess the format (recommended)",
+    "Use HH for hours in a 24h system, use II in conjonction with 'p' for a 12h system. You can use a custom format in addition to the suggestions provided. Leave empty to let Odoo guess the format (recommended)":
+        "Use HH for hours in a 24h system, use II in conjonction with 'p' for a 12h system. You can use a custom format in addition to the suggestions provided. Leave empty to let POSVIT guess the format (recommended)",
 };
 
 for (const [source, target] of Object.entries(POSVIT_TERMS)) {
