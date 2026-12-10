@@ -11,10 +11,10 @@
             <field name="mdr"/>
             <field name="is_card"/>
             <field name="is_voucher"/>
-            <field name="is_integrated"/>
-            <field name="is_updated"/>
-            <field name="is_store"/>
-            <field name="vit_trxid"/>
+            <field name="is_integrated" readonly="1"/>
+            <field name="is_updated" readonly="1"/>
+            <field name="is_store" readonly="1"/>
+            <field name="vit_trxid" readonly="1"/>
         </xpath>
       </field>
     </record>

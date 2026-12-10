@@ -15,6 +15,7 @@
     "author": "LasLabs, Tecnativa, ITerra, Onestein, "
     "Odoo Community Association (OCA)",
     "license": "LGPL-3",
+    "auto_install": True,
     "installable": True,
     "depends": ["web_tour", "mail"],
     "development_status": "Production/Stable",

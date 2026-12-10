@@ -44,6 +44,6 @@ Modul ini hanya menambah di sisi MC, tidak ada perubahan di POSVIT Store.
     },
     'license': 'LGPL-3',
     'installable': True,
-    'auto_install': False,
+    'auto_install': ['dev_pos'],
     'application': False,
 }

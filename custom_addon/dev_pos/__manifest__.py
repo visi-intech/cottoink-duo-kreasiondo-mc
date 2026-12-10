@@ -106,6 +106,6 @@
     },
     'license': 'LGPL-3',
     'installable': True,
-    'auto_install': False,
+    'auto_install': ['point_of_sale', 'account', 'stock', 'mrp', 'purchase', 'hr', 'loyalty', 'l10n_id_efaktur', 'stock_no_negative'],
     'application': False,
 }

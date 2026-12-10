@@ -11,14 +11,15 @@
             <field name="vit_sub_div" readonly="1"/>
             <field name="vit_item_kel" readonly="1"/>
             <field name="vit_item_type" readonly="1"/>
+            <field name="available_in_pos" readonly="1"/>
             <field name="brand" readonly="1"/>
         </xpath>
         
         <!-- Tambahkan field baru setelah product_tag_ids -->
         <xpath expr="//field[@name='product_tag_ids']" position="after">
-            <field name="is_integrated"/>
+            <field name="is_integrated" readonly="1"/>
             <field name="vit_is_discount"/>
-            <field name="index_store" widget="many2many_tags"/>
+            <field name="index_store" widget="many2many_tags" readonly="1"/>
         </xpath>
       
         <field name="index_store" position="attributes">
@@ -31,7 +32,7 @@
             <page string="Merchandise Category" name="merchandise_category">
                 <group>
                     <group>
-                        <field name="vit_merchandise_category_id" options="{'no_create': True}"/>
+                        <field name="vit_merchandise_category_id" options="{'no_create': True}" readonly="1"/>
                     </group>
                 </group>
                 <group invisible="not vit_merchandise_category_id">
