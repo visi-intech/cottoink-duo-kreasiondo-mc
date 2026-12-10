@@ -86,6 +86,10 @@
         <xpath expr="//button[@name='action_open_label_type']" position="attributes">
           <attribute name="invisible">vit_is_ts_out or vit_is_ts_in</attribute>
         </xpath>
+        <!-- TS Out / TS In: tombol Print (do_print_picking, Picking Operations, muncul saat Ready) disembunyikan. -->
+        <xpath expr="//button[@name='do_print_picking']" position="attributes">
+          <attribute name="invisible">state != 'assigned' or vit_is_ts_out or vit_is_ts_in</attribute>
+        </xpath>
         <!-- TS Out / TS In: tombol Print (Delivery Slip, action_report_delivery) disembunyikan.
              Tombol Return tetap tampil. -->
         <xpath expr="//button[@name='%(stock.action_report_delivery)d']" position="attributes">
