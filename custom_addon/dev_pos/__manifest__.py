@@ -8,12 +8,13 @@
     'company': 'Visi Intech',
     'maintainer': 'Visi Intech',
     'website': "https://www.Visi-Intech.com",
-    'depends': ['base', 'base_import', 'sale', 'stock', 'point_of_sale', 'account', 'mrp', 'loyalty', 'sale_loyalty', 'purchase', 'hr', 'l10n_id', 'l10n_id_efaktur', 'stock_no_negative'], #, 'l10n_id_efaktur_coretax'
+    'depends': ['base', 'base_import', 'base_import_module', 'sale', 'stock', 'point_of_sale', 'account', 'mrp', 'loyalty', 'sale_loyalty', 'purchase', 'hr', 'l10n_id', 'l10n_id_efaktur', 'stock_no_negative'], #, 'l10n_id_efaktur_coretax'
     'data': [
         'views/posvit_branding_templates.xml',
         'views/posvit_branding_extra.xml',
         'data/posvit_bot_data.xml',
         'data/posvit_rebrand_data.xml',
+        'data/posvit_apps_data.xml',
         # 'security/hr_security.xml',
         'security/security.xml',
         'security/ir.model.access.csv',

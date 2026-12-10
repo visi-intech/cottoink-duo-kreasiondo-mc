@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Menu Apps: modul terinstall + modul yang diizinkan (POSVIT_ALLOWED_MODULES di
+         models/posvit_apps_menu.py). Kalau daftar diubah, ubah juga domain di sini. -->
+    <record id="base.open_module_tree" model="ir.actions.act_window">
+        <field name="domain">['|', ('state', 'in', ['installed', 'to upgrade', 'to remove']), ('name', 'in', ['sale', 'point_of_sale', 'stock', 'purchase', 'account', 'mrp', 'hr', 'loyalty', 'l10n_id_efaktur', 'dev_pos', 'vit_transfer_request', 'report_pos', 'pos_session_sequence', 'query_deluxe', 'report_xlsx', 'stock_no_negative', 'vit_report_to_pending', 'web_responsive'])]</field>
+    </record>
+
+    <!-- Search panel: "Status" (All / Installed / Available) menggantikan "Apps"
+         (Official Apps / Industries, field module_type dari base_import_module).
+         priority 99 supaya diterapkan sesudah view base_import_module. -->
+    <record id="view_module_filter_posvit" model="ir.ui.view">
+        <field name="name">ir.module.module.search.posvit</field>
+        <field name="model">ir.module.module</field>
+        <field name="inherit_id" ref="base.view_module_filter"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//searchpanel/field[@name='module_type']" position="replace">
+                <field name="posvit_status" string="Status" icon="fa-check-square-o" expand="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Tandai modul inti / penting sebagai aplikasi -->
+    <function model="ir.module.module" name="_posvit_mark_applications"/>
+</odoo>
