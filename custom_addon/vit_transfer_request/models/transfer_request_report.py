@@ -8,7 +8,7 @@ class ReportTransferRequestStockTransfer(models.AbstractModel):
     Report ini di-bind ke menu Print (Action > Print) supaya muncul di list dan form,
     tapi hanya boleh dicetak untuk Transfer Request yang sudah Done. Menu Print tidak
     bisa disembunyikan per state, jadi dicek di sini."""
-    _name = 'report.vit_transfer_request.report_transfer_request_stock_transfer_template'
+    _name = 'report.vit_transfer_request.report_tr_stock_transfer'
     _description = 'Report Stock Transfer (Transfer Request)'
 
     @api.model

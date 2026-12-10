@@ -10,8 +10,8 @@
         <field name="name">Stock Transfer</field>
         <field name="model">transfer.request</field>
         <field name="report_type">qweb-pdf</field>
-        <field name="report_name">vit_transfer_request.report_transfer_request_stock_transfer_template</field>
-        <field name="report_file">vit_transfer_request.report_transfer_request_stock_transfer_template</field>
+        <field name="report_name">vit_transfer_request.report_tr_stock_transfer</field>
+        <field name="report_file">vit_transfer_request.report_tr_stock_transfer</field>
         <field name="print_report_name">'Stock Transfer - %s' % (object.doc_num or '').replace('/', '-')</field>
         <field name="paperformat_id" ref="paperformat_stock_transfer_vit"/>
         <field name="binding_model_id" ref="model_transfer_request"/>

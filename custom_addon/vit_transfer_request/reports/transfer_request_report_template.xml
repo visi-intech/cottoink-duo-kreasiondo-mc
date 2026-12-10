@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
 
-    <template id="report_transfer_request_stock_transfer_template">
+    <template id="report_tr_stock_transfer">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
                 <t t-set="moves" t-value="o.line_ids.filtered(lambda l: l.qty_transferred)"/>
