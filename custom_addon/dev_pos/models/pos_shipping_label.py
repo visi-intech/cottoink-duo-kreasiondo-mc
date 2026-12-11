@@ -3,13 +3,17 @@ from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
 
-class VitPosShippingLabel(models.TransientModel):
-    """Form Label Pengiriman PoS Order: data diisi otomatis dari order, bisa dicek / diedit,
-    teksnya bisa di-copy (mis. ke aplikasi kurir), lalu di-print sebanyak jumlah copy."""
+class VitPosShippingLabel(models.Model):
+    """Label Pengiriman PoS Order (menu Point of Sale > Orders > Label Pengiriman).
+    Pilih PoS Order -> data pengirim/penerima terisi otomatis, bisa diedit, teksnya bisa
+    di-copy, dan label bisa di-print sebanyak Jumlah Copy. Record bisa di-Duplicate
+    untuk membuat label serupa."""
     _name = 'vit.pos.shipping.label'
     _description = 'Label Pengiriman PoS Order'
+    _order = 'id desc'
+    _rec_name = 'order_ref'
 
-    order_id = fields.Many2one('pos.order', string='PoS Order', readonly=True)
+    order_id = fields.Many2one('pos.order', string='PoS Order', required=True)
     order_ref = fields.Char(string='No. Order')
     sender_name = fields.Char(string='Nama Pengirim')
     sender_phone = fields.Char(string='No HP Pengirim')
@@ -48,7 +52,6 @@ class VitPosShippingLabel(models.TransientModel):
         if order.pos_reference:
             ref = '%s / %s' % (ref, order.pos_reference)
         return {
-            'order_id': order.id,
             'order_ref': ref,
             'sender_name': sender.name or '',
             'sender_phone': order._vit_label_phone(sender),
@@ -58,9 +61,24 @@ class VitPosShippingLabel(models.TransientModel):
             'recipient_address': order._vit_label_address(recipient),
         }
 
+    @api.onchange('order_id')
+    def _onchange_order_id(self):
+        """Pilih / ganti PoS Order: isi ulang data label dari order tersebut."""
+        if self.order_id:
+            self.update(self._vals_from_order(self.order_id))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        # Dibuat tanpa form (import / API): lengkapi field yang tidak dikirim dari order
+        for vals in vals_list:
+            if vals.get('order_id'):
+                order = self.env['pos.order'].browse(vals['order_id'])
+                for key, value in self._vals_from_order(order).items():
+                    vals.setdefault(key, value)
+        return super().create(vals_list)
+
     def action_print(self):
-        self.ensure_one()
-        if self.copies < 1:
+        if any(rec.copies < 1 for rec in self):
             raise UserError(_("Jumlah Copy minimal 1."))
         # config=False: tanpa wizard "Configure your document layout", langsung unduh PDF
         return self.env.ref('dev_pos.action_report_pos_shipping_label').report_action(self, config=False)

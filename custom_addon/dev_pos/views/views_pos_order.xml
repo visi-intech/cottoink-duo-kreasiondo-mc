@@ -13,9 +13,6 @@
             <field name="vit_id"/>
             <field name="is_integrated"/>
         </xpath>
-        <xpath expr="//header" position="inside">
-            <button name="action_print_shipping_label" type="object" string="Print Label"/>
-        </xpath>
         <xpath expr="//field[@name='payment_ids']/tree/field[@name='payment_date']" position="before">
           <field name="is_integrated"/>
         </xpath>

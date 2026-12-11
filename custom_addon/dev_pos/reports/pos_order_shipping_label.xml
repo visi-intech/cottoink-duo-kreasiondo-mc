@@ -24,8 +24,8 @@
       <field name="report_file">dev_pos.report_pos_shipping_label</field>
       <field name="print_report_name">'Label - %s' % (object.order_id.name or '').replace('/', '-')</field>
       <field name="paperformat_id" ref="paperformat_pos_shipping_label"/>
-      <!-- Dicetak dari form Label Pengiriman (tombol Print Label di PoS Order) -->
-      <field name="binding_model_id" eval="False"/>
+      <!-- Dicetak dari menu Point of Sale > Orders > Label Pengiriman -->
+      <field name="binding_model_id" ref="dev_pos.model_vit_pos_shipping_label"/>
       <field name="binding_type">report</field>
     </record>
 
