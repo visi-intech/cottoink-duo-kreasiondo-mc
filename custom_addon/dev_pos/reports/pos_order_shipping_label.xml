@@ -18,21 +18,21 @@
 
     <record id="action_report_pos_shipping_label" model="ir.actions.report">
       <field name="name">Label Pengiriman</field>
-      <field name="model">pos.order</field>
+      <field name="model">vit.pos.shipping.label</field>
       <field name="report_type">qweb-pdf</field>
       <field name="report_name">dev_pos.report_pos_shipping_label</field>
       <field name="report_file">dev_pos.report_pos_shipping_label</field>
-      <field name="print_report_name">'Label - %s' % (object.name or '').replace('/', '-')</field>
+      <field name="print_report_name">'Label - %s' % (object.order_id.name or '').replace('/', '-')</field>
       <field name="paperformat_id" ref="paperformat_pos_shipping_label"/>
-      <field name="binding_model_id" ref="point_of_sale.model_pos_order"/>
+      <!-- Dicetak dari form Label Pengiriman (tombol Print Label di PoS Order) -->
+      <field name="binding_model_id" eval="False"/>
       <field name="binding_type">report</field>
     </record>
 
     <template id="report_pos_shipping_label">
       <t t-call="web.html_container">
         <t t-foreach="docs" t-as="o">
-          <t t-set="sender" t-value="o._vit_label_sender()"/>
-          <t t-set="recipient" t-value="o._vit_label_recipient()"/>
+         <t t-foreach="range(o.copies if o.copies and o.copies &gt; 0 else 1)" t-as="copy_index">
           <div class="page" style="font-family: Arial, sans-serif; font-size: 12px;">
             <div style="border: 1px solid #000; padding: 8px; margin-bottom: 8px;">
               <div style="font-weight: bold; font-size: 13px; border-bottom: 1px solid #000; margin-bottom: 6px;">PENGIRIM</div>
@@ -40,17 +40,17 @@
                 <tr>
                   <td style="width: 28%; vertical-align: top;">Nama</td>
                   <td style="width: 4%; vertical-align: top;">:</td>
-                  <td style="font-weight: bold;"><t t-esc="sender.name or ''"/></td>
+                  <td style="font-weight: bold;"><t t-esc="o.sender_name or ''"/></td>
                 </tr>
                 <tr>
                   <td style="vertical-align: top;">No HP</td>
                   <td style="vertical-align: top;">:</td>
-                  <td><t t-esc="o._vit_label_phone(sender)"/></td>
+                  <td><t t-esc="o.sender_phone or ''"/></td>
                 </tr>
                 <tr>
                   <td style="vertical-align: top;">Alamat</td>
                   <td style="vertical-align: top;">:</td>
-                  <td><t t-esc="o._vit_label_address(sender)"/></td>
+                  <td><t t-esc="o.sender_address or ''"/></td>
                 </tr>
               </table>
             </div>
@@ -61,26 +61,26 @@
                 <tr>
                   <td style="width: 28%; vertical-align: top;">Nama</td>
                   <td style="width: 4%; vertical-align: top;">:</td>
-                  <td style="font-weight: bold;"><t t-esc="recipient.name or ''"/></td>
+                  <td style="font-weight: bold;"><t t-esc="o.recipient_name or ''"/></td>
                 </tr>
                 <tr>
                   <td style="vertical-align: top;">No HP</td>
                   <td style="vertical-align: top;">:</td>
-                  <td><t t-esc="o._vit_label_phone(recipient)"/></td>
+                  <td><t t-esc="o.recipient_phone or ''"/></td>
                 </tr>
                 <tr>
                   <td style="vertical-align: top;">Alamat</td>
                   <td style="vertical-align: top;">:</td>
-                  <td><t t-esc="o._vit_label_address(recipient)"/></td>
+                  <td><t t-esc="o.recipient_address or ''"/></td>
                 </tr>
               </table>
             </div>
 
             <div style="margin-top: 6px; font-size: 10px;">
-              No. Order: <t t-esc="o.name"/>
-              <t t-if="o.pos_reference"> / <t t-esc="o.pos_reference"/></t>
+              No. Order: <t t-esc="o.order_ref or ''"/>
             </div>
           </div>
+         </t>
         </t>
       </t>
     </template>

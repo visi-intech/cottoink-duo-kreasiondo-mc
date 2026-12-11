@@ -28,3 +28,4 @@ access_balance_stock,access_balance.stock,model_balance_stock,base.group_user,1,
 access_wizard_generate_stock_ledger,access_wizard.generate.stock.ledger,model_wizard_generate_stock_ledger,base.group_user,1,1,1,1
 access_customer_group,access_customer.group,model_customer_group,base.group_user,1,1,1,1
 access_vit_merchandise_category,access_vit.merchandise.category,model_vit_merchandise_category,base.group_user,1,1,1,1
+access_vit_pos_shipping_label,access_vit.pos.shipping.label,model_vit_pos_shipping_label,base.group_user,1,1,1,1

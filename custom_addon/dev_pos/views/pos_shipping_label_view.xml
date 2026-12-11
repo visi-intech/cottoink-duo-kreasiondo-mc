@@ -1,0 +1,41 @@
+<odoo>
+  <data>
+
+    <record id="view_vit_pos_shipping_label_form" model="ir.ui.view">
+      <field name="name">vit.pos.shipping.label.form</field>
+      <field name="model">vit.pos.shipping.label</field>
+      <field name="arch" type="xml">
+        <form string="Label Pengiriman">
+          <sheet>
+            <group>
+              <group string="Pengirim">
+                <field name="sender_name"/>
+                <field name="sender_phone"/>
+                <field name="sender_address"/>
+              </group>
+              <group string="Penerima">
+                <field name="recipient_name"/>
+                <field name="recipient_phone"/>
+                <field name="recipient_address"/>
+              </group>
+            </group>
+            <group>
+              <group>
+                <field name="order_ref"/>
+                <field name="copies"/>
+              </group>
+            </group>
+            <separator string="Teks Label (klik ikon copy untuk menyalin)"/>
+            <field name="label_text" widget="CopyClipboardText" nolabel="1"/>
+            <field name="order_id" invisible="1"/>
+          </sheet>
+          <footer>
+            <button name="action_print" type="object" string="Print" class="btn-primary"/>
+            <button string="Close" special="cancel" class="btn-secondary"/>
+          </footer>
+        </form>
+      </field>
+    </record>
+
+  </data>
+</odoo>

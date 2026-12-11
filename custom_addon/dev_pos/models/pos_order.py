@@ -50,9 +50,19 @@ class POSIntegration(models.Model):
         return ', '.join(p.strip() for p in parts if p and p.strip())
 
     def action_print_shipping_label(self):
-        # config=False: jangan tampilkan wizard "Configure your document layout",
-        # label tidak memakai header/footer company -> langsung unduh PDF
-        return self.env.ref('dev_pos.action_report_pos_shipping_label').report_action(self, config=False)
+        """Buka form Label Pengiriman (bisa diedit, di-copy, dan di-print)."""
+        self.ensure_one()
+        Label = self.env['vit.pos.shipping.label']
+        label = Label.create(Label._vals_from_order(self))
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Label Pengiriman'),
+            'res_model': 'vit.pos.shipping.label',
+            'res_id': label.id,
+            'view_mode': 'form',
+            'views': [(self.env.ref('dev_pos.view_vit_pos_shipping_label_form').id, 'form')],
+            'target': 'new',
+        }
 
     def generate_pos_order_invoice(self):
         return self._generate_pos_order_invoice()

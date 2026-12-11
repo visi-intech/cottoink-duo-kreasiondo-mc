@@ -34,6 +34,9 @@ class ReportStockAkhir(models.Model):
     product_id = fields.Many2one('product.product', string='Product', tracking=True)
     location_id = fields.Many2one('stock.location', string="From", tracking=True)
     location_dest_id = fields.Many2one('stock.location', string="To", tracking=True)
+    # Lokasi internal pemilik baris ini (saldo dihitung per produk + lokasi ini).
+    # Transfer internal A -> B jadi 2 baris: Stock Out di A dan Stock In di B.
+    stock_location_id = fields.Many2one('stock.location', string="Location", index=True)
     stock_in = fields.Float(string="Stock In", tracking=True, digits=(16,3))
     stock_out = fields.Float(string="Stock Out", tracking=True, digits=(16,3))
     # group_operator=False: jumlah Stock Akhir per grup tidak bermakna (itu saldo berjalan, bukan mutasi)
@@ -51,7 +54,7 @@ class ReportStockAkhir(models.Model):
         """{id: (nomor, stock_akhir)} untuk `wanted_ids`, dihitung dari baris pada subquery `ids_sql`."""
         if not wanted_ids:
             return {}
-        self.flush_model(['product_id', 'date_stock', 'stock_in', 'stock_out'])
+        self.flush_model(['product_id', 'stock_location_id', 'date_stock', 'stock_in', 'stock_out'])
         self.env.cr.execute(f"""
             SELECT id, num, saldo FROM (
                 SELECT id,
@@ -59,7 +62,7 @@ class ReportStockAkhir(models.Model):
                        SUM(COALESCE(stock_in, 0) - COALESCE(stock_out, 0)) OVER w AS saldo
                 FROM balance_stock
                 WHERE id IN ({ids_sql})
-                WINDOW w AS (PARTITION BY product_id ORDER BY date_stock, id
+                WINDOW w AS (PARTITION BY product_id, stock_location_id ORDER BY date_stock, id
                              ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
             ) t
             WHERE t.id = ANY(%s)
@@ -113,72 +116,57 @@ class ReportStockAkhir(models.Model):
         # Hapus data lama
         cr.execute("TRUNCATE balance_stock RESTART IDENTITY CASCADE;")
 
-        # Query yang mencakup semua pergerakan stock termasuk transfer internal
+        # Ledger per lokasi internal: setiap move line done menghasilkan
+        #   - baris Stock Out untuk lokasi asal (kalau internal), dan
+        #   - baris Stock In untuk lokasi tujuan (kalau internal).
+        # Jadi transfer STKOKAS/Stock -> TRANS/Stock mengurangi saldo STKOKAS/Stock dan menambah
+        # saldo TRANS/Stock (sebelumnya dihitung In + Out pada satu baris sehingga net 0).
         cr.execute("""
-            WITH stock_moves AS (
-                SELECT
-                    sml.id,
-                    sml.product_id,
-                    sml.date,
-                    sml.reference,
-                    sml.location_id,
-                    sml.location_dest_id,
-                    sml.quantity,
-                    src.usage as src_usage,
-                    src.complete_name as src_name,
-                    dest.usage as dest_usage,
-                    dest.complete_name as dest_name
+            WITH sml AS (
+                SELECT sml.product_id, sml.date, sml.reference, sml.location_id, sml.location_dest_id,
+                       sml.quantity, src.usage AS src_usage, dest.usage AS dest_usage
                 FROM stock_move_line sml
                 JOIN stock_location src ON src.id = sml.location_id
                 JOIN stock_location dest ON dest.id = sml.location_dest_id
-                WHERE sml.state = 'done'
+                WHERE sml.state = 'done' AND sml.location_id <> sml.location_dest_id
+            ), entries AS (
+                SELECT product_id, date, reference, location_id, location_dest_id,
+                       location_id AS stock_location_id, 0.0 AS qty_in, quantity AS qty_out
+                FROM sml WHERE src_usage = 'internal'
+                UNION ALL
+                SELECT product_id, date, reference, location_id, location_dest_id,
+                       location_dest_id AS stock_location_id, quantity AS qty_in, 0.0 AS qty_out
+                FROM sml WHERE dest_usage = 'internal'
             )
-            SELECT
-                product_id,
-                DATE(date) AS date_stock,
-                reference,
-                location_id,
-                location_dest_id,
-                -- Stock OUT: keluar dari internal (baik ke internal lain maupun non-internal)
-                COALESCE(SUM(
-                    CASE 
-                        WHEN src_usage = 'internal' 
-                        THEN quantity 
-                        ELSE 0 
-                    END
-                ), 0) AS stock_out,
-                -- Stock IN: masuk ke internal (baik dari internal lain maupun non-internal)
-                COALESCE(SUM(
-                    CASE 
-                        WHEN dest_usage = 'internal'
-                        THEN quantity 
-                        ELSE 0 
-                    END
-                ), 0) AS stock_in
-            FROM stock_moves
-            GROUP BY product_id, DATE(date), reference, location_id, location_dest_id
-            ORDER BY product_id, date_stock, reference;
+            SELECT product_id, stock_location_id, DATE(date) AS date_stock, reference,
+                   location_id, location_dest_id,
+                   COALESCE(SUM(qty_out), 0) AS stock_out,
+                   COALESCE(SUM(qty_in), 0) AS stock_in
+            FROM entries
+            GROUP BY product_id, stock_location_id, DATE(date), reference, location_id, location_dest_id
+            ORDER BY product_id, stock_location_id, date_stock, MIN(date), reference;
         """)
 
         rows = cr.fetchall()
 
-        # Hitung cumulative stock & bulk insert
-        last_stock_per_product = {}
-        numbering_per_product = {}
+        # Hitung cumulative stock per (produk, lokasi) & bulk insert
+        last_stock = {}
+        numbering = {}
         bulk_data = []
 
-        for product_id, date_stock, reference, location_id, location_dest_id, stock_out, stock_in in rows:
-            last_stock = last_stock_per_product.get(product_id, 0.0)
-            stock_akhir = last_stock + stock_in - stock_out
-            last_stock_per_product[product_id] = stock_akhir
-
-            numbering_per_product[product_id] = numbering_per_product.get(product_id, 0) + 1
+        for (product_id, stock_location_id, date_stock, reference, location_id, location_dest_id,
+             stock_out, stock_in) in rows:
+            key = (product_id, stock_location_id)
+            stock_akhir = last_stock.get(key, 0.0) + stock_in - stock_out
+            last_stock[key] = stock_akhir
+            numbering[key] = numbering.get(key, 0) + 1
 
             bulk_data.append({
-                'numbering': str(numbering_per_product[product_id]),
+                'numbering': str(numbering[key]),
                 'date_stock': date_stock,
                 'reference': reference,
                 'product_id': product_id,
+                'stock_location_id': stock_location_id,
                 'stock_in': stock_in,
                 'stock_out': stock_out,
                 'stock_akhir': stock_akhir,

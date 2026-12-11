@@ -10,6 +10,7 @@
             <field name="date_stock"/>
             <field name="reference"/>
             <field name="product_id"/>
+            <field name="stock_location_id"/>
             <field name="location_id"/>
             <field name="location_dest_id"/>
             <field name="stock_in"/>
@@ -26,12 +27,14 @@
       <field name="arch" type="xml">
         <search string="Stock Ledger">
           <field name="product_id"/>
+          <field name="stock_location_id"/>
           <field name="location_id"/>
           <field name="reference"/>
           <field name="date_stock"/>
           <group expand="0" string="Group By">
             <filter string="Product" name="groupby_product" domain="[]" context="{'group_by': 'product_id'}"/>
-            <filter string="Location" name="groupby_location" domain="[]" context="{'group_by': 'location_id'}"/>
+            <filter string="Location" name="groupby_location" domain="[]" context="{'group_by': 'stock_location_id'}"/>
+            <filter string="From" name="groupby_location_from" domain="[]" context="{'group_by': 'location_id'}"/>
             <filter string="Date" name="groupby_date" domain="[]" context="{'group_by': 'date_stock:day'}"/>
           </group>
         </search>
