@@ -7,17 +7,17 @@
       <field name="inherit_id" ref="hr.view_employee_form"/>
       <field name="arch" type="xml">
         <xpath expr="//field[@name='coach_id']" position="after">
-            <field name="is_integrated"/>
-            <field name="vit_employee_code"/>
-            <field name="index_store" widget="many2many_tags"/>
+            <field name="is_integrated" readonly="1"/>
+            <field name="vit_employee_code" readonly="1"/>
+            <field name="index_store" widget="many2many_tags" readonly="1"/>
         </xpath>
         <xpath expr="//page[@name='hr_settings']" position="after">
             <page string="Access Right" name="access_right" groups="base.group_erp_manager">
                 <group>
                     <group>
-                        <field name="is_sales"/>
-                        <field name="is_cashier"/>
-                        <field name="is_pic"/>
+                        <field name="is_sales" readonly="1"/>
+                        <field name="is_cashier" readonly="1"/>
+                        <field name="is_pic" readonly="1"/>
                     </group>
                 </group>
             </page>
