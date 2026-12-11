@@ -58,7 +58,7 @@
             </div>
             <group>
               <group string="Request">
-                <field name="transfer_type_id" readonly="state in ('done', 'cancel') or has_active_transfer_out"/>
+                <field name="transfer_type_id" required="1" readonly="state in ('done', 'cancel') or has_active_transfer_out"/>
                 <field name="request_date" readonly="state in ('done', 'cancel') or has_active_transfer_out"/>
                 <field name="scheduled_date" readonly="state in ('done', 'cancel') or has_active_transfer_out"/>
                 <field name="requested_by_id" readonly="state in ('done', 'cancel') or has_active_transfer_out"/>

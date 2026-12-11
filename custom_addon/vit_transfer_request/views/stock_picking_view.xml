@@ -47,6 +47,7 @@
             <field name="vit_transfer_request_id"/>
             <field name="vit_transfer_type_id"
                    options="{'no_quick_create': True}"
+                   required="vit_is_ts_out"
                    readonly="state in ['assigned', 'done']"/>
             <!-- TS Out / TS In: Source & Destination Location dipindah ke sini dari kolom kiri
                  (di kolom kiri diganti Source & Destination Warehouse). Dokumen lain tidak berubah. -->
