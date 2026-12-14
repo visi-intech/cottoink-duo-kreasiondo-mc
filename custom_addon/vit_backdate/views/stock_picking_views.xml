@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_vit_backdate" model="ir.ui.view">
+        <field name="name">stock.picking.form.vit.backdate</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='scheduled_date']" position="after">
+                <!-- Delivery dari SO selalu ikut Scheduled Date, jadi checkbox tidak ditampilkan.
+                     sale_id wajib ada di view karena dipakai di modifier invisible. -->
+                <field name="sale_id" invisible="1"/>
+                <field name="vit_backdate_done"
+                       invisible="state in ('done', 'cancel') or sale_id"
+                       readonly="state in ('done', 'cancel')"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
