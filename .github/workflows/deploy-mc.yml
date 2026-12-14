@@ -23,7 +23,11 @@ jobs:
       ODOO_SERVICE: 'odoo-server-17.0'
       ODOO_DB: 'cdk_testing_2026'
       # Odoo hanya meng-upgrade modul yang sudah ter-install, yang belum di-skip
-      MODULES: 'dev_pos,report_pos,vit_transfer_request,stock_no_negative,pos_session_sequence,web_responsive,report_xlsx,vit_report_to_pending'
+      MODULES: 'dev_pos,report_pos,vit_transfer_request,stock_no_negative,pos_session_sequence,web_responsive,report_xlsx,vit_report_to_pending,vit_pos_shipping_label'
+      # Modul baru yang harus di-install (-i). Yang sudah ter-install tidak di-install ulang.
+      # vit_pos_shipping_label wajib di-install bersamaan dengan upgrade dev_pos supaya tabel
+      # Label Pengiriman (dipindah dari dev_pos) tidak terhapus.
+      INSTALL_MODULES: 'vit_pos_shipping_label'
 
     steps:
       - name: Checkout
@@ -45,7 +49,7 @@ jobs:
         run: |
           & "$env:ODOO_DIR\python\python.exe" "$env:ODOO_DIR\server\odoo-bin" `
             -c "$env:ODOO_DIR\server\odoo.conf" -d $env:ODOO_DB `
-            -u $env:MODULES --stop-after-init
+            -i $env:INSTALL_MODULES -u $env:MODULES --stop-after-init
           exit $LASTEXITCODE
 
       - name: Start Odoo
