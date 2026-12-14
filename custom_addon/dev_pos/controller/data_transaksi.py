@@ -2232,6 +2232,13 @@ class DataTransaksi:
                         'note': record.get('note', False),
                         'move_ids_without_package': tsout_transfer_inventory_line_ids,
                     }
+                    # Backdate (dev_pos/models/sale_backdate.py): TS Out bukan tipe outgoing, jadi
+                    # backdate hanya jalan kalau "Backdate Date Done" dicentang. Picking yang dibuat
+                    # lewat XML-RPC tidak dicentang otomatis, jadi diisi di sini supaya Date Done,
+                    # stock move, dan jurnal persediaan mengikuti Scheduled Date dari Store
+                    # (tanggal di masa depan tetap diabaikan oleh button_validate).
+                    if tsout_transfer_data.get('scheduled_date'):
+                        tsout_transfer_data['vit_backdate_done'] = True
 
                     # Source / Destination Warehouse (vit_transfer_request) = gudang dari lokasi MC:
                     # Source = gudang Source Location, Destination = gudang Target Location (tujuan akhir).
