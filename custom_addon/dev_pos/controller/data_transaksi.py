@@ -2097,6 +2097,48 @@ class DataTransaksi:
             picking_type_source_dict = {type['id']: type['id_mc'] for type in picking_type_source}
 
             picking_ids = [record['id'] for record in Ts_Out_data_source]
+
+            # Transfer Type: Store vit_ts_transfer_type_id (vit.ts.transfer.type) -> MC
+            # vit_transfer_type_id (transfer.type), dicocokkan lewat nama. Jenis yang belum ada di MC
+            # dibuat (kebalikan dari sync MC -> Store yang juga membuat jenis yang belum ada di Store).
+            transfer_type_by_picking = {}
+            try:
+                store_type_field = self.source_client.call_odoo(
+                    'object', 'execute_kw', self.source_client.db,
+                    self.source_client.uid, self.source_client.password,
+                    'stock.picking', 'fields_get', [['vit_ts_transfer_type_id']], {'attributes': ['type']})
+                if 'vit_ts_transfer_type_id' in store_type_field:
+                    type_rows = self.source_client.call_odoo(
+                        'object', 'execute_kw', self.source_client.db,
+                        self.source_client.uid, self.source_client.password,
+                        'stock.picking', 'read', [picking_ids, ['vit_ts_transfer_type_id']])
+                    store_type_name = {r['id']: r['vit_ts_transfer_type_id'][1] for r in type_rows
+                                       if isinstance(r.get('vit_ts_transfer_type_id'), list)}
+                    type_names = sorted(set(store_type_name.values()))
+                    mc_type_map = {}
+                    if type_names:
+                        for tp in self.target_client.call_odoo(
+                                'object', 'execute_kw', self.target_client.db,
+                                self.target_client.uid, self.target_client.password,
+                                'transfer.type', 'search_read',
+                                [[['name', 'in', type_names], ['active', 'in', [True, False]]]],
+                                {'fields': ['id', 'name']}):
+                            mc_type_map[tp['name']] = tp['id']
+                        for name in type_names:
+                            if name in mc_type_map:
+                                continue
+                            try:
+                                mc_type_map[name] = self.target_client.call_odoo(
+                                    'object', 'execute_kw', self.target_client.db,
+                                    self.target_client.uid, self.target_client.password,
+                                    'transfer.type', 'create', [{'name': name}])
+                            except Exception as e:
+                                print(f"Gagal membuat Transfer Type '{name}' di MC: {error_text(e)}")
+                    transfer_type_by_picking = {pid: mc_type_map[name] for pid, name in store_type_name.items()
+                                                if name in mc_type_map}
+            except Exception as e:
+                print(f"Gagal mengambil Transfer Type TS Out dari Store: {error_text(e)}")
+
             tsout_transfer_inventory_lines = self.source_client.call_odoo('object', 'execute_kw', self.source_client.db,
                                                                         self.source_client.uid, self.source_client.password,
                                                                         'stock.move', 'search_read',
@@ -2239,6 +2281,8 @@ class DataTransaksi:
                     # (tanggal di masa depan tetap diabaikan oleh button_validate).
                     if tsout_transfer_data.get('scheduled_date'):
                         tsout_transfer_data['vit_backdate_done'] = True
+                    if transfer_type_by_picking.get(record['id']):
+                        tsout_transfer_data['vit_transfer_type_id'] = transfer_type_by_picking[record['id']]
 
                     # Source / Destination Warehouse (vit_transfer_request) = gudang dari lokasi MC:
                     # Source = gudang Source Location, Destination = gudang Target Location (tujuan akhir).
@@ -2357,6 +2401,7 @@ class DataTransaksi:
                         'transfer_out_id': new_tsout_id,  # TS Out Reference
                         'vit_warehouse_id': source_warehouse_id,
                         'vit_warehouse_dest_id': dest_warehouse_id,
+                        'vit_transfer_type_id': transfer_type_by_picking.get(record['id'], False),
                         'note': record.get('note', False),
                         'move_ids_without_package': tsin_transfer_inventory_line_ids,
                     }
