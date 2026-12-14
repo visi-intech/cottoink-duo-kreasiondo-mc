@@ -73,8 +73,6 @@
         'views/pos_timbangan_views.xml',
         'views/report_stock_view.xml',
         'views/customer_group_view.xml',
-        'reports/pos_order_shipping_label.xml',
-        'views/pos_shipping_label_view.xml',
         'views/res_config_settings_view.xml',
         'views/login_page.xml',
         'views/about_posvit_view.xml',

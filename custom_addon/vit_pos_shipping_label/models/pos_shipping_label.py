@@ -81,4 +81,4 @@ class VitPosShippingLabel(models.Model):
         if any(rec.copies < 1 for rec in self):
             raise UserError(_("Jumlah Copy minimal 1."))
         # config=False: tanpa wizard "Configure your document layout", langsung unduh PDF
-        return self.env.ref('dev_pos.action_report_pos_shipping_label').report_action(self, config=False)
+        return self.env.ref('vit_pos_shipping_label.action_report_pos_shipping_label').report_action(self, config=False)
