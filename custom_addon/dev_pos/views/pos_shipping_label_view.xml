@@ -46,8 +46,6 @@
                 <field name="recipient_address"/>
               </group>
             </group>
-            <separator string="Teks Label (klik ikon copy untuk menyalin)"/>
-            <field name="label_text" widget="CopyClipboardText" nolabel="1"/>
           </sheet>
         </form>
       </field>
