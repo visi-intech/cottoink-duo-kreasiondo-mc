@@ -4021,82 +4021,163 @@ class DataTransaksi:
                     executor.map(process_loyalty_point, batch)
     
     def validate_tsin_tsout(self, model_name, fields, description, date_from, date_to):
-        # Retrieve TS In records that match the specified criteria from the source database
-        TS_in_validates = self.source_client.call_odoo(
-            'object', 'execute_kw', 
-            self.source_client.db, self.source_client.uid, self.source_client.password,
-            'stock.picking', 'search_read',
-            [[
-                ['picking_type_id.name', '=', 'TS In'], 
-                ['is_integrated', '=', True], 
-                ['is_updated', '=', False],
-                ['state', '=', 'done'],
-                ['write_date', '>=', date_from],
-                ['write_date', '<=', date_to],
-            ]],
-            {'fields': ['name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'origin', 'vit_trxid', 'note', 'move_ids_without_package']}
-        )
+        """TS In yang sudah Done di Store -> samakan dokumen TS In di MC lalu validasi.
 
-        # Check if any TS In records are found
+        Yang disamakan dari Store sebelum validate:
+          stock.picking : scheduled_date, origin, note, Transfer Type (dicocokkan lewat nama),
+                          vit_backdate_done (Date Done mengikuti Scheduled Date, lihat sale_backdate.py)
+          stock.move    : product_uom_qty (Demand), quantity (Quantity), name, dicocokkan per produk
+                          (default_code) sesuai urutan baris.
+        Lokasi, gudang, dan operation type TIDAK disalin: ID-nya berbeda antara Store dan MC dan
+        sudah benar sejak TS In dibuat di MC.
+        """
+        def call_src(model, method, args, kw=None):
+            return self.source_client.call_odoo('object', 'execute_kw', self.source_client.db,
+                                                self.source_client.uid, self.source_client.password,
+                                                model, method, args, kw or {})
+
+        def call_mc(model, method, args, kw=None):
+            return self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                self.target_client.uid, self.target_client.password,
+                                                model, method, args, kw or {})
+
+        def m2o_id(value):
+            return value[0] if isinstance(value, (list, tuple)) and value else value
+
+        def error_text(err):
+            try:
+                data = err.args[0]
+                if isinstance(data, dict):
+                    return (data.get('data') or {}).get('message') or data.get('message') or str(err)
+            except Exception:
+                pass
+            return str(err)
+
+        read_fields = ['name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id',
+                       'scheduled_date', 'date_done', 'origin', 'vit_trxid', 'note', 'move_ids_without_package']
+        has_type_field = False
+        try:
+            has_type_field = 'vit_ts_transfer_type_id' in call_src(
+                'stock.picking', 'fields_get', [['vit_ts_transfer_type_id']], {'attributes': ['type']})
+        except Exception as e:
+            print(f"Gagal cek field Transfer Type di Store: {error_text(e)}")
+        if has_type_field:
+            read_fields.append('vit_ts_transfer_type_id')
+
+        TS_in_validates = call_src('stock.picking', 'search_read', [[
+            ['picking_type_id.name', '=', 'TS In'],
+            ['is_integrated', '=', True],
+            ['is_updated', '=', False],
+            ['state', '=', 'done'],
+            ['write_date', '>=', date_from],
+            ['write_date', '<=', date_to],
+        ]], {'fields': read_fields})
+
         if not TS_in_validates:
             print("Tidak ada TS In yang ditemukan di target.")
-        else:
-            # Process in batches of 100
-            for i in range(0, len(TS_in_validates), 100):
-                batch = TS_in_validates[i:i + 100]
-                for ts in batch:
-                    vit_trxid = ts.get('vit_trxid', False)
+            return
 
-                    # Retrieve TS In records that need validation from the target database
-                    TS_in_needs_validate = self.target_client.call_odoo(
-                        'object', 'execute_kw', 
-                        self.target_client.db, self.target_client.uid, self.target_client.password,
-                        'stock.picking', 'search_read',
-                        [[
-                            ['picking_type_id.name', '=', 'TS In'], 
-                            ['name', '=', vit_trxid], 
-                            ['state', '=', 'assigned']
-                        ]],
-                        {'fields': ['id', 'name']}
-                    )
+        # === Data pendukung sekali ambil ===
+        store_moves = call_src('stock.move', 'search_read',
+                               [[['picking_id', 'in', [ts['id'] for ts in TS_in_validates]], ['state', '!=', 'cancel']]],
+                               {'fields': ['picking_id', 'product_id', 'product_uom_qty', 'quantity', 'name'],
+                                'order': 'id'})
+        store_moves_by_picking = {}
+        for mv in store_moves:
+            store_moves_by_picking.setdefault(m2o_id(mv['picking_id']), []).append(mv)
 
-                    # Validate each TS In record
-                    for ts_in in TS_in_needs_validate:
-                        ts_in_id = ts_in['id']
-                        try:
-                            start_time = time.time()
-                            if ts.get('note'):
-                                # note TS In dari POSVIT (Store) dibawa ke dokumen TS In di MC, lalu ke SAP
-                                self.target_client.call_odoo(
-                                    'object', 'execute_kw',
-                                    self.target_client.db, self.target_client.uid, self.target_client.password,
-                                    'stock.picking', 'write',
-                                    [[ts_in_id], {'note': ts['note']}]
-                                )
-                            self.target_client.call_odoo(
-                                'object', 'execute_kw',
-                                self.target_client.db, self.target_client.uid, self.target_client.password,
-                                'stock.picking', 'button_validate',
-                                [ts_in_id]
-                            )
-                            self.source_client.call_odoo(
-                                'object', 'execute_kw', self.source_client.db,
-                                self.source_client.uid, self.source_client.password,
-                                'stock.picking', 'write',
-                                [[ts['id']], {'is_updated': True}]
-                            )
+        store_product_ids = list({m2o_id(mv['product_id']) for mv in store_moves if mv.get('product_id')})
+        store_code = {p['id']: p.get('default_code') for p in call_src(
+            'product.product', 'search_read', [[['id', 'in', store_product_ids]]],
+            {'fields': ['id', 'default_code'], 'context': {'active_test': False}})} if store_product_ids else {}
 
-                            print(f"TS In with ID {ts_in_id} has been validated.")
-                            end_time = time.time()
-                            duration = end_time - start_time
+        mc_type_map = {}
+        type_names = sorted({ts['vit_ts_transfer_type_id'][1] for ts in TS_in_validates
+                             if isinstance(ts.get('vit_ts_transfer_type_id'), list)})
+        if type_names:
+            for tp in call_mc('transfer.type', 'search_read',
+                              [[['name', 'in', type_names], ['active', 'in', [True, False]]]],
+                              {'fields': ['id', 'name']}):
+                mc_type_map[tp['name']] = tp['id']
+            for name in type_names:
+                if name not in mc_type_map:
+                    try:
+                        mc_type_map[name] = call_mc('transfer.type', 'create', [{'name': name}])
+                    except Exception as e:
+                        print(f"Gagal membuat Transfer Type '{name}' di MC: {error_text(e)}")
 
-                            write_date = self.get_write_date(model_name, ts_in['id'])
-                            self.set_log_mc.create_log_note_success(ts_in, start_time, end_time, duration, 'TS Out/TS In', write_date)
-                            self.set_log_ss.create_log_note_success(ts_in, start_time, end_time, duration, 'TS Out/TS In', write_date)
-                        except Exception as e:
-                            message_exception = f"Failed to validate TS In with ID {ts_in_id}: {e}"
-                            self.set_log_mc.create_log_note_failed(ts_in, 'TS Out/TS In', message_exception, write_date)    
-                            self.set_log_ss.create_log_note_failed(ts_in, 'TS Out/TS In', message_exception, write_date)
+        for ts in TS_in_validates:
+            vit_trxid = ts.get('vit_trxid', False)
+            TS_in_needs_validate = call_mc('stock.picking', 'search_read', [[
+                ['picking_type_id.name', '=', 'TS In'],
+                ['name', '=', vit_trxid],
+                ['state', '=', 'assigned'],
+            ]], {'fields': ['id', 'name']})
+
+            for ts_in in TS_in_needs_validate:
+                ts_in_id = ts_in['id']
+                write_date = None
+                step = 'menyiapkan data'
+                try:
+                    start_time = time.time()
+
+                    # --- stock.picking ---
+                    step = 'update header TS In'
+                    # Nilai kosong di Store tidak menghapus isi MC (mis. origin = nomor TS Out)
+                    picking_vals = {key: ts[key] for key in ('origin', 'note') if ts.get(key)}
+                    if ts.get('scheduled_date'):
+                        picking_vals['scheduled_date'] = ts['scheduled_date']
+                        picking_vals['vit_backdate_done'] = True
+                    if has_type_field:
+                        type_name = ts['vit_ts_transfer_type_id'][1] if isinstance(
+                            ts.get('vit_ts_transfer_type_id'), list) else False
+                        if type_name and mc_type_map.get(type_name):
+                            picking_vals['vit_transfer_type_id'] = mc_type_map[type_name]
+                    call_mc('stock.picking', 'write', [[ts_in_id], picking_vals])
+
+                    # --- stock.move: cocokkan per default_code, urut baris ---
+                    step = 'update baris produk TS In'
+                    mc_moves = call_mc('stock.move', 'search_read',
+                                       [[['picking_id', '=', ts_in_id], ['state', 'not in', ['done', 'cancel']]]],
+                                       {'fields': ['id', 'product_id'], 'order': 'id'})
+                    mc_product_ids = list({m2o_id(m['product_id']) for m in mc_moves})
+                    mc_code = {p['id']: p.get('default_code') for p in call_mc(
+                        'product.product', 'read', [mc_product_ids, ['default_code']])} if mc_product_ids else {}
+                    mc_queue = {}
+                    for m in mc_moves:
+                        mc_queue.setdefault(mc_code.get(m2o_id(m['product_id'])), []).append(m['id'])
+
+                    unmatched = []
+                    for mv in store_moves_by_picking.get(ts['id'], []):
+                        code = store_code.get(m2o_id(mv.get('product_id')))
+                        queue = mc_queue.get(code)
+                        if not code or not queue:
+                            unmatched.append(code or (mv.get('product_id') or [None, '?'])[1])
+                            continue
+                        call_mc('stock.move', 'write', [[queue.pop(0)], {
+                            'product_uom_qty': mv.get('product_uom_qty') or 0.0,
+                            'quantity': mv.get('quantity') or 0.0,
+                            'name': mv.get('name') or False,
+                        }])
+                    if unmatched:
+                        raise Exception(f"produk di TS In Store tidak ada di TS In MC: {', '.join(map(str, unmatched))}")
+
+                    step = 'validate TS In di MC'
+                    call_mc('stock.picking', 'button_validate', [[ts_in_id]])
+
+                    step = 'menandai TS In di Store sebagai updated'
+                    call_src('stock.picking', 'write', [[ts['id']], {'is_updated': True}])
+
+                    print(f"TS In with ID {ts_in_id} has been updated & validated.")
+                    end_time = time.time()
+                    write_date = self.get_write_date(model_name, ts_in_id)
+                    self.set_log_mc.create_log_note_success(ts_in, start_time, end_time, end_time - start_time, 'TS Out/TS In', write_date)
+                    self.set_log_ss.create_log_note_success(ts_in, start_time, end_time, end_time - start_time, 'TS Out/TS In', write_date)
+                except Exception as e:
+                    message_exception = f"Gagal {step} {ts_in.get('name')} (ID {ts_in_id}): {error_text(e)}"
+                    print(message_exception)
+                    self.set_log_mc.create_log_note_failed(ts_in, 'TS Out/TS In', message_exception, write_date)
+                    self.set_log_ss.create_log_note_failed(ts_in, 'TS Out/TS In', message_exception, write_date)
 
     def transfer_end_shift_from_store(self, model_name, fields, description):
         try:
