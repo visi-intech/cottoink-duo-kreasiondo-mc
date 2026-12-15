@@ -29,7 +29,7 @@
                                         </td>
                                         <td style="width: 50%; text-align: right; vertical-align: top;">
                                             <img t-if="company.logo" t-att-src="image_data_uri(company.logo)"
-                                                 style="max-height: 50px; max-width: 520px;" alt="Logo"/>
+                                                 style="display: block; margin-left: auto; margin-bottom: 4px; vertical-align: top; max-height: 50px; max-width: 520px;" alt="Logo"/>
                                             <div t-else="" style="font-size: 26px; font-weight: bold; letter-spacing: 1px;">
                                                 <t t-out="(company.partner_id.name or company.name or '').upper()"/>
                                             </div>
