@@ -1,4 +1,5 @@
-from odoo import http, api, SUPERUSER_ID
+from odoo import http, api, fields, SUPERUSER_ID
+import pytz
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from odoo.http import request
 import requests
@@ -2444,6 +2445,21 @@ STOCK_VALIDATE_CONTEXT = {
 }
 
 
+def _wib_to_utc(value, field_name):
+    """Tanggal dari payload SAP ('YYYY-MM-DD HH:MM:SS' / 'YYYY-MM-DD') adalah jam WIB
+    (Asia/Jakarta). Odoo menyimpan Datetime sebagai UTC, jadi dikonversi dulu; tanpa ini
+    tanggal tampil +7 jam. Kosong -> False. Format salah -> UserError."""
+    if not value:
+        return False
+    try:
+        local_dt = fields.Datetime.to_datetime(value)
+    except (ValueError, TypeError):
+        local_dt = None
+    if not local_dt:
+        raise UserError(f"Invalid {field_name} '{value}'. Format: YYYY-MM-DD HH:MM:SS (Asia/Jakarta)")
+    return pytz.timezone('Asia/Jakarta').localize(local_dt).astimezone(pytz.utc).replace(tzinfo=None)
+
+
 def _validate_pickings(pickings):
     """Confirm -> set qty done = qty demand -> validate. Raise kalau ada yang tidak Done."""
     if not pickings:
@@ -2698,12 +2714,14 @@ def _process_stock_documents(env, uid, payload, type_name, label, aliases=()):
                                'message': f"Quantity must be greater than 0 for products: {', '.join(bad_qty)}"})
                 continue
 
+            # scheduled_date payload = jam WIB (sama dengan date_done) -> simpan sebagai UTC
+            scheduled_date = _wib_to_utc(d.get('scheduled_date'), 'scheduled_date')
             header = {
                 'picking_type_id': picking_type.id,
                 'location_id': location_id,
                 'location_dest_id': location_dest_id,
                 'move_type': d.get('move_type') or 'direct',
-                'scheduled_date': d.get('scheduled_date'),
+                'scheduled_date': scheduled_date,
                 'vit_trxid': trxid,
                 'create_uid': uid,
             }
@@ -2843,9 +2861,13 @@ class POSTPurchaseOrderFromSAP(http.Controller):
             customer_code = data.get('customer_code')
             vendor_reference = data.get('vendor_reference')
             currency_name = data.get('currency_id')        # nama currency, ex: "IDR"
-            date_order = data.get('date_order')
             transaction_id = data.get('transaction_id')
-            expected_arrival = data.get('expected_arrival')
+            # Tanggal payload SAP = jam WIB -> UTC (sebelumnya disimpan apa adanya = tampil +7 jam)
+            try:
+                date_order = _wib_to_utc(data.get('date_order'), 'date_order')
+                expected_arrival = _wib_to_utc(data.get('expected_arrival'), 'expected_arrival')
+            except UserError as date_err:
+                return {'status': "Failed", 'code': 400, 'message': str(date_err)}
             picking_type_name = data.get('picking_type')
             location_id = data.get('location_id')
             order_line = data.get('order_line', [])
@@ -2965,6 +2987,10 @@ class POSTPurchaseOrderFromSAP(http.Controller):
 
             # ✅ Confirm purchase order
             purchase_order.button_confirm()
+            # Confirmation Date (date_approve) diisi Odoo dengan waktu sekarang; samakan dengan
+            # tanggal PO dari SAP supaya PO tidak tercatat di tanggal API dipanggil.
+            if date_order:
+                purchase_order.write({'date_order': date_order, 'date_approve': date_order})
 
             # 🔄 Update related pickings
             picking_ids = env['stock.picking'].sudo().search([('purchase_id', '=', purchase_order.id)])

@@ -90,6 +90,12 @@ class StockPicking(models.Model):
              "Validate). Otomatis tercentang saat Scheduled Date diubah ke "
              "tanggal yang sudah lewat di form. Scheduled Date di masa depan "
              "diabaikan.")
+    # Tanggal Date Done dari API (SAP date_done), terpisah dari Scheduled Date supaya
+    # Scheduled Date tetap sesuai yang dikirim. Kosong -> backdate memakai Scheduled Date.
+    vit_backdate_date = fields.Datetime(
+        string='Backdate Date (API)', copy=False, readonly=True,
+        help="Tanggal Date Done dari API (date_done). Kalau terisi dan Backdate Date Done "
+             "dicentang, saat Validate dipakai tanggal ini, bukan Scheduled Date.")
 
     @api.onchange('scheduled_date')
     def _onchange_scheduled_date_vit_backdate(self):
@@ -127,13 +133,14 @@ class StockPicking(models.Model):
         """Backdate opt-in: hanya kalau vit_backdate_done dicentang dan scheduled_date terisi.
         Scheduled Date di masa depan diabaikan (Date Done tidak boleh di masa depan)."""
         self.ensure_one()
-        if not self.vit_backdate_done or not self.scheduled_date:
+        backdate = self.vit_backdate_date or self.scheduled_date
+        if not self.vit_backdate_done or not backdate:
             return False
-        if self.scheduled_date > fields.Datetime.now():
-            _logger.warning("Backdate (Picking): %s scheduled_date %s di masa depan, backdate diabaikan.",
-                            self.name, self.scheduled_date)
+        if backdate > fields.Datetime.now():
+            _logger.warning("Backdate (Picking): %s tanggal backdate %s di masa depan, backdate diabaikan.",
+                            self.name, backdate)
             return False
-        return self.scheduled_date
+        return backdate
 
     def _get_backdate_for_delivery(self):
         """Backdate Delivery dari SO: Scheduled Date, kalau kosong Order Date SO.
@@ -171,13 +178,14 @@ class StockPicking(models.Model):
 
     @api.model
     def _vit_backdate_vals_from_api(self, date_done):
-        """Vals picking untuk backdate dari payload API (SAP, dipakai dev_pos): Scheduled Date =
-        date_done dan Backdate Date Done dicentang -> button_validate memakai tanggal tersebut.
+        """Vals picking untuk backdate dari payload API (SAP, dipakai dev_pos): date_done disimpan
+        di vit_backdate_date dan Backdate Date Done dicentang -> button_validate memakai tanggal
+        tersebut sebagai Date Done. Scheduled Date TIDAK diubah (tetap dari payload).
         {} kalau date_done kosong / di masa depan (validasi biasa)."""
         backdate = self._parse_backdate_from_api(date_done, ignore_future=True)
         if not backdate:
             return {}
-        return {'scheduled_date': backdate, 'vit_backdate_done': True}
+        return {'vit_backdate_date': backdate, 'vit_backdate_done': True}
 
     @staticmethod
     def _vit_to_naive_utc(backdate):
@@ -256,6 +264,9 @@ class StockPicking(models.Model):
 
             backdate_utc = self._vit_to_naive_utc(backdate)
             _logger.info("Backdate (Picking): applying %s untuk picking %s", backdate_utc, picking.name)
+            # Scheduled Date dihitung ulang dari tanggal move (yang diset ke tanggal backdate),
+            # jadi disimpan dulu untuk dikembalikan kalau Date Done berbeda dari Scheduled Date.
+            original_scheduled = picking.scheduled_date
 
             # 1) tanggal move sebelum validate
             picking._vit_backdate_before_validate(backdate_utc)
@@ -265,6 +276,9 @@ class StockPicking(models.Model):
             # 3) date_done, move final, SVL. Kalau belum done (wizard backorder / immediate
             #    transfer muncul), tidak ditulis; saat wizard selesai button_validate dipanggil lagi.
             picking._vit_backdate_after_validate(backdate_utc)
+            if (picking.state == 'done' and picking.vit_backdate_date and original_scheduled
+                    and picking.scheduled_date != original_scheduled):
+                picking.sudo().write({'scheduled_date': original_scheduled})
 
         for r in results:
             if isinstance(r, dict):
