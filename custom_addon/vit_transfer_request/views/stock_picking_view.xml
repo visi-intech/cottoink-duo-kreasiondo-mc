@@ -83,6 +83,21 @@
           <attribute name="readonly">True</attribute>
           <attribute name="invisible">not vit_transfer_request_id</attribute>
         </xpath>
+        <!-- TS Out / TS In: field teknis untuk integrasi (tidak ada inputan user) disembunyikan.
+             Field tetap ada di form (force_save), jadi sync dan API tidak terpengaruh.
+             Dokumen lain tidak berubah. -->
+        <xpath expr="//field[@name='target_location']" position="attributes">
+          <attribute name="invisible">vit_is_ts_out or vit_is_ts_in</attribute>
+        </xpath>
+        <xpath expr="//field[@name='stock_type']" position="attributes">
+          <attribute name="invisible">vit_is_ts_out or vit_is_ts_in</attribute>
+        </xpath>
+        <xpath expr="//field[@name='is_closed']" position="attributes">
+          <attribute name="invisible">vit_is_ts_out or vit_is_ts_in</attribute>
+        </xpath>
+        <xpath expr="//field[@name='vit_trxid']" position="attributes">
+          <attribute name="invisible">vit_is_ts_out or vit_is_ts_in</attribute>
+        </xpath>
         <!-- TS Out / TS In: tombol Print Labels disembunyikan. Dokumen lain tidak berubah. -->
         <xpath expr="//button[@name='action_open_label_type']" position="attributes">
           <attribute name="invisible">vit_is_ts_out or vit_is_ts_in</attribute>
