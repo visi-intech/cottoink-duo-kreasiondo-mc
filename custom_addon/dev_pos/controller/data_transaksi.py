@@ -2274,7 +2274,7 @@ class DataTransaksi:
                         'note': record.get('note', False),
                         'move_ids_without_package': tsout_transfer_inventory_line_ids,
                     }
-                    # Backdate (dev_pos/models/sale_backdate.py): TS Out bukan tipe outgoing, jadi
+                    # Backdate (modul vit_backdate): TS Out bukan tipe outgoing, jadi
                     # backdate hanya jalan kalau "Backdate Date Done" dicentang. Picking yang dibuat
                     # lewat XML-RPC tidak dicentang otomatis, jadi diisi di sini supaya Date Done,
                     # stock move, dan jurnal persediaan mengikuti Scheduled Date dari Store
@@ -4025,7 +4025,7 @@ class DataTransaksi:
 
         Yang disamakan dari Store sebelum validate:
           stock.picking : scheduled_date, origin, note, Transfer Type (dicocokkan lewat nama),
-                          vit_backdate_done (Date Done mengikuti Scheduled Date, lihat sale_backdate.py)
+                          vit_backdate_done (Date Done mengikuti Scheduled Date, lihat modul vit_backdate)
           stock.move    : product_uom_qty (Demand), quantity (Quantity), name, dicocokkan per produk
                           (default_code) sesuai urutan baris.
         Lokasi, gudang, dan operation type TIDAK disalin: ID-nya berbeda antara Store dan MC dan

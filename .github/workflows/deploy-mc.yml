@@ -23,7 +23,7 @@ jobs:
       ODOO_SERVICE: 'odoo-server-17.0'
       ODOO_DB: 'cdk_testing_2026'
       # Odoo hanya meng-upgrade modul yang sudah ter-install, yang belum di-skip
-      MODULES: 'dev_pos,report_pos,vit_transfer_request,stock_no_negative,pos_session_sequence,web_responsive,report_xlsx,vit_report_to_pending,vit_pos_shipping_label'
+      MODULES: 'dev_pos,report_pos,vit_transfer_request,stock_no_negative,pos_session_sequence,web_responsive,report_xlsx,vit_report_to_pending,vit_pos_shipping_label,vit_backdate'
       # Modul baru yang harus di-install (-i). Yang sudah ter-install tidak di-install ulang.
       # vit_pos_shipping_label wajib di-install bersamaan dengan upgrade dev_pos supaya tabel
       # Label Pengiriman (dipindah dari dev_pos) tidak terhapus.

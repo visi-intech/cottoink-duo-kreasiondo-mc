@@ -1,6 +1,5 @@
 from . import pos_order
 from . import stock_picking
-from . import sale_backdate
 from . import account_move
 from . import account_payment
 from . import res_partner

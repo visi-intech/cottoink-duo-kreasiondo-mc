@@ -2710,6 +2710,13 @@ def _process_stock_documents(env, uid, payload, type_name, label, aliases=()):
             # Backdate: date_done (WIB) dari SAP -> Date Done, tanggal move & jurnal persediaan.
             # Format salah -> dokumen gagal (masuk 'failed'); kosong / masa depan -> validasi biasa.
             header.update(Picking._vit_backdate_vals_from_api(d.get('date_done')))
+            # Scheduled Date picking adalah field compute dari tanggal move (min move.date).
+            # Move dibuat SETELAH picking (create_pickings) dengan date default = sekarang, sehingga
+            # Scheduled Date tertimpa jadi waktu sekarang dan backdate tidak jalan. Samakan tanggal
+            # move dengan Scheduled Date header supaya tidak tertimpa.
+            if header.get('scheduled_date'):
+                for mv in move_vals:
+                    mv['date'] = header['scheduled_date']
             bucket = pending_by_type.setdefault(picking_type.id, [])
             bucket.append((trxid, header, move_vals))
             if len(bucket) >= STOCK_DOC_CHUNK:
