@@ -2646,7 +2646,9 @@ def _process_stock_documents(env, uid, payload, type_name, label, aliases=()):
                     try:
                         with cr.savepoint():
                             _advisory_lock(cr, f"stock.picking.trxid:{label}:{trxid}")
-                            backdate_vals = Picking._vit_backdate_vals_from_api(d.get('date_done'))
+                            # Date Done = scheduled_date (fallback date_done), lihat header di bawah
+                            backdate_vals = Picking._vit_backdate_vals_from_api(
+                                d.get('scheduled_date') or d.get('date_done'))
                             if backdate_vals:
                                 existing.write(backdate_vals)
                             _validate_pickings(existing)
@@ -2725,9 +2727,11 @@ def _process_stock_documents(env, uid, payload, type_name, label, aliases=()):
                 'vit_trxid': trxid,
                 'create_uid': uid,
             }
-            # Backdate: date_done (WIB) dari SAP -> Date Done, tanggal move & jurnal persediaan.
+            # Backdate (WIB) dari SAP -> Date Done, tanggal move & jurnal persediaan.
             # Format salah -> dokumen gagal (masuk 'failed'); kosong / masa depan -> validasi biasa.
-            header.update(Picking._vit_backdate_vals_from_api(d.get('date_done')))
+            # Date Done (Effective Date) mengikuti scheduled_date; date_done hanya dipakai kalau
+            # scheduled_date tidak dikirim.
+            header.update(Picking._vit_backdate_vals_from_api(d.get('scheduled_date') or d.get('date_done')))
             # Scheduled Date picking adalah field compute dari tanggal move (min move.date).
             # Move dibuat SETELAH picking (create_pickings) dengan date default = sekarang, sehingga
             # Scheduled Date tertimpa jadi waktu sekarang dan backdate tidak jalan. Samakan tanggal
