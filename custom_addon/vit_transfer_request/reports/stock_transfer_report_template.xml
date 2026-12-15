@@ -22,7 +22,11 @@
 
                                 <table class="stf" style="width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #FFF;">
                                     <tr>
-                                        <td style="width: 50%;"></td>
+                                        <td style="width: 50%; vertical-align: top;">
+                                            <t t-if="o.state == 'draft'">
+                                                <span style="display: inline-block; border: 2px solid #000; padding: 2px 14px; font-size: 18px; font-weight: bold; letter-spacing: 2px;">DRAFT</span>
+                                            </t>
+                                        </td>
                                         <td style="width: 50%; text-align: right; vertical-align: top;">
                                             <img t-if="company.logo" t-att-src="image_data_uri(company.logo)"
                                                  style="max-height: 50px; max-width: 520px;" alt="Logo"/>

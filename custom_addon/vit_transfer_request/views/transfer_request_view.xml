@@ -39,7 +39,7 @@
                     invisible="state in ('done', 'cancel')"/>
             <button name="action_print_stock_transfer" string="Print Stock Transfer" type="object"
                     class="oe_highlight"
-                    invisible="state != 'done'"/>
+                    invisible="state not in ('in_progress', 'done')"/>
             <field name="has_active_transfer_out" invisible="1"/>
             <field name="state" widget="statusbar"
                    statusbar_visible="draft,in_progress,done"/>
