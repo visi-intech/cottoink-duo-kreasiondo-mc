@@ -9,13 +9,29 @@ class VitReportToPendingWizard(models.TransientModel):
 
     date_from = fields.Date(string='Date From', required=True, default=fields.Date.context_today)
     date_to = fields.Date(string='Date To', required=True, default=fields.Date.context_today)
-    status = fields.Selection([
-        ('all', 'ALL'),
-        ('not_sent', 'Belum dikirim'),
-        ('sent', 'Sudah dikirim'),
-        ('received', 'Sudah diterima'),
-    ], string='Status', required=True, default='all',
-        help='ALL: semua status tanpa filter. Status lain hanya menampilkan TS Out dengan status tersebut.')
+    # Nama tabel relasi dipendekkan (batas nama tabel PostgreSQL 63 karakter)
+    status_ids = fields.Many2many(
+        'vit.report.to.pending.status', 'vit_to_pending_wiz_status_rel', 'wizard_id', 'status_id',
+        string='Status', default=lambda self: self._default_status_ids(),
+        help='Bisa pilih lebih dari satu. ALL (atau dikosongkan) = semua status tanpa filter.')
+
+    @api.model
+    def _default_status_ids(self):
+        return self.env['vit.report.to.pending.status'].search([('code', '=', 'all')], limit=1)
+
+    @api.onchange('status_ids')
+    def _onchange_status_ids(self):
+        """ALL dan status lain tidak boleh campur: pilih ALL -> status lain dibersihkan;
+        pilih status lain -> ALL dilepas."""
+        codes = self.status_ids.mapped('code')
+        if 'all' in codes and len(codes) > 1:
+            previous = self._origin.status_ids if self._origin else self.env['vit.report.to.pending.status']
+            if 'all' in previous.mapped('code'):
+                # ALL sudah terpilih sebelumnya lalu user menambah status lain -> lepas ALL
+                self.status_ids = self.status_ids.filtered(lambda s: s.code != 'all')
+            else:
+                # user baru memilih ALL -> sisakan ALL saja
+                self.status_ids = self.status_ids.filtered(lambda s: s.code == 'all')
 
     @api.constrains('date_from', 'date_to')
     def _check_dates(self):
@@ -28,6 +44,7 @@ class VitReportToPendingWizard(models.TransientModel):
         data = {
             'date_from': fields.Date.to_string(self.date_from),
             'date_to': fields.Date.to_string(self.date_to),
-            'status': self.status or 'all',
+            # kosong atau ALL = semua status
+            'status': self.status_ids.mapped('code') or ['all'],
         }
         return self.env.ref('vit_report_to_pending.action_report_to_pending_xlsx').report_action(self, data=data)

@@ -7,6 +7,7 @@
     'depends': ['stock', 'vit_transfer_request', 'report_xlsx'],
     'data': [
         'security/ir.model.access.csv',
+        'data/status_data.xml',
         'views/wizard_view.xml',
     ],
     'installable': True,

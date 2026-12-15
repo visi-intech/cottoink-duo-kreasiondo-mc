@@ -78,14 +78,24 @@ class ReportToPendingXlsx(models.AbstractModel):
             return STATUS_SENT
         return STATUS_NOT_SENT
 
+    @staticmethod
+    def _wanted_statuses(status):
+        """Kode filter dari wizard (list kode, atau satu kode) -> set nama status yang ditampilkan.
+        Mengembalikan None (tanpa filter) kalau kosong atau memuat 'all'."""
+        codes = [status] if isinstance(status, str) else list(status or [])
+        if not codes or 'all' in codes:
+            return None
+        wanted = {STATUS_FILTER[c] for c in codes if c in STATUS_FILTER}
+        return wanted or None  # semua kode tidak dikenal -> jangan menghasilkan laporan kosong
+
     def _get_rows(self, date_from, date_to, status='all'):
-        wanted = STATUS_FILTER.get(status)  # None (ALL / tidak dikenal) = semua status
+        wanted = self._wanted_statuses(status)  # None = semua status
         rows = []
         for out in self._get_ts_out_pickings(date_from, date_to):
             # TS In dianggap diterima hanya kalau sudah di-validate (state done).
             ts_in_done = out.ts_in_ids.filtered(lambda r: r.state == 'done').sorted('scheduled_date')
             row_status = self._get_status(out, ts_in_done)
-            if wanted and row_status != wanted:
+            if wanted and row_status not in wanted:
                 continue
             sender_wh = out.vit_warehouse_id or out.location_id.warehouse_id
             receiver_wh = out.vit_warehouse_dest_id or out.location_dest_id.warehouse_id
@@ -116,7 +126,7 @@ class ReportToPendingXlsx(models.AbstractModel):
         data = data or {}
         date_from = fields.Date.to_date(data.get('date_from'))
         date_to = fields.Date.to_date(data.get('date_to'))
-        rows = self._get_rows(date_from, date_to, data.get('status') or 'all')
+        rows = self._get_rows(date_from, date_to, data.get('status') or ['all'])
 
         sheet = workbook.add_worksheet('TOPending')
         font = {'font_name': 'Calibri', 'font_size': 11}

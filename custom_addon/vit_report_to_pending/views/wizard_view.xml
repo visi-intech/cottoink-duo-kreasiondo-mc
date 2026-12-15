@@ -9,7 +9,8 @@
                     <group>
                         <field name="date_from"/>
                         <field name="date_to"/>
-                        <field name="status"/>
+                        <field name="status_ids" widget="many2many_tags"
+                               options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
                     </group>
                 </group>
                 <footer>
