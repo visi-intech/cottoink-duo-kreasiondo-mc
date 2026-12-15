@@ -19,6 +19,13 @@ STATUS_NOT_SENT = 'Belum dikirim'
 STATUS_SENT = 'Sudah dikirim'
 STATUS_RECEIVED = 'Sudah diterima'
 
+# Pilihan filter status di wizard (key) -> nama status di report. 'all' = tanpa filter.
+STATUS_FILTER = {
+    'not_sent': STATUS_NOT_SENT,
+    'sent': STATUS_SENT,
+    'received': STATUS_RECEIVED,
+}
+
 
 class ReportToPendingXlsx(models.AbstractModel):
     _name = 'report.vit_report_to_pending.report_to_pending_xlsx'
@@ -71,11 +78,15 @@ class ReportToPendingXlsx(models.AbstractModel):
             return STATUS_SENT
         return STATUS_NOT_SENT
 
-    def _get_rows(self, date_from, date_to):
+    def _get_rows(self, date_from, date_to, status='all'):
+        wanted = STATUS_FILTER.get(status)  # None (ALL / tidak dikenal) = semua status
         rows = []
         for out in self._get_ts_out_pickings(date_from, date_to):
             # TS In dianggap diterima hanya kalau sudah di-validate (state done).
             ts_in_done = out.ts_in_ids.filtered(lambda r: r.state == 'done').sorted('scheduled_date')
+            row_status = self._get_status(out, ts_in_done)
+            if wanted and row_status != wanted:
+                continue
             sender_wh = out.vit_warehouse_id or out.location_id.warehouse_id
             receiver_wh = out.vit_warehouse_dest_id or out.location_dest_id.warehouse_id
             moves = out.move_ids_without_package
@@ -88,7 +99,7 @@ class ReportToPendingXlsx(models.AbstractModel):
                 'tr_no': out.vit_transfer_request_id.doc_num or '',
                 'to_no': out.name or '',
                 'ti_no': ', '.join(ts_in_done.mapped('name')),
-                'status': self._get_status(out, ts_in_done),
+                'status': row_status,
                 'jenis_dokumen': 'Transfer Out',
                 # Tanggal Terima = Scheduled Date dokumen TS In (yang sudah done).
                 'tanggal_terima': self._local_date(ts_in_done[:1].scheduled_date) if ts_in_done else False,
@@ -105,7 +116,7 @@ class ReportToPendingXlsx(models.AbstractModel):
         data = data or {}
         date_from = fields.Date.to_date(data.get('date_from'))
         date_to = fields.Date.to_date(data.get('date_to'))
-        rows = self._get_rows(date_from, date_to)
+        rows = self._get_rows(date_from, date_to, data.get('status') or 'all')
 
         sheet = workbook.add_worksheet('TOPending')
         font = {'font_name': 'Calibri', 'font_size': 11}
