@@ -7,7 +7,8 @@
     'description': """
 Transfer Request untuk Master Console (MC).
 
-Mengacu ToBeDesign CDK Sales v1.0, bab 6.4.1 (Proses Alokasi dan peminjaman dari WH):
+Mengacu ToBeDesign CDK Sales v1.0, bab 6.4.1 (Proses Alokasi dan peminjaman dari WH)::
+
     IT-01  MD  membuat Transfer Request                 -> SAP: Transfer Request
     IT-02  WH  membuat Transfer Out dari Transfer Request -> SAP: Inventory Transfer
     IT-03  Store/MD membuat Transfer In                  -> sisi Store Server (di luar scope)
