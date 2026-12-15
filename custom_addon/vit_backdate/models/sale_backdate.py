@@ -147,10 +147,12 @@ class StockPicking(models.Model):
         return backdate
 
     @api.model
-    def _parse_backdate_from_api(self, date_done):
+    def _parse_backdate_from_api(self, date_done, ignore_future=False):
         """Parse date_done dari payload API ('YYYY-MM-DD HH:MM:SS' atau 'YYYY-MM-DD') dalam jam
         lokal Asia/Jakarta, lalu dikonversi ke datetime naive UTC. Return False kalau kosong.
-        Raise UserError kalau format salah atau di masa depan."""
+        Raise UserError kalau format salah. Masa depan: UserError, atau False (tanpa backdate)
+        kalau ignore_future=True (signature sama dengan dev_pos/models/sale_backdate.py yang
+        memanggilnya dengan ignore_future=True dari API SAP)."""
         if not date_done:
             return False
         try:
@@ -161,8 +163,21 @@ class StockPicking(models.Model):
             raise UserError(_("Invalid date_done '%s'. Format: YYYY-MM-DD HH:MM:SS (Asia/Jakarta)", date_done))
         backdate = pytz.timezone(LOCAL_TZ).localize(local_dt).astimezone(pytz.utc).replace(tzinfo=None)
         if backdate > fields.Datetime.now():
+            if ignore_future:
+                _logger.info("Backdate (API): date_done %s di masa depan, divalidasi tanpa backdate.", date_done)
+                return False
             raise UserError(_("date_done '%s' cannot be in the future", date_done))
         return backdate
+
+    @api.model
+    def _vit_backdate_vals_from_api(self, date_done):
+        """Vals picking untuk backdate dari payload API (SAP, dipakai dev_pos): Scheduled Date =
+        date_done dan Backdate Date Done dicentang -> button_validate memakai tanggal tersebut.
+        {} kalau date_done kosong / di masa depan (validasi biasa)."""
+        backdate = self._parse_backdate_from_api(date_done, ignore_future=True)
+        if not backdate:
+            return {}
+        return {'scheduled_date': backdate, 'vit_backdate_done': True}
 
     @staticmethod
     def _vit_to_naive_utc(backdate):
