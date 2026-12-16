@@ -123,9 +123,13 @@ class ReportStockAkhir(models.Model):
         # saldo TRANS/Stock (sebelumnya dihitung In + Out pada satu baris sehingga net 0).
         cr.execute("""
             WITH sml AS (
-                SELECT sml.product_id, sml.date, sml.reference, sml.location_id, sml.location_dest_id,
+                -- Tanggal transaksi = Date Done (Effective Date) dokumen; move line tanpa picking
+                -- (mis. inventory adjustment) pakai tanggal move line.
+                SELECT sml.product_id, COALESCE(sp.date_done, sml.date) AS date, sml.reference,
+                       sml.location_id, sml.location_dest_id,
                        sml.quantity, src.usage AS src_usage, dest.usage AS dest_usage
                 FROM stock_move_line sml
+                LEFT JOIN stock_picking sp ON sp.id = sml.picking_id
                 JOIN stock_location src ON src.id = sml.location_id
                 JOIN stock_location dest ON dest.id = sml.location_dest_id
                 WHERE sml.state = 'done' AND sml.location_id <> sml.location_dest_id
@@ -138,13 +142,13 @@ class ReportStockAkhir(models.Model):
                        location_dest_id AS stock_location_id, quantity AS qty_in, 0.0 AS qty_out
                 FROM sml WHERE dest_usage = 'internal'
             )
-            SELECT product_id, stock_location_id, DATE(date) AS date_stock, reference,
+            SELECT product_id, stock_location_id, date AS date_stock, reference,
                    location_id, location_dest_id,
                    COALESCE(SUM(qty_out), 0) AS stock_out,
                    COALESCE(SUM(qty_in), 0) AS stock_in
             FROM entries
-            GROUP BY product_id, stock_location_id, DATE(date), reference, location_id, location_dest_id
-            ORDER BY product_id, stock_location_id, date_stock, MIN(date), reference;
+            GROUP BY product_id, stock_location_id, date, reference, location_id, location_dest_id
+            ORDER BY product_id, stock_location_id, date_stock, reference;
         """)
 
         rows = cr.fetchall()
