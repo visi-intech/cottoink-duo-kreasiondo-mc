@@ -2,4 +2,6 @@
 <odoo>
     <!-- Ganti nama/avatar OdooBot menjadi POSVIT Bot (base.partner_root ber-noupdate, jadi lewat function) -->
     <function model="res.partner" name="_posvit_rename_bot"/>
+    <!-- Pesan POSVIT Bot yang sudah terkirim (pesan pembuka Discuss dst): "Odoo" -> POSVIT -->
+    <function model="mail.message" name="_posvit_rebrand_bot_messages"/>
 </odoo>
