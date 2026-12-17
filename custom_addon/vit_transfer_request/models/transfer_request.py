@@ -255,6 +255,23 @@ class TransferRequest(models.Model):
                 raise UserError(_("Batalkan dulu Transfer Out yang terkait dengan request %s.", record.doc_num))
             record.state = 'cancel'
 
+    def _cancel_after_transfer_out_cancelled(self):
+        """Dipanggil setelah Transfer Out dibatalkan. Request In Progress ikut Cancel kalau semua
+        Transfer Out-nya sudah Cancel (tidak ada yang Done / masih berjalan). Request yang sudah
+        pernah mengirim barang (ada TS Out Done) tidak dibatalkan. Request yang dibatalkan lewat sini
+        tidak bisa dikembalikan ke Draft karena sudah punya Transfer Out, jadi user wajib membuat
+        Transfer Request baru."""
+        for record in self:
+            if record.state not in ('draft', 'in_progress'):
+                continue
+            pickings = record.picking_ids
+            if not pickings or any(p.state != 'cancel' for p in pickings):
+                continue
+            record.state = 'cancel'
+            record.message_post(body=_(
+                "Transfer Request dibatalkan otomatis karena Transfer Out %s dibatalkan. "
+                "Silakan buat Transfer Request baru.", ', '.join(pickings.mapped('name'))))
+
     def action_reset_draft(self):
         for record in self:
             if record.state != 'cancel':

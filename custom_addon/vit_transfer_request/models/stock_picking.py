@@ -395,8 +395,13 @@ class StockPicking(models.Model):
         return res
 
     def action_cancel(self):
-        """Backorder TS Out yang dibatalkan: request yang tinggal menunggu backorder itu jadi Done."""
+        """TS Out dibatalkan -> Transfer Request asalnya ikut Cancel dan user harus membuat Transfer
+        Request baru. Pengecualian: request yang sudah punya TS Out Done / masih berjalan (pengiriman
+        sebagian atau backorder) tidak dibatalkan; di kasus itu request ditutup lewat
+        _update_fulfilment_state (backorder yang dibatalkan membuat request jadi Done)."""
         res = super().action_cancel()
+        requests = self.filtered('vit_is_ts_out').vit_transfer_request_id
+        requests._cancel_after_transfer_out_cancelled()
         self.vit_transfer_request_id._update_fulfilment_state()
         return res
 
