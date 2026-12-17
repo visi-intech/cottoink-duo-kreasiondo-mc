@@ -49,6 +49,7 @@
         name="Timbangan Configuration"
         action="action_barcode_config"
         parent="point_of_sale.menu_point_config_product"
+        active="False"
         sequence="3"/>
   </data>
 </odoo>

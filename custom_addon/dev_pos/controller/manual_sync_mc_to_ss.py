@@ -22,9 +22,10 @@ class ManualSyncMCToSSIntegration(models.TransientModel):
     master_location = fields.Boolean(string="Update Location", default=False)
     master_pricelist = fields.Boolean(string="Master Pricelist", default=False)
     master_operation_type = fields.Boolean(string="Master Operation Type", default=False)
-    master_discount = fields.Boolean(string="Master Discount & Promo", default=False)
+    # Discount & Promo / Voucher & Loyalty: satu pilihan menjalankan create + update sekaligus
+    master_discount = fields.Boolean(string="Discount & Promo", default=False)
     update_discount = fields.Boolean(string="Update Discount & Promo", default=False)
-    master_voucher = fields.Boolean(string="Master Voucher & Loyalty", default=False)
+    master_voucher = fields.Boolean(string="Voucher & Loyalty", default=False)
     update_voucher_mc = fields.Boolean(string="Update Voucher & Loyalty Store to MC", default=False)
     update_voucher_store = fields.Boolean(string="Update Voucher & Loyalty MC to Store", default=False)
     master_pos_utility = fields.Boolean(string="Master PoS Config", default=False)
@@ -141,15 +142,15 @@ class ManualSyncMCToSSIntegration(models.TransientModel):
             self.create_master_pricelist(mc_client, ss_clients, datefrom, dateto)
         if master_operation_type:
             self.create_master_operation_type(mc_client, ss_clients, datefrom, dateto)
-        if master_discount:
+        # Discount & Promo: create yang belum ada di Store, lalu update yang sudah ada
+        if master_discount or update_discount:
             self.create_master_discount(mc_client, ss_clients, datefrom, dateto)
-        if update_discount:
             self.update_master_discount(mc_client, ss_clients, datefrom, dateto)
-        if master_voucher:
+        # Voucher & Loyalty: create ke Store, tarik kartu/poin Store -> MC, lalu update MC -> Store
+        # (tarik dulu supaya perubahan poin di Store tidak tertimpa data MC yang lama)
+        if master_voucher or update_voucher_mc or update_voucher_store:
             self.create_voucher_loyalty(mc_client, ss_clients, datefrom, dateto)
-        if update_voucher_mc:
             self.update_voucher_loyalty_store_to_mc(mc_client, ss_clients, datefrom, dateto)
-        if update_voucher_store:
             self.update_voucher_loyalty_mc_to_store(mc_client, ss_clients, datefrom, dateto)
         if master_pos_utility:
             self.create_payment_method_pos_config_journal_invoicing(mc_client, ss_clients, datefrom, dateto)

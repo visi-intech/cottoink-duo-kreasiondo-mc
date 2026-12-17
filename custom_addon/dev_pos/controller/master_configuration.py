@@ -2,6 +2,7 @@ from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
 import xmlrpc.client
 import functools
+import json
 import inspect
 import logging
 from .odoo_client import OdooClient, OdooConnectionError
@@ -101,7 +102,32 @@ class SettingConfig(models.Model):
             except Exception as e:
                 self._log_sync_connection_failed(configs.vit_config_server_name, 'Koneksi Store', e)
 
+        self._push_mc_connection_to_stores(ss_clients)
         return mc_client, ss_clients
+
+    # Parameter sistem di store yang dibaca integrasi_pos_loyalty (store) untuk cek coupon ke MC.
+    STORE_MC_CONNECTION_PARAM = 'integrasi_pos.mc_connection'
+
+    def _push_mc_connection_to_stores(self, ss_clients):
+        """Kirim koneksi Master Console (setting.config) ke tiap store, supaya POS store bisa
+        membaca dan mengurangi coupon di MC secara real-time. Kredensial tetap dikelola di sini;
+        set_param di store hanya menulis kalau nilainya berubah."""
+        config_mc = self.env['setting.config'].search([('vit_config_server', '=', 'mc')], limit=1)
+        if not config_mc or not config_mc.vit_config_url:
+            return
+        value = json.dumps({
+            'url': config_mc.vit_config_url,
+            'db': config_mc.vit_config_db,
+            'username': config_mc.vit_config_username,
+            'password': config_mc.vit_config_password,
+        })
+        for ss_client in ss_clients:
+            try:
+                ss_client.call_odoo('object', 'execute_kw', ss_client.db, ss_client.uid, ss_client.password,
+                                    'ir.config_parameter', 'set_param',
+                                    [self.STORE_MC_CONNECTION_PARAM, value])
+            except Exception as e:
+                _logger.warning(f"Gagal mengirim koneksi MC ke store {ss_client.server_name}: {e}")
 
     def get_date(self, datefrom, dateto):
         if datefrom and dateto:

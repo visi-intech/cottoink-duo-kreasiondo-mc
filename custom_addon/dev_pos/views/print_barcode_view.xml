@@ -314,9 +314,11 @@
         </record>
 
         <!-- Menu Items -->
+        <!-- Disembunyikan (beserta semua sub menu) -->
         <menuitem id="menu_print_barcode_root"
             name="Barcode Printing"
             parent="point_of_sale.menu_point_config_product"
+            active="False"
             sequence="4"/>
 
         <menuitem id="menu_print_barcode"
