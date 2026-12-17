@@ -33,8 +33,8 @@
           <header>
             <button name="action_create_transfer_out" string="Confirm" type="object"
                     class="oe_highlight" invisible="state not in ('draft', 'in_progress') or has_active_transfer_out"/>
-            <button name="action_reset_draft" string="Reset to Draft" type="object"
-                    invisible="state != 'cancel'"/>
+            <!-- <button name="action_reset_draft" string="Reset to Draft" type="object"
+                    invisible="state != 'cancel'"/> -->
             <button name="action_cancel" string="Cancel" type="object"
                     invisible="state in ('done', 'cancel')"/>
             <button name="action_print_stock_transfer" string="Print Stock Transfer" type="object"
@@ -72,12 +72,12 @@
                 <field name="location_dest_id" readonly="1" force_save="1"/>
               </group>
             </group>
-            <group string="Integrasi SAP">
+            <!-- <group string="Integrasi SAP">
               <group>
                 <field name="vit_trxid" readonly="1" force_save="1"/>
                 <field name="is_integrated"/>
               </group>
-            </group>
+            </group> -->
             <notebook>
               <page string="Request Lines">
                 <field name="line_ids" readonly="state in ('done', 'cancel') or has_active_transfer_out">
