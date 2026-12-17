@@ -18,18 +18,13 @@
                     </group>
                     <group string="Master Console To Store Server">
                         <field name="master_employee"/>   
-                        <field name="master_item_utils"/>    
-                        <field name="master_item"/>    
-                        <field name="master_tag"/>
-                        <field name="master_barcode"/>
+                        <field name="master_item"/>
+                        <field name="master_pricelist"/>    
                         <field name="master_customer"/>    
                         <field name="master_location"/>    
-                        <field name="master_pricelist"/>    
-                        <field name="master_operation_type"/>    
                         <field name="master_discount"/>    
                         <field name="master_voucher"/>    
                         <field name="master_pos_utility"/>    
-                        <field name="list_warehouse"/>    
                         <field name="vit_goods_issue"/>                      
                         <field name="vit_goods_receipts"/>            
                         <field name="vit_ts_in"/>                      

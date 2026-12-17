@@ -14,12 +14,15 @@ class ManualSyncMCToSSIntegration(models.TransientModel):
     #MC To Store
     master_employee = fields.Boolean(string="Master Employee", default=False)
     master_item_utils = fields.Boolean(string="Master Item Utility", default=False)
+    # Master Item: Item Utility + Item dalam satu pilihan
     master_item = fields.Boolean(string="Master Item", default=False)
     master_tag = fields.Boolean(string="Master Tag", default=False)
     master_barcode = fields.Boolean(string="Master Barcode", default=False)
     master_bom_to_ss = fields.Boolean(string="Master BoM", default=False)
-    master_customer = fields.Boolean(string="Master Customer", default=False)
-    master_location = fields.Boolean(string="Update Location", default=False)
+    # Master Customer & Tag: Tag + Customer dalam satu pilihan
+    master_customer = fields.Boolean(string="Master Customer & Tag", default=False)
+    # Master Warehouse & Location: Location + Operation Type + List Warehouse dalam satu pilihan
+    master_location = fields.Boolean(string="Master Warehouse & Location", default=False)
     master_pricelist = fields.Boolean(string="Master Pricelist", default=False)
     master_operation_type = fields.Boolean(string="Master Operation Type", default=False)
     # Discount & Promo / Voucher & Loyalty: satu pilihan menjalankan create + update sekaligus
@@ -124,24 +127,25 @@ class ManualSyncMCToSSIntegration(models.TransientModel):
         # for store_id in store_ids:
         if master_employee:
             self.create_master_employee(mc_client, ss_clients, datefrom, dateto)
-        if master_item_utils:
+        # Master Item: utility (kategori, UoM, dll) dulu, lalu item
+        if master_item or master_item_utils:
             self.create_master_item_utility(mc_client, ss_clients, datefrom, dateto)
-        if master_item:
             self.create_master_items(mc_client, ss_clients, datefrom, dateto)
-        if master_tag:
-            self.create_master_tags(mc_client, ss_clients, datefrom, dateto)
+        if master_pricelist:
+            self.create_master_pricelist(mc_client, ss_clients, datefrom, dateto)
         if master_barcode:
             self.create_master_barcode(mc_client, ss_clients, datefrom, dateto)
         if master_bom_to_ss:
             self.create_master_bom(mc_client, ss_clients, datefrom, dateto)
-        if master_customer:
+        # Master Customer & Tag: tag dulu, lalu customer
+        if master_customer or master_tag:
+            self.create_master_tags(mc_client, ss_clients, datefrom, dateto)
             self.create_master_customers_from_mc_to_store(mc_client, ss_clients, datefrom, dateto)
-        if master_location:
+        # Master Warehouse & Location: location dulu, lalu operation type, lalu list warehouse
+        if master_location or master_operation_type or list_warehouse:
             self.create_location(mc_client, ss_clients, datefrom, dateto)
-        if master_pricelist:
-            self.create_master_pricelist(mc_client, ss_clients, datefrom, dateto)
-        if master_operation_type:
             self.create_master_operation_type(mc_client, ss_clients, datefrom, dateto)
+            self.create_list_warehouse(mc_client, ss_clients, datefrom, dateto)
         # Discount & Promo: create yang belum ada di Store, lalu update yang sudah ada
         if master_discount or update_discount:
             self.create_master_discount(mc_client, ss_clients, datefrom, dateto)
@@ -154,8 +158,6 @@ class ManualSyncMCToSSIntegration(models.TransientModel):
             self.update_voucher_loyalty_mc_to_store(mc_client, ss_clients, datefrom, dateto)
         if master_pos_utility:
             self.create_payment_method_pos_config_journal_invoicing(mc_client, ss_clients, datefrom, dateto)
-        if list_warehouse:
-            self.create_list_warehouse(mc_client, ss_clients, datefrom, dateto)
         if config_print_timbangan:
             self.transfer_config_timbangan(mc_client, ss_clients, datefrom, dateto)
         if vit_internal_transfers:

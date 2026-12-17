@@ -18,7 +18,6 @@
                     </group>
                     <group string="Store Server To Master Console">
                         <field name="master_customer_to_mc"/>    
-                        <field name="vit_session"/>    
                         <field name="vit_end_shift"/>    
                         <field name="vit_invoice"/>    
                         <field name="vit_ts_out"/>         

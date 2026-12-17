@@ -16,7 +16,8 @@ class ManualSyncSSToMCIntegratiion(models.TransientModel):
     master_employee_to_mc = fields.Boolean(string="Master Employee", default=False)
     vit_session = fields.Boolean(string="Session", default=False)
     vit_end_shift = fields.Boolean(string="Shift", default=False)
-    vit_invoice = fields.Boolean(string="PoS Order", default=False)
+    # Session & PoS Order: Session + PoS Order dalam satu pilihan
+    vit_invoice = fields.Boolean(string="Session & PoS Order", default=False)
     vit_invoice_rescue = fields.Boolean(string="PoS Order Rescue", default=False)
     vit_internal_transfers_to_mc = fields.Boolean(string="Internal Transfers", default=False)
     vit_goods_receipts_to_mc = fields.Boolean(string="Goods Receipts", default=False)
@@ -51,11 +52,12 @@ class ManualSyncSSToMCIntegratiion(models.TransientModel):
             self.create_master_customers_from_ss_to_mc(mc_client, ss_clients, datefrom, dateto)
         if master_employee_to_mc:
             self.create_master_employee_from_ss_to_mc(mc_client, ss_clients, datefrom, dateto)
-        if vit_session:
+        # Session & PoS Order: session dulu (order mengacu ke session), lalu order
+        if vit_session or vit_invoice:
             self.create_update_session_pos(mc_client, ss_clients, datefrom, dateto)
         if vit_end_shift:
             self.create_end_of_shift(mc_client, ss_clients, datefrom, dateto)
-        if vit_invoice:
+        if vit_session or vit_invoice:
             self.transfer_pos_order_invoice(mc_client, ss_clients, datefrom, dateto)
         if vit_invoice_rescue:
             self.transfer_pos_order_invoice_rescue(mc_client, ss_clients, datefrom, dateto)
