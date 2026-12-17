@@ -7,17 +7,17 @@
             <field name="sequence">1</field>
         </record>
         <record id="status_not_sent" model="vit.report.to.pending.status">
-            <field name="name">Belum dikirim</field>
+            <field name="name">Belum proses TS Out</field>
             <field name="code">not_sent</field>
             <field name="sequence">2</field>
         </record>
         <record id="status_sent" model="vit.report.to.pending.status">
-            <field name="name">Sudah dikirim</field>
+            <field name="name">Belum proses TS In</field>
             <field name="code">sent</field>
             <field name="sequence">3</field>
         </record>
         <record id="status_received" model="vit.report.to.pending.status">
-            <field name="name">Sudah diterima</field>
+            <field name="name">Done</field>
             <field name="code">received</field>
             <field name="sequence">4</field>
         </record>

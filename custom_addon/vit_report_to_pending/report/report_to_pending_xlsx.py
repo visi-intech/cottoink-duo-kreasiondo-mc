@@ -11,13 +11,13 @@ TS_OUT_NAME = 'TS Out'
 HEADERS = [
     'Kode Pengirim', 'Lokasi Pengirim', 'Kode Penerima', 'Lokasi Penerima',
     'Tanggal TO', 'TR NO', 'TO NO', 'TI NO', 'Status', 'Jenis Dokumen',
-    'Tanggal Terima', 'Qty', 'NOTE',
+    'Tanggal Terima', 'Qty TS Out', 'Qty TS In', 'NOTE',
 ]
-COLUMN_WIDTHS = [30, 28, 30, 28, 14, 20, 27, 27, 16, 15, 15, 8, 40]
+COLUMN_WIDTHS = [30, 28, 30, 28, 14, 20, 27, 27, 24, 15, 15, 12, 12, 40]
 
-STATUS_NOT_SENT = 'Belum dikirim'
-STATUS_SENT = 'Sudah dikirim'
-STATUS_RECEIVED = 'Sudah diterima'
+STATUS_NOT_SENT = 'Belum proses TS Out'
+STATUS_SENT = 'Belum proses TS In'
+STATUS_RECEIVED = 'Done'
 
 # Pilihan filter status di wizard (key) -> nama status di report. 'all' = tanpa filter.
 STATUS_FILTER = {
@@ -68,9 +68,10 @@ class ReportToPendingXlsx(models.AbstractModel):
     def _get_status(out, ts_in_done):
         """Status TO Pending.
 
-        - Sudah diterima : TS In sudah di-validate (done).
-        - Sudah dikirim  : TS Out sudah di-validate (done), TS In belum.
-        - Belum dikirim  : TS Out belum di-validate (draft; juga waiting/ready).
+        - Done                : TS In sudah di-validate (done).
+        - Belum proses TS In  : TS Out sudah di-validate (done), TS In belum di-validate
+                                (TS In Draft / Ready, atau belum terbentuk).
+        - Belum proses TS Out : TS Out belum di-validate (draft; juga waiting/ready).
         """
         if ts_in_done:
             return STATUS_RECEIVED
@@ -100,6 +101,13 @@ class ReportToPendingXlsx(models.AbstractModel):
             sender_wh = out.vit_warehouse_id or out.location_id.warehouse_id
             receiver_wh = out.vit_warehouse_dest_id or out.location_dest_id.warehouse_id
             moves = out.move_ids_without_package
+            # Qty TS In = total qty semua TS In (bukan cancel) dari TS Out ini. Yang sudah done memakai
+            # quantity yang diterima; yang belum done (Draft / Ready) memakai Demand, karena quantity
+            # baru terisi setelah user mengisi qty di TS In.
+            ts_in_all = out.ts_in_ids.filtered(lambda r: r.state != 'cancel')
+            qty_ts_in = sum(
+                sum(ti.move_ids_without_package.mapped('quantity' if ti.state == 'done' else 'product_uom_qty'))
+                for ti in ts_in_all)
             rows.append({
                 'kode_pengirim': out.location_id.complete_name or '',
                 'lokasi_pengirim': sender_wh.name or '',
@@ -113,7 +121,8 @@ class ReportToPendingXlsx(models.AbstractModel):
                 'jenis_dokumen': 'Transfer Out',
                 # Tanggal Terima = Scheduled Date dokumen TS In (yang sudah done).
                 'tanggal_terima': self._local_date(ts_in_done[:1].scheduled_date) if ts_in_done else False,
-                'qty': sum(moves.mapped('quantity' if out.state in ('assigned', 'done') else 'product_uom_qty')),
+                'qty_ts_out': sum(moves.mapped('quantity' if out.state in ('assigned', 'done') else 'product_uom_qty')),
+                'qty_ts_in': qty_ts_in,
                 # Tab Note di TS Out (field Html) -> teks biasa.
                 'note': (html2plaintext(out.note or '') or '').strip(),
             })
@@ -153,8 +162,9 @@ class ReportToPendingXlsx(models.AbstractModel):
             sheet.write(idx, 8, r['status'], text_fmt)
             sheet.write(idx, 9, r['jenis_dokumen'], text_fmt)
             self._write_date(sheet, idx, 10, r['tanggal_terima'], date_fmt)
-            sheet.write_number(idx, 11, r['qty'], num_fmt)
-            sheet.write(idx, 12, r['note'], text_fmt)
+            sheet.write_number(idx, 11, r['qty_ts_out'], num_fmt)
+            sheet.write_number(idx, 12, r['qty_ts_in'], num_fmt)
+            sheet.write(idx, 13, r['note'], text_fmt)
 
     @staticmethod
     def _write_date(sheet, row, col, value, fmt):
