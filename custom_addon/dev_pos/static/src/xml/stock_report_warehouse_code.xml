@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Menu Inventory > Reporting > Stock: filter "Warehouses" di panel kiri menampilkan KODE warehouse,
+         bukan nama (kalau kode kosong, jatuh ke nama). Data dari stock.warehouse.get_current_warehouses
+         sudah membawa field "code", jadi tidak ada perubahan di sisi Python.
+         Template asli: stock/static/src/views/search/stock_report_search_panel.xml
+         t-inherit wajib pakai prefix modul (stock.), tanpa prefix bundle backend gagal dibuat. -->
+    <t t-name="dev_pos.StockReportSearchPanelWarehouseCode" t-inherit="stock.StockReportSearchPanel.Regular" t-inherit-mode="extension">
+        <xpath expr="//span[@t-on-click=&quot;ev => this.applyWarehouseContext(warehouse.id, ev)&quot;]" position="attributes">
+            <attribute name="t-out">warehouse.code or warehouse.name</attribute>
+        </xpath>
+    </t>
+</templates>

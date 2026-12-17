@@ -98,6 +98,7 @@
             'dev_pos/static/src/xml/res_config_edition.xml',
             'dev_pos/static/src/xml/upgrade_dialog_posvit.xml',
             'dev_pos/static/src/xml/import_posvit.xml',
+            'dev_pos/static/src/xml/stock_report_warehouse_code.xml',
             'dev_pos/static/src/js/posvit_branding_terms.js',
             'dev_pos/static/src/js/posvit_branding_menu.js',
             'dev_pos/static/src/js/button_generate_report.js',
