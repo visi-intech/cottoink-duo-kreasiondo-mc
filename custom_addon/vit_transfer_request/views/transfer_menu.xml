@@ -7,6 +7,30 @@
       parent="stock.menu_stock_root"
       sequence="15"/>
 
+    <!-- Form khusus TS Out / TS In (dipakai action menu TS Out dan TS In, serta smart button ke TS Out / TS In).
+         Mewarisi form picking bawaan sebagai view primary, jadi semua tambahan modul lain tetap ikut,
+         tapi aturan di bawah tidak berlaku untuk picking tipe lain.
+         Line: Product dipisah jadi Product Code (dipilih lewat kode, tampil kode saja) dan Product Name
+         (nama produk, readonly) di sebelahnya. Dropdown pencarian tetap bisa cari lewat kode maupun nama.
+         Context field di view bersifat statis (ekspresi parent.* tidak bisa dipakai: tidak tersedia saat
+         spec baca disusun, dan kuncinya dibuang diam-diam), makanya dipisah lewat view sendiri. -->
+    <record model="ir.ui.view" id="view_stock_picking_form_ts_only">
+      <field name="name">stock.picking.form.ts.only</field>
+      <field name="model">stock.picking</field>
+      <field name="inherit_id" ref="stock.view_picking_form"/>
+      <field name="mode">primary</field>
+      <field name="priority">99</field>
+      <field name="arch" type="xml">
+        <xpath expr="//field[@name='move_ids_without_package']/tree/field[@name='product_id']" position="attributes">
+          <attribute name="context">{'default_detailed_type': 'product', 'posvit_code_only': True}</attribute>
+          <attribute name="string">Product Code</attribute>
+        </xpath>
+        <xpath expr="//field[@name='move_ids_without_package']/tree/field[@name='product_id']" position="after">
+          <field name="vit_product_name" string="Product Name" readonly="1"/>
+        </xpath>
+      </field>
+    </record>
+
     <record id="action_picking_ts_in" model="ir.actions.act_window">
       <field name="name">TS In</field>
       <field name="res_model">stock.picking</field>
@@ -21,6 +45,33 @@
       </field>
     </record>
 
+    <!-- Urutan view action: semua mode harus didaftarkan di sini. Kalau hanya form yang didaftarkan,
+         form menjadi view pertama (menu langsung membuka form, tanpa list). -->
+    <record id="action_picking_ts_in_view_tree" model="ir.actions.act_window.view">
+      <field name="sequence" eval="1"/>
+      <field name="view_mode">tree</field>
+      <field name="view_id" ref="stock.vpicktree"/>
+      <field name="act_window_id" ref="action_picking_ts_in"/>
+    </record>
+    <record id="action_picking_ts_in_view_kanban" model="ir.actions.act_window.view">
+      <field name="sequence" eval="2"/>
+      <field name="view_mode">kanban</field>
+      <field name="view_id" ref="stock.stock_picking_kanban"/>
+      <field name="act_window_id" ref="action_picking_ts_in"/>
+    </record>
+    <record id="action_picking_ts_in_form_view" model="ir.actions.act_window.view">
+      <field name="sequence" eval="3"/>
+      <field name="view_mode">form</field>
+      <field name="view_id" ref="view_stock_picking_form_ts_only"/>
+      <field name="act_window_id" ref="action_picking_ts_in"/>
+    </record>
+    <record id="action_picking_ts_in_view_calendar" model="ir.actions.act_window.view">
+      <field name="sequence" eval="4"/>
+      <field name="view_mode">calendar</field>
+      <field name="view_id" ref="stock.stock_picking_calendar"/>
+      <field name="act_window_id" ref="action_picking_ts_in"/>
+    </record>
+
     <record id="action_picking_ts_out" model="ir.actions.act_window">
       <field name="name">TS Out</field>
       <field name="res_model">stock.picking</field>
@@ -33,6 +84,33 @@
           Belum ada transfer dengan operation type TS Out.
         </p>
       </field>
+    </record>
+
+    <!-- Urutan view action: semua mode harus didaftarkan di sini. Kalau hanya form yang didaftarkan,
+         form menjadi view pertama (menu langsung membuka form, tanpa list). -->
+    <record id="action_picking_ts_out_view_tree" model="ir.actions.act_window.view">
+      <field name="sequence" eval="1"/>
+      <field name="view_mode">tree</field>
+      <field name="view_id" ref="stock.vpicktree"/>
+      <field name="act_window_id" ref="action_picking_ts_out"/>
+    </record>
+    <record id="action_picking_ts_out_view_kanban" model="ir.actions.act_window.view">
+      <field name="sequence" eval="2"/>
+      <field name="view_mode">kanban</field>
+      <field name="view_id" ref="stock.stock_picking_kanban"/>
+      <field name="act_window_id" ref="action_picking_ts_out"/>
+    </record>
+    <record id="action_picking_ts_out_form_view" model="ir.actions.act_window.view">
+      <field name="sequence" eval="3"/>
+      <field name="view_mode">form</field>
+      <field name="view_id" ref="view_stock_picking_form_ts_only"/>
+      <field name="act_window_id" ref="action_picking_ts_out"/>
+    </record>
+    <record id="action_picking_ts_out_view_calendar" model="ir.actions.act_window.view">
+      <field name="sequence" eval="4"/>
+      <field name="view_mode">calendar</field>
+      <field name="view_id" ref="stock.stock_picking_calendar"/>
+      <field name="act_window_id" ref="action_picking_ts_out"/>
     </record>
 
     <menuitem

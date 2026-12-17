@@ -98,16 +98,6 @@
         <xpath expr="//field[@name='vit_trxid']" position="attributes">
           <attribute name="invisible">vit_is_ts_out or vit_is_ts_in</attribute>
         </xpath>
-        <!-- Line TS Out / TS In: Product dipisah jadi Product Code (dipilih lewat kode, tampil kode saja)
-             dan Product Name (nama produk, readonly) di sebelahnya. Dropdown pencarian tetap bisa cari lewat
-             kode maupun nama. Context digabung dengan bawaan Odoo. Dokumen lain tidak berubah. -->
-        <xpath expr="//field[@name='move_ids_without_package']/tree/field[@name='product_id']" position="attributes">
-          <attribute name="context">{'default_detailed_type': 'product', 'posvit_code_only': parent.vit_is_ts_out or parent.vit_is_ts_in}</attribute>
-          <attribute name="string">Product Code</attribute>
-        </xpath>
-        <xpath expr="//field[@name='move_ids_without_package']/tree/field[@name='product_id']" position="after">
-          <field name="vit_product_name" string="Product Name" readonly="1"/>
-        </xpath>
         <!-- TS Out / TS In: tombol Print Labels disembunyikan. Dokumen lain tidak berubah. -->
         <xpath expr="//button[@name='action_open_label_type']" position="attributes">
           <attribute name="invisible">vit_is_ts_out or vit_is_ts_in</attribute>

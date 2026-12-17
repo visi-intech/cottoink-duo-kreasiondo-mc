@@ -369,7 +369,8 @@ class TransferRequest(models.Model):
             'res_model': 'stock.picking',
             'view_mode': 'tree,form',
             'domain': [('vit_transfer_request_id', '=', self.id)],
-            'context': {'create': False, 'vit_default_ts_kind': 'ts_out'},
+            'context': {'create': False, 'vit_default_ts_kind': 'ts_out',
+                        'form_view_ref': 'vit_transfer_request.view_stock_picking_form_ts_only'},
         }
 
     def _update_fulfilment_state(self):
