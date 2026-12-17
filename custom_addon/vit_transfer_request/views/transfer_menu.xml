@@ -31,8 +31,8 @@
       </field>
     </record>
 
-    <!-- List TS Out / TS In: urut ascending berdasarkan urutan dibuat (id): paling lama di atas, terbaru
-         di bawah. Tidak diurut pakai nomor, karena nomor TSOT/TSIN memuat kode warehouse di tengah
+    <!-- List TS Out / TS In: urut descending berdasarkan urutan dibuat (id): dokumen terbaru paling atas.
+         Tidak diurut pakai nomor, karena nomor TSOT/TSIN memuat kode warehouse di tengah
          sehingga hasilnya terkelompok per warehouse. Hanya dipakai action menu TS Out / TS In dan smart button
          ke keduanya; list picking tipe lain tidak berubah. default_order hanya urutan awal tampilan, user tetap
          bisa klik header kolom untuk mengurutkan ulang. -->
@@ -44,7 +44,7 @@
       <field name="priority">99</field>
       <field name="arch" type="xml">
         <xpath expr="//tree" position="attributes">
-          <attribute name="default_order">id asc</attribute>
+          <attribute name="default_order">id desc</attribute>
         </xpath>
       </field>
     </record>

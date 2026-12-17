@@ -6,7 +6,7 @@
       <field name="name">transfer.request.tree</field>
       <field name="model">transfer.request</field>
       <field name="arch" type="xml">
-        <tree default_order="id asc" decoration-muted="state == 'cancel'"
+        <tree default_order="id desc" decoration-muted="state == 'cancel'"
               decoration-info="state == 'draft'"
               decoration-warning="state == 'in_progress'"
               decoration-success="state == 'done'">
