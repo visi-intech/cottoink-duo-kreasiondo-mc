@@ -456,6 +456,8 @@ class StockPicking(models.Model):
 class StockMove(models.Model):
     _inherit = 'stock.move'
 
+    vit_product_name = fields.Char(string='Product Name', related='product_id.name', readonly=True)
+
     vit_transfer_request_line_id = fields.Many2one('transfer.request.line', string='Transfer Request Line',
                                                     readonly=True, index=True, copy=False)
     vit_ts_out_move_id = fields.Many2one('stock.move', string='TS Out Move',

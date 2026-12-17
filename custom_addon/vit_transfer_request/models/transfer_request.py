@@ -406,6 +406,7 @@ class TransferRequestLine(models.Model):
     product_id = fields.Many2one('product.product', string='Product', required=True,
                                   domain="[('type', 'in', ('product', 'consu'))]")
     product_code = fields.Char(string='Product Code', related='product_id.default_code', readonly=True)
+    product_name = fields.Char(string='Product Name', related='product_id.name', readonly=True)
     product_uom_qty = fields.Float(string='Requested Qty', required=True, default=1.0, digits=(16, 3))
     product_uom_id = fields.Many2one('uom.uom', string='UoM', required=True)
     vit_notes = fields.Char(string='Note')
