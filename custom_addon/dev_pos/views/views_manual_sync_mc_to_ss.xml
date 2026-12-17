@@ -23,8 +23,8 @@
                         <field name="master_customer"/>    
                         <field name="master_location"/>    
                         <field name="master_discount"/>    
-                        <field name="master_voucher"/>    
                         <field name="master_pos_utility"/>    
+                        <field name="master_voucher"/>    
                         <field name="vit_goods_issue"/>                      
                         <field name="vit_goods_receipts"/>            
                         <field name="vit_ts_in"/>                      

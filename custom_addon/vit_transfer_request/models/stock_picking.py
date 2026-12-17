@@ -449,7 +449,8 @@ class StockPicking(models.Model):
             'res_model': 'stock.picking',
             'view_mode': 'tree,form',
             'domain': [('transfer_out_id', '=', self.id)],
-            'context': {'create': False, 'vit_default_ts_kind': 'ts_in'},
+            'context': {'create': False, 'vit_default_ts_kind': 'ts_in',
+                        'form_view_ref': 'vit_transfer_request.view_stock_picking_form_ts_only'},
         }
 
 
