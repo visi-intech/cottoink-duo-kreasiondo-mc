@@ -11,6 +11,18 @@
                    position="after">
                 <field name="user_id"/>
             </xpath>
+            <!-- Line PoS Order: kolom Product Code (kode saja) + Product Name menggantikan kolom
+                 Product bawaan (full_product_name, tetap ada sebagai kolom opsional). -->
+            <xpath expr="/form/sheet/notebook/page/field[@name='lines']/tree/field[@name='full_product_name']"
+                   position="before">
+                <field name="product_id" string="Product Code" context="{'posvit_code_only': True}"
+                       readonly="1" force_save="1"/>
+                <field name="vit_product_name" string="Product Name"/>
+            </xpath>
+            <xpath expr="/form/sheet/notebook/page/field[@name='lines']/tree/field[@name='full_product_name']"
+                   position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
         </field>
     </record>
 </odoo>

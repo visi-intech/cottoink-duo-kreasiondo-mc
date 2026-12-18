@@ -10,6 +10,7 @@ class POSLineIntegration(models.Model):
     is_exchange = fields.Boolean(string='Is Exchange')
     user_id = fields.Many2one('hr.employee', string='Salesperson',
                               help="You can see salesperson here")
+    vit_product_name = fields.Char(string='Product Name', related='product_id.name', readonly=True)
 
 class PosPaymentLine(models.Model):
     _inherit = 'pos.payment'

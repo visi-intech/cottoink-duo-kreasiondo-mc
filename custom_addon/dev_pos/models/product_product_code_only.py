@@ -2,6 +2,7 @@
 from odoo import api, models
 
 # Kunci context: field Product yang diberi context ini menampilkan KODE produk saja
+# (dipakai line Transfer/Picking, Transfer Request, Invoice / Bill, dan PoS Order)
 # (tanpa nama), kalau produk tidak punya kode jatuh ke nama. Dipasang per field di view,
 # jadi tampilan produk di tempat lain tidak berubah.
 CODE_ONLY_CONTEXT_KEY = 'posvit_code_only'

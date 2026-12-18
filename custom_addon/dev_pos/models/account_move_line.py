@@ -9,3 +9,4 @@ class AccountMoveLine(models.Model):
 
     user_id = fields.Many2one('hr.employee', string='Salesperson',
                               help="You can see salesperson here")
+    vit_product_name = fields.Char(string='Product Name', related='product_id.name', readonly=True)

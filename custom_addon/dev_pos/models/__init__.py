@@ -53,3 +53,4 @@ from . import res_config_settings
 from . import posvit_bot
 from . import posvit_rebrand
 from . import posvit_apps_menu
+from . import product_product_code_only

@@ -7,13 +7,10 @@
       parent="stock.menu_stock_root"
       sequence="15"/>
 
-    <!-- Form khusus TS Out / TS In (dipakai action menu TS Out dan TS In, serta smart button ke TS Out / TS In).
-         Mewarisi form picking bawaan sebagai view primary, jadi semua tambahan modul lain tetap ikut,
-         tapi aturan di bawah tidak berlaku untuk picking tipe lain.
-         Line: Product dipisah jadi Product Code (dipilih lewat kode, tampil kode saja) dan Product Name
-         (nama produk, readonly) di sebelahnya. Dropdown pencarian tetap bisa cari lewat kode maupun nama.
-         Context field di view bersifat statis (ekspresi parent.* tidak bisa dipakai: tidak tersedia saat
-         spec baca disusun, dan kuncinya dibuang diam-diam), makanya dipisah lewat view sendiri. -->
+    <!-- Form khusus TS Out / TS In (dipakai action menu TS Out / TS In dan smart button).
+         Tampilan line Product Code + Product Name sekarang sudah diatur di form picking bawaan
+         (views/stock_picking_view.xml) supaya sama dari jalur mana pun dokumen dibuka, jadi view ini
+         tidak menambah perubahan apa pun (hanya dipertahankan karena dirujuk action dan smart button). -->
     <record model="ir.ui.view" id="view_stock_picking_form_ts_only">
       <field name="name">stock.picking.form.ts.only</field>
       <field name="model">stock.picking</field>
@@ -21,12 +18,8 @@
       <field name="mode">primary</field>
       <field name="priority">99</field>
       <field name="arch" type="xml">
-        <xpath expr="//field[@name='move_ids_without_package']/tree/field[@name='product_id']" position="attributes">
-          <attribute name="context">{'default_detailed_type': 'product', 'posvit_code_only': True}</attribute>
-          <attribute name="string">Product Code</attribute>
-        </xpath>
-        <xpath expr="//field[@name='move_ids_without_package']/tree/field[@name='product_id']" position="after">
-          <field name="vit_product_name" string="Product Name" readonly="1"/>
+        <xpath expr="//field[@name='move_ids_without_package']" position="attributes">
+          <attribute name="mode">tree,kanban</attribute>
         </xpath>
       </field>
     </record>

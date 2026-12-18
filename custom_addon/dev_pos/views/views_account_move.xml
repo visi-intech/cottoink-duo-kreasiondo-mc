@@ -13,6 +13,15 @@
         <xpath expr="//form[1]/sheet[1]/notebook[1]/page[@name='invoice_tab']/field[@name='invoice_line_ids']/tree[1]/field[@name='name']" position="after">
           <field optional="show" name="user_id"/>
         </xpath>
+        <!-- Line Invoice / Bill: Product dipisah jadi Product Code (dipilih lewat kode, tampil kode saja)
+             dan Product Name (nama produk, readonly). Dropdown tetap bisa cari lewat kode maupun nama. -->
+        <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='product_id']" position="attributes">
+          <attribute name="context">{'posvit_code_only': True}</attribute>
+          <attribute name="string">Product Code</attribute>
+        </xpath>
+        <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='product_id']" position="after">
+          <field name="vit_product_name" string="Product Name" optional="show"/>
+        </xpath>
         <xpath expr="//field[@name='is_integrated']" position="attributes">
           <attribute name="force_save">1</attribute>
           <attribute name="readonly">True</attribute>
