@@ -4593,8 +4593,10 @@ class DataTransaksiMCtoSS:
 
                             # Constraint point_of_sale `_check_type` jalan setiap kali 'type' ikut
                             # di-write (walau nilainya sama) dan menolak kalau journal dipakai payment
-                            # method POS. Jadi 'type' hanya dikirim kalau memang berbeda; kalau berbeda
-                            # tapi journal dipakai payment method, type tidak dikirim dan dicatat.
+                            # method POS. Jadi 'type' hanya dikirim kalau memang berbeda. Context
+                            # 'vit_sync_from_mc' membuat store (integrasi_pos) mengizinkan perubahan
+                            # type selama tidak ada sesi POS terbuka yang memakai journal itu. Kalau
+                            # store tetap menolak, type di-skip, field lain tetap di-update dan dicatat.
                             type_note = None
                             journal_start = time.time()
                             target_journal_id = existing_journal_dict[record['id']]
@@ -4605,24 +4607,32 @@ class DataTransaksiMCtoSS:
                             target_type = target_journal[0]['type'] if target_journal else None
                             if not update_vals.get('type') or target_type == update_vals.get('type'):
                                 update_vals.pop('type', None)
-                            elif target_type:
-                                used_by_payment = self.target_client.call_odoo(
-                                    'object', 'execute_kw', self.target_client.db,
-                                    self.target_client.uid, self.target_client.password,
-                                    'pos.payment.method', 'search_count',
-                                    [[['journal_id', '=', target_journal_id]]],
-                                    {'context': {'active_test': False}})
-                                if used_by_payment:
-                                    update_vals.pop('type')
-                                    type_note = (f"Journal '{record.get('name')}' ({record.get('code')}): type di store "
-                                                 f"'{target_type}' berbeda dengan MC '{record.get('type')}', tetapi tidak "
-                                                 f"diubah karena journal sudah dipakai payment method POS. "
-                                                 f"Field lain tetap ter-update.")
 
-                            self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
-                                                        self.target_client.uid, self.target_client.password,
-                                                        'account.journal', 'write',
-                                                        [[existing_journal_dict[record['id']]], update_vals])
+                            def write_journal(vals):
+                                self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                            self.target_client.uid, self.target_client.password,
+                                                            'account.journal', 'write',
+                                                            [[target_journal_id], vals],
+                                                            {'context': {'vit_sync_from_mc': True}})
+
+                            try:
+                                write_journal(update_vals)
+                            except Exception as type_error:
+                                if 'type' not in update_vals:
+                                    raise
+                                update_vals.pop('type')
+                                write_journal(update_vals)
+                                # Ambil pesan error saja (tanpa traceback) dari response JSON-RPC.
+                                err = type_error.args[0] if type_error.args else type_error
+                                err_msg = (err.get('data', {}).get('message') or err.get('message')
+                                           if isinstance(err, dict) else str(err))
+                                hint = ""
+                                if 'You cannot modify its type' in (err_msg or ''):
+                                    hint = (" Modul integrasi_pos di store belum di-upgrade (aturan bawaan "
+                                            "Odoo masih aktif); upgrade integrasi_pos lalu sync ulang.")
+                                type_note = (f"Journal '{record.get('name')}' ({record.get('code')}): type di store "
+                                             f"'{target_type}' tidak bisa diubah ke '{record.get('type')}': {err_msg}.{hint} "
+                                             f"Field lain tetap ter-update.")
 
                             self.source_client.call_odoo(
                                 'object', 'execute_kw', self.source_client.db,
