@@ -9,7 +9,9 @@
       <field name="arch" type="xml">
         <xpath expr="//field[@name='description']" position="before">
             <field name="vit_trxid"/>
-            <field name="vit_item_code_sap"/>
+            <!-- Label dengan tanda * merah (field wajib diisi), lihat static/src/css/theme_custom.css -->
+            <label for="vit_item_code_sap" class="vit_required_label"/>
+            <field name="vit_item_code_sap" nolabel="1"/>
             <field name="vit_reward_trxid"/>
         </xpath>
         <xpath expr="//field[@name='vit_trxid']" position="attributes">

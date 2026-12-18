@@ -48,7 +48,7 @@ class SalesReportDetail(models.TransientModel):
         if pos_order_ref:
             domain.append(('name', '=', pos_order_ref))
 
-        orders = self.env['pos.order'].search(domain)
+        orders = self.env['pos.order'].search(domain + self._store_domain())
 
         if not orders:
             raise UserError("Tidak ada data POS di periode tersebut.")
@@ -154,7 +154,7 @@ class SalesReportDetail(models.TransientModel):
         if pos_order_ref:
             domain.append(('name', '=', pos_order_ref))
 
-        orders = self.env['pos.order'].search(domain)
+        orders = self.env['pos.order'].search(domain + self._store_domain())
 
         if not orders:
             raise UserError("Tidak ada data POS di periode tersebut.")
@@ -248,7 +248,7 @@ class SalesReportDetail(models.TransientModel):
         # if pos_order_ref:
         #     domain.append(('name', '=', pos_order_ref))
 
-        orders = self.env['pos.order'].search(domain)
+        orders = self.env['pos.order'].search(domain + self._store_domain())
 
         if not orders:
             raise UserError("Tidak ada data POS di periode tersebut.")
@@ -372,7 +372,7 @@ class SalesReportDetail(models.TransientModel):
         if pos_order_ref:
             domain.append(('name', '=', pos_order_ref))
 
-        orders = self.env['pos.order'].search(domain)
+        orders = self.env['pos.order'].search(domain + self._store_domain())
 
         if not orders:
             raise UserError("Tidak ada data POS di periode tersebut.")
@@ -479,7 +479,7 @@ class SalesReportDetail(models.TransientModel):
         if pos_order_ref:
             domain.append(('name', '=', pos_order_ref))
 
-        orders = self.env['pos.order'].search(domain)
+        orders = self.env['pos.order'].search(domain + self._store_domain())
 
         if not orders:
             raise UserError("Tidak ada data POS di periode tersebut.")
@@ -580,7 +580,7 @@ class SalesReportDetail(models.TransientModel):
         if date_to:
             domain.append(('date_order', '<=', date_to))
 
-        orders = self.env['pos.order'].search(domain)
+        orders = self.env['pos.order'].search(domain + self._store_domain())
 
         if not orders:
             raise UserError("Tidak ada data POS di periode tersebut.")
@@ -694,7 +694,7 @@ class SalesReportDetail(models.TransientModel):
         if date_to:
             domain.append(('date_order', '<=', date_to))
 
-        orders = self.env['pos.order'].search(domain)
+        orders = self.env['pos.order'].search(domain + self._store_domain())
 
         if not orders:
             raise UserError("Tidak ada data POS di periode tersebut.")
@@ -815,7 +815,7 @@ class SalesReportDetail(models.TransientModel):
         if date_to:
             domain.append(('start_date', '<=', date_to))
 
-        end_shift = self.env['end.shift'].search(domain, order='id desc')
+        end_shift = self.env['end.shift'].search(domain + self._store_domain('session_id.config_id'), order='id desc')
 
         if not end_shift:
             raise UserError("Tidak ada data Shift POS di periode tersebut.")

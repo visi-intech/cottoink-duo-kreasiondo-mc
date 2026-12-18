@@ -293,3 +293,10 @@ header > nav.o_main_navbar {
 .pos .modal-header {
     background: #059669 !important;
 }
+
+/* Tanda * merah untuk label field wajib (mis. Item Code SAP di Reward) */
+.o_form_view label.vit_required_label::after {
+    content: " *";
+    color: #dc3545;
+    font-weight: bold;
+}

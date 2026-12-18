@@ -774,6 +774,19 @@ class DataTransaksi:
         except Exception as e:
             print(f"Error pada transfer {description}: {e}")
 
+    def _optional_source_fields(self, model, field_names):
+        """Field yang benar-benar ada di store (store lama mungkin belum punya field custom)."""
+        cache = self.__dict__.setdefault('_source_fields_cache', {})
+        if model not in cache:
+            try:
+                cache[model] = set(self.source_client.call_odoo(
+                    'object', 'execute_kw', self.source_client.db,
+                    self.source_client.uid, self.source_client.password,
+                    model, 'fields_get', [field_names], {'attributes': ['type']}) or {})
+            except Exception:
+                cache[model] = set()
+        return [f for f in field_names if f in cache[model]]
+
     def transfer_pos_order_invoice_ss_to_mc(self, model_name, fields, description, date_from, date_to):
         def m2o_id(value):
             return value[0] if isinstance(value, list) and value else value
@@ -995,10 +1008,11 @@ class DataTransaksi:
                 'lines': lambda: search_read(
                     self.source_client, 'pos.order.line', [['order_id', 'in', order_ids]],
                     ['order_id', 'product_id', 'full_product_name', 'qty', 'price_unit', 'tax_ids_after_fiscal_position',
-                     'tax_ids', 'discount', 'price_subtotal', 'price_subtotal_incl', 'user_id']),
+                     'tax_ids', 'discount', 'price_subtotal', 'price_subtotal_incl', 'user_id', 'customer_note']),
                 'payments': lambda: search_read(
                     self.source_client, 'pos.payment', [['pos_order_id', 'in', order_ids]],
-                    ['pos_order_id', 'amount', 'payment_date', 'payment_method_id']),
+                    ['pos_order_id', 'amount', 'payment_date', 'payment_method_id']
+                    + self._optional_source_fields('pos.payment', ['vit_voucher_note'])),
             }
             if partner_ids:
                 stage1_tasks['partners'] = lambda: search_read(
@@ -1155,6 +1169,7 @@ class DataTransaksi:
                         'price_subtotal': line.get('price_subtotal'),
                         'price_subtotal_incl': line.get('price_subtotal_incl'),
                         'tax_ids': [(6, 0, tax_ids_mc)],
+                        'customer_note': line.get('customer_note') or False,
                     }
                     if target_user_id:
                         pos_order_line_data['user_id'] = int(target_user_id)
@@ -1181,6 +1196,7 @@ class DataTransaksi:
                         'amount': payment.get('amount'),
                         'payment_date': payment.get('payment_date'),
                         'payment_method_id': int(payment_method_id),
+                        'vit_voucher_note': payment.get('vit_voucher_note') or False,
                     }))
 
                 if missing_payment_methods:
@@ -1339,12 +1355,12 @@ class DataTransaksi:
                                                         self.source_client.uid, self.source_client.password,
                                                         'pos.order.line', 'search_read',
                                                         [[['order_id', 'in', order_ids]]],
-                                                        {'fields': ['order_id', 'product_id', 'full_product_name', 'qty', 'price_unit', 'tax_ids_after_fiscal_position', 'tax_ids', 'discount', 'price_subtotal', 'price_subtotal_incl']})
+                                                        {'fields': ['order_id', 'product_id', 'full_product_name', 'qty', 'price_unit', 'tax_ids_after_fiscal_position', 'tax_ids', 'discount', 'price_subtotal', 'price_subtotal_incl', 'customer_note']})
             pos_payments = self.source_client.call_odoo('object', 'execute_kw', self.source_client.db,
                                                         self.source_client.uid, self.source_client.password,
                                                         'pos.payment', 'search_read',
                                                         [[['pos_order_id', 'in', order_ids]]],
-                                                        {'fields': ['pos_order_id', 'amount', 'payment_date', 'payment_method_id']})
+                                                        {'fields': ['pos_order_id', 'amount', 'payment_date', 'payment_method_id'] + self._optional_source_fields('pos.payment', ['vit_voucher_note'])})
 
             # Create dictionaries for quick lookup
             pos_order_lines_dict = {}
@@ -1446,6 +1462,7 @@ class DataTransaksi:
                         'price_subtotal': line.get('price_subtotal'),
                         'price_subtotal_incl': line.get('price_subtotal_incl'),
                         'tax_ids': [(6, 0, tax_ids_mc)],
+                        'customer_note': line.get('customer_note') or False,
                     }
                     pos_order_invoice_line_ids.append((0, 0, pos_order_line_data))
 
@@ -1470,6 +1487,7 @@ class DataTransaksi:
                         'amount': payment.get('amount'),
                         'payment_date': payment.get('payment_date'),
                         'payment_method_id': int(payment_method_id),
+                        'vit_voucher_note': payment.get('vit_voucher_note') or False,
                     }
                     pos_order_payment_ids.append((0, 0, pos_order_payment_data))
 
@@ -1604,12 +1622,12 @@ class DataTransaksi:
                                                         self.source_client.uid, self.source_client.password,
                                                         'pos.order.line', 'search_read',
                                                         [[['order_id', 'in', order_ids]]],
-                                                        {'fields': ['order_id', 'product_id', 'full_product_name', 'qty', 'price_unit', 'tax_ids_after_fiscal_position', 'tax_ids', 'discount', 'price_subtotal', 'price_subtotal_incl']})
+                                                        {'fields': ['order_id', 'product_id', 'full_product_name', 'qty', 'price_unit', 'tax_ids_after_fiscal_position', 'tax_ids', 'discount', 'price_subtotal', 'price_subtotal_incl', 'customer_note']})
             pos_payments = self.source_client.call_odoo('object', 'execute_kw', self.source_client.db,
                                                         self.source_client.uid, self.source_client.password,
                                                         'pos.payment', 'search_read',
                                                         [[['pos_order_id', 'in', order_ids]]],
-                                                        {'fields': ['pos_order_id', 'amount', 'payment_date', 'payment_method_id']})
+                                                        {'fields': ['pos_order_id', 'amount', 'payment_date', 'payment_method_id'] + self._optional_source_fields('pos.payment', ['vit_voucher_note'])})
 
             # Create dictionaries for quick lookup
             pos_order_lines_dict = {}
@@ -1711,6 +1729,7 @@ class DataTransaksi:
                         'price_subtotal': line.get('price_subtotal'),
                         'price_subtotal_incl': line.get('price_subtotal_incl'),
                         'tax_ids': [(6, 0, tax_ids_mc)],
+                        'customer_note': line.get('customer_note') or False,
                     }
                     pos_order_invoice_line_ids.append((0, 0, pos_order_line_data))
 
@@ -1735,6 +1754,7 @@ class DataTransaksi:
                         'amount': payment.get('amount'),
                         'payment_date': payment.get('payment_date'),
                         'payment_method_id': int(payment_method_id),
+                        'vit_voucher_note': payment.get('vit_voucher_note') or False,
                     }
                     pos_order_payment_ids.append((0, 0, pos_order_payment_data))
 

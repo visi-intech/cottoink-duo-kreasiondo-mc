@@ -13,10 +13,6 @@ from odoo.exceptions import UserError
 class SalesReportBasket(models.TransientModel):
     _inherit = 'sales.report'
 
-    vit_pos_config_ids = fields.Many2many(
-        'pos.config', 'sales_report_basket_pos_config_rel', 'report_id', 'config_id',
-        string='Store', help='Kosongkan untuk semua store.')
-
     def _basket_utc_range(self):
         """Batas tanggal (lokal user) -> UTC naive untuk domain date_order."""
         tz = pytz.timezone(self.env.user.tz or 'Asia/Jakarta')

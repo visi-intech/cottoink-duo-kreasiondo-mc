@@ -599,6 +599,7 @@ class PaymentAPI(http.Controller):
                         'mdr': payment_line.payment_method_id.mdr,
                         'payment_method_journal_id': payment_line.payment_method_id.journal_id.inbound_payment_method_line_ids.payment_method_id.id,
                         'payment_method_journal_name': payment_line.payment_method_id.journal_id.inbound_payment_method_line_ids.payment_method_id.name,
+                        'voucher_note': payment_line.vit_voucher_note or '',
                     }
                     data_payment_invoice.append(payments_data)
 
@@ -710,6 +711,7 @@ class PaymentReturnCreditMemoAPI(http.Controller):
                         'mdr': payment_line.payment_method_id.mdr,
                         'payment_method_journal_id': payment_line.payment_method_id.journal_id.inbound_payment_method_line_ids.payment_method_id.id,
                         'payment_method_journal_name': payment_line.payment_method_id.journal_id.inbound_payment_method_line_ids.payment_method_id.name,
+                        'voucher_note': payment_line.vit_voucher_note or '',
                     }
                     data_credit_memo.append(payments_data)
 

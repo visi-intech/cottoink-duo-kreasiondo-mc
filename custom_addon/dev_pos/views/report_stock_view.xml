@@ -5,7 +5,7 @@
       <field name="name">balance.stock.tree</field>
       <field name="model">balance.stock</field>
       <field name="arch" type="xml">
-        <tree js_class="generate_report_button" create="false">
+        <tree js_class="generate_report_button" create="false" default_order="date_stock desc, id desc">
             <field name="numbering"/>
             <field name="date_stock"/>
             <field name="reference"/>

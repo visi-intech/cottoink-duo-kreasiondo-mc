@@ -16,6 +16,11 @@ class SalesReportDetailController(http.Controller):
         )
         return backend_url
 
+    def _store_domain(self, kw, field='config_id'):
+        """Filter store dari parameter URL config_ids=1,2 (kosong = semua store)."""
+        ids = [int(x) for x in (kw.get('config_ids') or '').split(',') if x.strip().isdigit()]
+        return [(field, 'in', ids)] if ids else []
+
     def parse_date(self, raw_date):
         if raw_date:
             return datetime.strptime(raw_date, "%d/%m/%Y").strftime("%Y-%m-%d")
@@ -62,7 +67,7 @@ class SalesReportDetailController(http.Controller):
         if pos_order_ref:
             domain.append(('name', '=', pos_order_ref))
 
-        orders = request.env['pos.order'].sudo().search(domain)
+        orders = request.env['pos.order'].sudo().search(domain + self._store_domain(kw))
 
         values = {
             'orders': orders,
@@ -139,7 +144,7 @@ class SalesReportDetailController(http.Controller):
         if pos_order_ref:
             domain.append(('name', '=', pos_order_ref))
 
-        orders = request.env['pos.order'].sudo().search(domain)
+        orders = request.env['pos.order'].sudo().search(domain + self._store_domain(kw))
 
         values = {
             'orders': orders,
@@ -174,7 +179,7 @@ class SalesReportDetailController(http.Controller):
         # if pos_order_ref:
         #     domain.append(('name', '=', pos_order_ref))
 
-        orders = request.env['pos.order'].sudo().search(domain)
+        orders = request.env['pos.order'].sudo().search(domain + self._store_domain(kw))
 
         # Ambil daftar tanggal unik
         tanggal_set = set(
@@ -249,7 +254,7 @@ class SalesReportDetailController(http.Controller):
         # if pos_order_ref:
         #     domain.append(('name', '=', pos_order_ref))
 
-        orders = request.env['pos.order'].sudo().search(domain)
+        orders = request.env['pos.order'].sudo().search(domain + self._store_domain(kw))
 
         # Ambil daftar tanggal unik
         tanggal_set = set(
@@ -327,7 +332,7 @@ class SalesReportDetailController(http.Controller):
         if pos_order_ref:
             domain.append(('name', '=', pos_order_ref))
 
-        orders = request.env['pos.order'].sudo().search(domain)
+        orders = request.env['pos.order'].sudo().search(domain + self._store_domain(kw))
         if not orders:
             return request.render('report_pos.report_sales_hourly_category', {
                 'orders': [],
@@ -405,7 +410,7 @@ class SalesReportDetailController(http.Controller):
         if pos_order_ref:
             domain.append(('name', '=', pos_order_ref))
 
-        orders = request.env['pos.order'].sudo().search(domain)
+        orders = request.env['pos.order'].sudo().search(domain + self._store_domain(kw))
 
         values = {
             'orders': orders,
@@ -439,7 +444,7 @@ class SalesReportDetailController(http.Controller):
         if pos_order_ref:
             domain.append(('name', '=', pos_order_ref))
 
-        orders = request.env['pos.order'].sudo().search(domain)
+        orders = request.env['pos.order'].sudo().search(domain + self._store_domain(kw))
 
         values = {
             'orders': orders,
@@ -473,7 +478,7 @@ class SalesReportDetailController(http.Controller):
     #     # if pos_order_ref:
     #     #     domain.append(('name', '=', pos_order_ref))
 
-    #     orders = request.env['pos.order'].sudo().search(domain)
+    #     orders = request.env['pos.order'].sudo().search(domain + self._store_domain(kw))
 
     #     values = {
     #         'orders': orders,
@@ -543,7 +548,7 @@ class SalesReportDetailController(http.Controller):
         if date_to:
             domain.append(('start_date', '<=', date_to))
 
-        end_shift = request.env['end.shift'].sudo().search(domain, order='id desc')
+        end_shift = request.env['end.shift'].sudo().search(domain + self._store_domain(kw, 'session_id.config_id'), order='id desc')
 
         values = {
             'orders': end_shift,

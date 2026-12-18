@@ -23,6 +23,27 @@
                    position="attributes">
                 <attribute name="optional">hide</attribute>
             </xpath>
+            <!-- Customer Note dari Store (bawaan Odoo tersembunyi) -->
+            <xpath expr="/form/sheet/notebook/page/field[@name='lines']/tree/field[@name='customer_note']"
+                   position="attributes">
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <!-- Keterangan voucher dari Store di tab Payments -->
+            <xpath expr="//field[@name='payment_ids']//field[@name='payment_method_id']" position="after">
+                <field name="vit_voucher_note" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Keterangan voucher di list Payments (Point of Sale > Orders > Payments) -->
+    <record id="view_pos_payment_tree_voucher_note" model="ir.ui.view">
+        <field name="name">pos.payment.tree.voucher.note</field>
+        <field name="model">pos.payment</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_payment_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='payment_method_id']" position="after">
+                <field name="vit_voucher_note" optional="show"/>
+            </xpath>
         </field>
     </record>
 </odoo>

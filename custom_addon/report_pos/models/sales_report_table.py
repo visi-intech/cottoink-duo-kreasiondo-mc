@@ -23,6 +23,21 @@ REPORT_TABLES = {
 class SalesReportTable(models.TransientModel):
     _inherit = 'sales.report'
 
+    # Filter store untuk semua Sales Report (kosong = semua store).
+    # Nama tabel relasi dipertahankan dari versi Basket Analysis.
+    vit_pos_config_ids = fields.Many2many(
+        'pos.config', 'sales_report_basket_pos_config_rel', 'report_id', 'config_id',
+        string='Store', help='Kosongkan untuk semua store.')
+
+    def _store_domain(self, field='config_id'):
+        return [(field, 'in', self.vit_pos_config_ids.ids)] if self.vit_pos_config_ids else []
+
+    def _store_url_param(self):
+        """Parameter URL untuk preview lama yang dibangun dari query string."""
+        if not self.vit_pos_config_ids:
+            return ''
+        return '&config_ids=' + ','.join(str(i) for i in self.vit_pos_config_ids.ids)
+
     # ------------------------------------------------------------------ umum
     def _get_report_table(self, key):
         """Return dict: title, subtitle, header (list), rows (list of list)."""
@@ -48,7 +63,7 @@ class SalesReportTable(models.TransientModel):
                 domain.append(('account_move', '=', account_move.id))
             if self.vit_pos_order_ref:
                 domain.append(('name', '=', self.vit_pos_order_ref))
-        return domain
+        return domain + self._store_domain()
 
     def _export_table_xlsx(self, key):
         table = self._get_report_table(key)
@@ -155,6 +170,9 @@ class SalesReportTable(models.TransientModel):
         loyalty = self.env['loyalty.card'].search([('partner_id', 'in', customer.ids), ('program_type', '=', 'loyalty')])
         loyalty_history = self.env['loyalty.history'].search([('card_id', 'in', loyalty.ids)], order='id desc')
 
+        if self.vit_pos_config_ids:
+            loyalty_history = loyalty_history.filtered(
+                lambda h: h.pos_order_id.config_id in self.vit_pos_config_ids)
         rows = []
         for history in loyalty_history:
             date_order = history.pos_order_id.date_order
@@ -225,7 +243,7 @@ class SalesReportTable(models.TransientModel):
             domain.append(('start_date', '>=', self.vit_date_from))
         if self.vit_date_to:
             domain.append(('start_date', '<=', self.vit_date_to))
-        end_shift = self.env['end.shift'].search(domain, order='id desc')
+        end_shift = self.env['end.shift'].search(domain + self._store_domain('session_id.config_id'), order='id desc')
         if not end_shift:
             raise UserError("Tidak ada data Shift POS di periode tersebut.")
         if not self.vit_date_from or not self.vit_date_to:
@@ -260,6 +278,8 @@ class SalesReportTable(models.TransientModel):
             domain.append(('start_date', '<=', self.vit_date_to))
         if self.vit_counting_no:
             domain.append(('doc_num', '=', self.vit_counting_no))
+        if self.vit_pos_config_ids:
+            domain.append(('warehouse_id', 'in', self.vit_pos_config_ids.mapped('picking_type_id.warehouse_id').ids))
         stock_counting = self.env['inventory.stock'].search(domain)
         if not stock_counting:
             raise UserError("Tidak ada data stock counting di periode tersebut.")

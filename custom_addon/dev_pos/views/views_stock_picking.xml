@@ -11,6 +11,14 @@
             <field name="target_location"/>
             <field name="stock_type"/>
         </xpath>
+        <!-- Sembunyikan Partner (Delivery Address / Receive From / Contact) beserta labelnya.
+             Field tetap ada di view (invisible) supaya onchange / context bawaan tetap jalan. -->
+        <xpath expr="//sheet/group/group/div[label[@for='partner_id']]" position="attributes">
+            <attribute name="invisible">1</attribute>
+        </xpath>
+        <xpath expr="//sheet/group/group/field[@name='partner_id']" position="attributes">
+            <attribute name="invisible">1</attribute>
+        </xpath>
         <xpath expr="//field[@name='origin']" position="after">
             <field name="is_integrated"/>
             <field name="is_closed"/>

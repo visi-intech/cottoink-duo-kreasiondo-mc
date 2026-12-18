@@ -14,3 +14,5 @@ class PosPaymentLine(models.Model):
     _inherit = 'pos.payment'
 
     is_integrated = fields.Boolean(string='Is Integrated')
+    vit_voucher_note = fields.Char(string='Keterangan Voucher',
+                                   help="Keterangan voucher dari kasir di Store (payment method Is Voucher).")

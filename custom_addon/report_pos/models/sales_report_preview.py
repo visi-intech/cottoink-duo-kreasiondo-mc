@@ -12,7 +12,7 @@ class SalesReportDetailPreview(models.TransientModel):
             raise UserError("Tidak dapat menampilkan report. Mohon pilih Date From dan Date To")
 
         # base url
-        url = f"/my/sales/report/detail?date_from={self.vit_date_from}&date_to={self.vit_date_to}"
+        url = f"/my/sales/report/detail?date_from={self.vit_date_from}&date_to={self.vit_date_to}" + self._store_url_param()
         # jika ada invoice_no, tambahkan ke url
         if self.vit_invoice_no:
             url += f"&invoice_no={self.vit_invoice_no}"
@@ -31,7 +31,7 @@ class SalesReportDetailPreview(models.TransientModel):
         if not self.vit_date_from or not self.vit_date_to:
             raise UserError("Tidak dapat menampilkan report. Mohon pilih Date From dan Date To")
 
-        url = f"/sales/report/recap?date_from={self.vit_date_from}&date_to={self.vit_date_to}"
+        url = f"/sales/report/recap?date_from={self.vit_date_from}&date_to={self.vit_date_to}" + self._store_url_param()
         if self.vit_invoice_no:
             url += f"&invoice_no={self.vit_invoice_no}"
         if self.vit_pos_order_ref:
@@ -48,7 +48,7 @@ class SalesReportDetailPreview(models.TransientModel):
         if not self.vit_date_from or not self.vit_date_to:
             raise UserError("Tidak dapat menampilkan report. Mohon pilih Date From dan Date To")
 
-        url = f"/sales/report/spending?date_from={self.vit_date_from}&date_to={self.vit_date_to}"
+        url = f"/sales/report/spending?date_from={self.vit_date_from}&date_to={self.vit_date_to}" + self._store_url_param()
         return {
             'type': 'ir.actions.act_url',
             'target': 'self',
@@ -65,7 +65,7 @@ class SalesReportDetailPreview(models.TransientModel):
         if not self.vit_date_from or not self.vit_date_to:
             raise UserError("Tidak dapat menampilkan report. Mohon pilih Date From dan Date To")
 
-        url = f"/sales/report/hourly_category?date_from={self.vit_date_from}&date_to={self.vit_date_to}"
+        url = f"/sales/report/hourly_category?date_from={self.vit_date_from}&date_to={self.vit_date_to}" + self._store_url_param()
         return {
             'type': 'ir.actions.act_url',
             'target': 'self',
@@ -77,7 +77,7 @@ class SalesReportDetailPreview(models.TransientModel):
         if not self.vit_date_from or not self.vit_date_to:
             raise UserError("Tidak dapat menampilkan report. Mohon pilih Date From dan Date To")
 
-        url = f"/sales/report/hourly_payment?date_from={self.vit_date_from}&date_to={self.vit_date_to}"
+        url = f"/sales/report/hourly_payment?date_from={self.vit_date_from}&date_to={self.vit_date_to}" + self._store_url_param()
         return {
             'type': 'ir.actions.act_url',
             'target': 'self',
@@ -89,7 +89,7 @@ class SalesReportDetailPreview(models.TransientModel):
         if not self.vit_date_from or not self.vit_date_to:
             raise UserError("Tidak dapat menampilkan report. Mohon pilih Date From dan Date To")
 
-        url = f"/sales/report/contribution_by_brand?date_from={self.vit_date_from}&date_to={self.vit_date_to}"
+        url = f"/sales/report/contribution_by_brand?date_from={self.vit_date_from}&date_to={self.vit_date_to}" + self._store_url_param()
         return {
             'type': 'ir.actions.act_url',
             'target': 'self',
@@ -101,7 +101,7 @@ class SalesReportDetailPreview(models.TransientModel):
         if not self.vit_date_from or not self.vit_date_to:
             raise UserError(_("Tidak dapat menampilkan report. Mohon pilih Date From dan Date To"))
 
-        url = f"/my/sales/report/contribution_by_category?date_from={self.vit_date_from}&date_to={self.vit_date_to}"
+        url = f"/my/sales/report/contribution_by_category?date_from={self.vit_date_from}&date_to={self.vit_date_to}" + self._store_url_param()
         return {
             'type': 'ir.actions.act_url',
             'target': 'self',
@@ -113,7 +113,7 @@ class SalesReportDetailPreview(models.TransientModel):
         if not self.vit_date_from or not self.vit_date_to:
             raise UserError("Tidak dapat menampilkan report. Mohon pilih Date From dan Date To")
 
-        url = f"/my/sales/report/settlement_end_of_shift?date_from={self.vit_date_from}&date_to={self.vit_date_to}"
+        url = f"/my/sales/report/settlement_end_of_shift?date_from={self.vit_date_from}&date_to={self.vit_date_to}" + self._store_url_param()
         return {
             'type': 'ir.actions.act_url',
             'target': 'self',

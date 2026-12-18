@@ -1,6 +1,6 @@
 {
     'name': 'VIT POS MC',
-    'version': '17.0.1.0.1',
+    'version': '17.0.1.0.2',
     'category': 'Point of Sale',
     'sequence': 1,
     'summary': """Belong to VIT""",
@@ -21,6 +21,7 @@
         'security/security.xml',
         'security/ir.model.access.csv',
         'data/mrp_bom_schedule.xml',
+        'data/ir_cron_sync.xml',
         'views/views_pos_order.xml',
         'views/views_stock_picking.xml',
         'views/views_res_partner.xml',
