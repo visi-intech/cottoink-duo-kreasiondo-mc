@@ -45,25 +45,29 @@
         name="Report Hourly Category"
         action="action_generate_sales_report_hourly_category"
         parent="sales_report_menu"
-        sequence="5"/>
+        sequence="5"
+        active="False"/>
 
     <menuitem id="sales_report_hourly_payment"
         name="Report Hourly Payment"
         action="action_generate_sales_report_hourly_payment"
         parent="sales_report_menu"
-        sequence="6"/>
+        sequence="6"
+        active="False"/>
 
     <menuitem id="sales_report_hourly_contribution_by_category"
         name="Report Hourly Contribution by Category"
         action="action_generate_sales_report_hourly_contribution_by_category"
         parent="sales_report_menu"
-        sequence="7"/>
+        sequence="7"
+        active="False"/>
 
     <menuitem id="sales_report_hourly_contribution_by_brand"
         name="Report Hourly Contribution by Brand"
         action="action_generate_sales_report_hourly_contribution_by_brand"
         parent="sales_report_menu"
-        sequence="8"/>
+        sequence="8"
+        active="False"/>
 
     <menuitem id="sales_report_cashier_transaction"
         name="Report Cashier Transaction"
