@@ -28,9 +28,8 @@ class SalesReportBasket(models.TransientModel):
     @staticmethod
     def _basket_store_label(config):
         warehouse = config.picking_type_id.warehouse_id
-        location = config.picking_type_id.default_location_src_id
-        store = f"{warehouse.code} {config.name}" if warehouse.code else config.name
-        return store, (location.name or '')
+        # Location = kode gudang (warehouse) dari Operation Type POS
+        return config.name, (warehouse.code or '')
 
     def action_generate_sales_report_basket_analysis(self):
         self.ensure_one()
@@ -123,15 +122,15 @@ class SalesReportBasket(models.TransientModel):
                 row += 1
 
             row += 1
-            code = config.picking_type_id.warehouse_id.code or config.name
-            ws.write(row, 0, f"Total {code}-{location}", f['total_label'])
+            code = location or config.name
+            ws.write(row, 0, f"Total {code}", f['total_label'])
             self._basket_write_totals(ws, row, total, f['total'])
             row += 1
             for col in range(8):
                 ws.write_blank(row, col, None, f['line'])
             row += 2
             avg_ratio = sum(daily_ratios) / len(daily_ratios) if daily_ratios else 0.0
-            ws.write(row, 0, f"Daily AVG Ratio {code} - {location}", f['total_label'])
+            ws.write(row, 0, f"Daily AVG Ratio {code}", f['total_label'])
             ws.write(row, 2, avg_ratio, f['dec_bold'])
             row += 2
             for key in total:
