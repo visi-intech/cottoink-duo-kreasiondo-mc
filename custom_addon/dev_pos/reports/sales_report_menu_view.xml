@@ -70,13 +70,13 @@
         action="action_generate_sales_report_cashier_transaction"
         parent="sales_report_menu"
         sequence="9"/>
-    
+
     <menuitem id="sales_report_settlement_end_of_shift"
         name="Report Settlement End of Shift"
         action="action_generate_sales_report_settlement_end_of_shift"
         parent="sales_report_menu"
         sequence="10"/>
-    
+
     <menuitem id="sales_report_settlement_end_of_day"
         name="Report Settlement End of Day"
         action="action_generate_sales_report_settlement_end_of_day"

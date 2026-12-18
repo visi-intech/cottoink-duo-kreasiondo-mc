@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Menu Apps (ir.module.module) khusus POSVIT.
 
 * Daftar Apps hanya berisi modul yang terinstall, ditambah modul yang diizinkan

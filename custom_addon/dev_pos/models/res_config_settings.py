@@ -1,5 +1,6 @@
-from odoo import models, fields, api
-import json
+
+from odoo import api, fields, models
+
 
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
@@ -30,9 +31,9 @@ class ResConfigSettings(models.TransientModel):
     vit_cust_pricelist = fields.Boolean("Customer Pricelist", config_parameter="pos.vit_cust_pricelist", help="Please Configure Your Needs for Customer Pricelist.")
     vit_cust_group_pricelist = fields.Boolean("Customer Group Pricelist", config_parameter="pos.vit_cust_group_pricelist", help="Please Configure Your Needs for Customer Group Pricelist.")
     allow_multiple_global_discounts = fields.Boolean(
-        "Allow Multiple Discounts", 
-        config_parameter="pos.allow_multiple_global_discounts", 
-        help="Allow applying multiple discount rewards in a single order. WARNING: This can result in very high total discounts."
+        "Allow Multiple Discounts",
+        config_parameter="pos.allow_multiple_global_discounts",
+        help="Allow applying multiple discount rewards in a single order. WARNING: This can result in very high total discounts.",
     )
 
     # Barcode scanner configuration fields
@@ -43,16 +44,16 @@ class ResConfigSettings(models.TransientModel):
 
     # Konfigurasi untuk digits field reward_point_amount
     reward_point_total_digits = fields.Integer(
-        string="Total Digit (Reward Point)", 
+        string="Total Digit (Reward Point)",
         config_parameter="reward_point_total_digits",
         default=16,
-        help="Jumlah total digit untuk field Reward Point."
+        help="Jumlah total digit untuk field Reward Point.",
     )
     reward_point_decimal_digits = fields.Integer(
-        string="Digit Desimal (Reward Point)", 
+        string="Digit Desimal (Reward Point)",
         config_parameter="reward_point_decimal_digits",
         default=4,
-        help="Jumlah digit desimal untuk field Reward Point."
+        help="Jumlah digit desimal untuk field Reward Point.",
     )
 
     def set_values(self):
@@ -69,7 +70,7 @@ class ResConfigSettings(models.TransientModel):
             manager_id=int(manager_id) if manager_id and manager_id.isdigit() else False,
         )
         return res
-    
+
     @api.model
     def get_config_settings(self):
         try:
@@ -111,7 +112,8 @@ class ResConfigSettings(models.TransientModel):
             }
         except Exception as e:
             return {'error': str(e)}
-        
+
+
 class IrUiMenu(models.Model):
     _inherit = 'ir.ui.menu'
 
@@ -119,16 +121,16 @@ class IrUiMenu(models.Model):
     def _visible_menu_ids(self, debug=False):
         """Override to hide Customer Group menu based on config"""
         visible = super()._visible_menu_ids(debug)
-        
+
         # Check if vit_cust_group_pricelist is enabled
         config = self.env['ir.config_parameter'].sudo()
         group_pricelist_enabled = config.get_param('pos.vit_cust_group_pricelist') == 'True'
-        
+
         # Get Customer Group menu ID
         customer_group_menu = self.env.ref('dev_pos.menu_customer_group', raise_if_not_found=False)
-        
+
         # Hide menu if setting is disabled
         if customer_group_menu and not group_pricelist_enabled:
             visible = visible - {customer_group_menu.id}
-        
+
         return visible

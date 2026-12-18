@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Branding POSVIT untuk halaman database manager (/web/database/manager dan /selector).
 
 Override controller bawaan Odoo (web/controllers/database.py) tanpa mengubah core:

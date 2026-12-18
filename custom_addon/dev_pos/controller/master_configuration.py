@@ -1,18 +1,21 @@
-from odoo import models, fields, api, _
-from odoo.exceptions import UserError, ValidationError
-import xmlrpc.client
 import functools
-import json
 import inspect
+import json
 import logging
-from .odoo_client import OdooClient, OdooConnectionError
-from .data_transaksi import DataTransaksi
-from .data_integrator import DataIntegrator
-from .data_transaksiMCtoSS import DataTransaksiMCtoSS
+import xmlrpc.client
 from datetime import datetime, timedelta
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError, ValidationError
+
 from ..models.merchandise_category import MERCHANDISE_CATEGORY_FIELDS
+from .data_integrator import DataIntegrator
+from .data_transaksi import DataTransaksi
+from .data_transaksiMCtoSS import DataTransaksiMCtoSS
+from .odoo_client import OdooClient, OdooConnectionError
 
 _logger = logging.getLogger(__name__)
+
 
 class SettingConfig(models.Model):
     _name = "setting.config"
@@ -61,7 +64,7 @@ class SettingConfig(models.Model):
     def get_config_mc(self):
         search_config = self.env['setting.config'].search([('vit_config_server', '=', 'mc')])
         if not search_config:
-            raise ValidationError(_(f"Master Console belum terkonfigurasi"))
+            raise ValidationError(_("Master Console belum terkonfigurasi"))
 
         config_mc = search_config[0]
         if not config_mc.vit_linked_server:
@@ -136,9 +139,9 @@ class SettingConfig(models.Model):
         else:
             date_to = datetime.today() + timedelta(days=1)
             date_from = date_to - timedelta(days=3)
-        
+
         return date_from, date_to
-    
+
     def create_list_warehouse(self, mc, ss, datefrom, dateto):
         if mc and ss:
             mc_client = mc
@@ -169,7 +172,7 @@ class SettingConfig(models.Model):
             date_to = date_to.strftime('%Y-%m-%d %H:%M:%S')
 
         return date_from, date_to
-    
+
     def update_location_idmc(self, mc, ss, datefrom, dateto):
         if mc and ss:
             mc_client = mc
@@ -211,11 +214,11 @@ class SettingConfig(models.Model):
         date_from, date_to = self.convert_datetime_to_string(date_from, date_to)
 
         for ss_client in ss_clients:
-            integrator_master = DataIntegrator(mc_client, ss_client) # belum ditambahkan is_store dan is_cashier
+            integrator_master = DataIntegrator(mc_client, ss_client)  # belum ditambahkan is_store dan is_cashier
             integrator_master.transfer_data('hr.employee', ['name', 'mobile_phone', 'work_phone', 'work_email', 'is_sales', 'is_cashier', 'create_date', 'write_date'], 'Sales Employee', date_from, date_to)
             # Betulkan id_mc employee yang sudah terlanjur ada di store (setiap store)
             DataTransaksiMCtoSS(mc_client, ss_client).reconcile_id_mc('hr.employee')
-            
+
     def create_master_item_utility(self, mc, ss, datefrom, dateto):
         if mc and ss:
             mc_client = mc
@@ -265,7 +268,7 @@ class SettingConfig(models.Model):
             # raise ValidationError(_(f"{mc_client}, {ss_client}, {ss_clients}, {mc}, {ss}, {datefrom}, {dateto}, {date_from}, {date_to}")) # buat check debug ya
             # Master Merchandise Category harus sudah ada di SS sebelum produk (Many2one vit_merchandise_category_id)
             integrator_master.transfer_data('vit.merchandise.category', MERCHANDISE_CATEGORY_FIELDS + ['active', 'create_date', 'write_date'], 'Master Merchandise Category', date_from, date_to)
-            integrator_master.transfer_data('product.template', ['name', 'sale_ok', 'purchase_ok', 'detailed_type', 'invoice_policy', 'uom_id', 'uom_po_id', 'list_price', 'standard_price', 'categ_id', 'default_code', 'pos_categ_ids', 'available_in_pos', 'taxes_id', 'active', 'create_date', 'write_date', 'image_1920', 'barcode', 'vit_sub_div', 'vit_item_kel', 'vit_item_type', 'brand', 'vit_merchandise_category_id'], 'Master Item', date_from, date_to) # , 'multi_barcode_ids' 
+            integrator_master.transfer_data('product.template', ['name', 'sale_ok', 'purchase_ok', 'detailed_type', 'invoice_policy', 'uom_id', 'uom_po_id', 'list_price', 'standard_price', 'categ_id', 'default_code', 'pos_categ_ids', 'available_in_pos', 'taxes_id', 'active', 'create_date', 'write_date', 'image_1920', 'barcode', 'vit_sub_div', 'vit_item_kel', 'vit_item_type', 'brand', 'vit_merchandise_category_id'], 'Master Item', date_from, date_to)  # , 'multi_barcode_ids'
 
     def create_master_tags(self, mc, ss, datefrom, dateto):
         if mc and ss:
@@ -309,7 +312,7 @@ class SettingConfig(models.Model):
 
         for ss_client in ss_clients:
             integrator_master = DataIntegrator(mc_client, ss_client)
-            integrator_master.transfer_data('multiple.barcode', ['barcode', 'product_tmpl_id', 'create_date', 'write_date'], 'Master Multiple Barcode', date_from, date_to) # , 'multi_barcode_ids'
+            integrator_master.transfer_data('multiple.barcode', ['barcode', 'product_tmpl_id', 'create_date', 'write_date'], 'Master Multiple Barcode', date_from, date_to)  # , 'multi_barcode_ids'
 
     def create_location(self, mc, ss, datefrom, dateto):
         if mc and ss:
@@ -332,7 +335,7 @@ class SettingConfig(models.Model):
         for ss_client in ss_clients:
             integrator_transaksiMCtoSS = DataTransaksiMCtoSS(mc_client, ss_client)
             integrator_transaksiMCtoSS.update_location_id_mc('stock.location', ['id', 'complete_name', 'allow_negative_stock'], 'Update ID MC', datefrom, dateto)
-    
+
     def create_payment_method_pos_config_journal_invoicing(self, mc, ss, datefrom, dateto):
         if mc and ss:
             mc_client = mc
@@ -354,7 +357,7 @@ class SettingConfig(models.Model):
         for ss_client in ss_clients:
             integrator_transaksiMCtoSS = DataTransaksiMCtoSS(mc_client, ss_client)
             integrator_transaksiMCtoSS.account_account_from_mc('account.account', ['id', 'name', 'code', 'account_type', 'reconcile'], 'Transaksi COA', datefrom, dateto)
-            integrator_transaksiMCtoSS.journal_account_from_mc('account.journal', ['id', 'name', 'type', 'refund_sequence', 'is_store', 'code', 'account_control_ids', 'invoice_reference_type', 'invoice_reference_model' ], 'Transaksi Journal', datefrom, dateto)
+            integrator_transaksiMCtoSS.journal_account_from_mc('account.journal', ['id', 'name', 'type', 'refund_sequence', 'is_store', 'code', 'account_control_ids', 'invoice_reference_type', 'invoice_reference_model'], 'Transaksi Journal', datefrom, dateto)
             integrator_transaksiMCtoSS.pos_config_from_mc('pos.config', ['id', 'name', 'module_pos_hr', 'is_store', 'is_posbox', 'other_devices'], 'Transaksi PoS Config', datefrom, dateto)
             # id_mc journal harus benar SEBELUM payment method di-sync (journal dicari lewat id_mc)
             integrator_transaksiMCtoSS.reconcile_id_mc('account.journal', match_field='code', store_field='is_store')
@@ -454,7 +457,7 @@ class SettingConfig(models.Model):
         for ss_client in ss_clients:
             integrator_transaksiMCtoSS = DataTransaksiMCtoSS(mc_client, ss_client)
             integrator_transaksiMCtoSS.update_discount_loyalty('loyalty.program', ['id', 'name', 'program_type', 'currency_id', 'active', 'pricelist_ids', 'portal_point_name', 'portal_visible', 'trigger', 'applies_on', 'date_from', 'date_to', 'limit_usage', 'pos_ok', 'pos_config_ids', 'sale_ok', 'vit_trxid', 'index_store', 'reward_ids', 'rule_ids', 'schedule_ids', 'member_ids'], 'Transfer Discount/Loyalty', datefrom, dateto)
-    
+
     def create_manufacture_unbuild(self, mc, ss, datefrom, dateto):
         if mc and ss:
             mc_client = mc
@@ -478,7 +481,6 @@ class SettingConfig(models.Model):
             integrator_transaksi.transfer_manufacture_order('mrp.production', ['id', 'name', 'state', 'is_integrated', 'create_date', 'location_src_id', 'location_dest_id', 'picking_type_id', 'product_id', 'product_qty', 'bom_id', 'user_id', 'date_start', 'date_finished', 'move_raw_ids'], 'Transaksi Manufacture Order Inventory', datefrom, dateto)
             integrator_transaksi.transfer_unbuild_order('mrp.unbuild', ['id', 'name', 'state', 'is_integrated', 'create_date', 'location_id', 'location_dest_id', 'product_id', 'product_qty', 'bom_id', 'mo_id', 'unbuild_line_ids'], 'Transaksi Unbuild Order Inventory', datefrom, dateto)
 
-
     def create_master_bom(self, mc, ss, datefrom, dateto):
         if mc and ss:
             mc_client = mc
@@ -500,7 +502,7 @@ class SettingConfig(models.Model):
         for ss_client in ss_clients:
             integrator_transaksiMCtoSS = DataTransaksiMCtoSS(mc_client, ss_client)
             integrator_transaksiMCtoSS.transfer_bom_master('mrp.bom', ['id', 'product_tmpl_id', 'product_id', 'code', 'type', 'product_qty', 'consumption', 'produce_delay', 'days_to_prepare_mo', 'create_date', 'is_integrated', 'bom_line_ids'], 'Master BOM', datefrom, dateto)
-            
+
     def create_voucher_loyalty(self, mc, ss, datefrom, dateto):
         if mc and ss:
             mc_client = mc
@@ -594,7 +596,7 @@ class SettingConfig(models.Model):
             integrator_transaksiMCtoSS = DataTransaksiMCtoSS(mc_client, ss_client)
             integrator_master = DataIntegrator(mc_client, ss_client)
             integrator_master.transfer_data('res.partner.title', ['name', 'shortcut', 'create_date', 'write_date'], 'Master Customer Title', date_from, date_to)
-            integrator_master.transfer_data('res.partner', ['name', 'street', 'street2', 'phone', 'mobile', 'email', 'website','title','customer_rank', 'supplier_rank', 'customer_code', 'vit_customer_group', 'property_product_pricelist', 'create_date', 'write_date'], 'Master Customer', date_from, date_to)
+            integrator_master.transfer_data('res.partner', ['name', 'street', 'street2', 'phone', 'mobile', 'email', 'website', 'title', 'customer_rank', 'supplier_rank', 'customer_code', 'vit_customer_group', 'property_product_pricelist', 'create_date', 'write_date'], 'Master Customer', date_from, date_to)
             # integrator_transaksiMCtoSS.transfer_customer_group('customer.group', ['id', 'vit_group_name', 'vit_pricelist_id'], 'Insert Customer Group', date_from, date_to)
 
     def create_master_customers_from_ss_to_mc(self, mc, ss, datefrom, dateto):
@@ -619,7 +621,7 @@ class SettingConfig(models.Model):
             integrator_master = DataIntegrator(mc_client, ss_client)
             # raise ValidationError(_(f"{mc_client}, {ss_client}, {ss_clients}, {mc}, {ss}, {datefrom}, {dateto}, {date_from}, {date_to}")) buat check debug ya
             integrator_master.transfer_data_mc('res.partner.title', ['name', 'shortcut', 'create_date', 'write_date'], 'Master Customer Title', date_from, date_to)
-            integrator_master.transfer_data_mc('res.partner', ['name', 'street', 'street2', 'phone', 'mobile', 'email', 'website','title','customer_rank', 'supplier_rank', 'customer_code', 'vit_customer_group', 'property_product_pricelist', 'create_date', 'write_date'], 'Master Customer', date_from, date_to)
+            integrator_master.transfer_data_mc('res.partner', ['name', 'street', 'street2', 'phone', 'mobile', 'email', 'website', 'title', 'customer_rank', 'supplier_rank', 'customer_code', 'vit_customer_group', 'property_product_pricelist', 'create_date', 'write_date'], 'Master Customer', date_from, date_to)
             integrator_master.transfer_data_mc('loyalty.card', ['code', 'points_display', 'expiration_date', 'partner_id', 'points', 'program_id'], 'Master Loyalty', date_from, date_to)
 
     def create_master_employee_from_ss_to_mc(self, mc, ss, datefrom, dateto):
@@ -880,7 +882,7 @@ class SettingConfig(models.Model):
 
         for ss_client in ss_clients:
             integrator_transaksi = DataTransaksi(ss_client, mc_client)
-            integrator_transaksi.transfer_goods_receipt('stock.picking', ['name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'origin', 'move_ids_without_package'],'Transaksi Goods Receipt', date_from, date_to)
+            integrator_transaksi.transfer_goods_receipt('stock.picking', ['name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'origin', 'move_ids_without_package'], 'Transaksi Goods Receipt', date_from, date_to)
 
     def transfer_goods_issue(self, mc, ss, datefrom, dateto):
         if mc and ss:
@@ -946,7 +948,7 @@ class SettingConfig(models.Model):
 
         for ss_client in ss_clients:
             integrator_transaksi = DataTransaksi(ss_client, mc_client)
-            integrator_transaksi.transfer_receipts_ss('stock.picking', ['name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'origin', 'move_ids_without_package'],'Transaksi Receipt', date_from, date_to)
+            integrator_transaksi.transfer_receipts_ss('stock.picking', ['name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'origin', 'move_ids_without_package'], 'Transaksi Receipt', date_from, date_to)
 
     def transfer_inventory_adjustment(self, mc, ss, datefrom, dateto):
         if mc and ss:
@@ -1016,7 +1018,7 @@ class SettingConfig(models.Model):
             integrator_transaksi.transfer_TSOUT_NEW('stock.picking', ['name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'origin', 'target_location', 'note', 'move_ids_without_package'], 'Transaksi TS Out', date_from, date_to)
             # integrator_transaksiMCtoSS.ts_in_from_mc('stock.picking', ['name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'origin', 'target_location', 'move_ids_without_package'], 'Transaksi TS In', date_from, date_to)
             # integrator_transaksi.validate_tsin_tsout('stock.picking', ['name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'vit_trxid', 'move_ids_without_package'], 'Transaksi PoS Order Inventory', date_from, date_to)
-    
+
     def transfer_ts_in(self, mc, ss, datefrom, dateto):
         if mc and ss:
             mc_client = mc
@@ -1040,7 +1042,7 @@ class SettingConfig(models.Model):
             integrator_transaksiMCtoSS = DataTransaksiMCtoSS(mc_client, ss_client)
             integrator_transaksiMCtoSS.ts_in_from_mc('stock.picking', ['name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'origin', 'vit_trxid', 'target_location', 'move_ids_without_package'], 'Transaksi TS In', date_from, date_to)
             # integrator_transaksi.validate_tsin_tsout('stock.picking', ['name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'vit_trxid', 'move_ids_without_package'], 'Transaksi PoS Order Inventory', date_from, date_to)
-    
+
     def validate_transfer_ts_in(self, mc, ss, datefrom, dateto):
         if mc and ss:
             mc_client = mc
@@ -1217,7 +1219,7 @@ class SettingConfig(models.Model):
 
         for ss_client in ss_clients:
             integrator_transaksiMCtoSS = DataTransaksiMCtoSS(mc_client, ss_client)
-            integrator_transaksiMCtoSS.transfer_goods_issue('stock.picking', ['name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'origin', 'vit_trxid', 'move_ids_without_package'], 'Transaksi Goods Issue', date_from, date_to)        
+            integrator_transaksiMCtoSS.transfer_goods_issue('stock.picking', ['name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'origin', 'vit_trxid', 'move_ids_without_package'], 'Transaksi Goods Issue', date_from, date_to)
 
     def transfer_config_timbangan(self, mc, ss, datefrom, dateto):
         if mc and ss:
@@ -1239,7 +1241,7 @@ class SettingConfig(models.Model):
 
         for ss_client in ss_clients:
             integrator_transaksiMCtoSS = DataTransaksiMCtoSS(mc_client, ss_client)
-            integrator_transaksiMCtoSS.config_timbangan('barcode.config', ['id', 'prefix_timbangan', 'digit_awal', 'digit_akhir', 'panjang_barcode'], 'Transaksi Goods Issue', date_from, date_to)        
+            integrator_transaksiMCtoSS.config_timbangan('barcode.config', ['id', 'prefix_timbangan', 'digit_awal', 'digit_akhir', 'panjang_barcode'], 'Transaksi Goods Issue', date_from, date_to)
 
     def transfer_internal_transfers_from_mc_to_store(self, mc, ss, datefrom, dateto):
         if mc and ss:
@@ -1261,8 +1263,8 @@ class SettingConfig(models.Model):
 
         for ss_client in ss_clients:
             integrator_transaksiMCtoSS = DataTransaksiMCtoSS(mc_client, ss_client)
-            integrator_transaksiMCtoSS.transfer_internal_transfers_mc_to_ss('stock.picking', ['id','name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'origin', 'target_location', 'move_ids_without_package'], 'Transaksi PoS Order Inventory', date_from, date_to)
-    
+            integrator_transaksiMCtoSS.transfer_internal_transfers_mc_to_ss('stock.picking', ['id', 'name', 'partner_id', 'location_id', 'picking_type_id', 'location_dest_id', 'scheduled_date', 'date_done', 'origin', 'target_location', 'move_ids_without_package'], 'Transaksi PoS Order Inventory', date_from, date_to)
+
     def create(self, vals):
         if vals:
             try:
@@ -1272,7 +1274,7 @@ class SettingConfig(models.Model):
                 password = vals.get('vit_config_password')
                 common = xmlrpc.client.ServerProxy(f'{url}/xmlrpc/2/common')
                 uid = common.authenticate(db, username, password, {})
-                
+
                 if uid:
                     vals['vit_linked_server'] = True
                     vals['vit_state'] = 'success'
@@ -1287,7 +1289,7 @@ class SettingConfig(models.Model):
         #     existing_record = self.env['setting.config'].search([('vit_config_url', '=', vals['vit_config_url'])])
         #     if existing_record:
         #         raise UserError(_("URL already exists"))
-            
+
         if vals.get('vit_config_server_name'):
             existing_record = self.env['setting.config'].search([('vit_config_server_name', '=', vals['vit_config_server_name'])])
             if existing_record:
@@ -1300,12 +1302,12 @@ class SettingConfig(models.Model):
         #      existing_record = self.env['setting.config'].search([('vit_config_url', '=', vals['vit_config_url'])])
         #      if existing_record:
         #          raise UserError(_("URL already exists"))
-        
+
         # if vals.get('vit_config_server_name'):
         #      existing_record = self.env['setting.config'].search([('vit_config_server_name', '=', vals['vit_config_server_name'])])
         #      if existing_record:
         #          raise UserError(_("Server Name already exists"))
-             
+
         # if vals:
         #     try:
         #         for record in self:
@@ -1314,7 +1316,7 @@ class SettingConfig(models.Model):
         #             db = record.vit_config_db
         #             username = record.vit_config_username
         #             password = record.vit_config_password
-                    
+
         #             url = vals.get('vit_config_url') if vals.get('vit_config_url') is not None else record.vit_config_url
         #             db = vals.get('vit_config_db') if vals.get('vit_config_db') is not None else record.vit_config_db
         #             username = vals.get('vit_config_username') if vals.get('vit_config_username') is not None else record.vit_config_username
@@ -1327,20 +1329,20 @@ class SettingConfig(models.Model):
         #             if uid:
         #                 vals['vit_linked_server'] = True
         #                 vals['vit_state'] = 'success'
-        #             if not uid: 
+        #             if not uid:
         #                 vals['vit_linked_server'] = False
         #                 vals['vit_state'] = 'failed'
         #     except Exception as e:
         #         raise UserError(_(f"{url} {db} {username} {password} {e}"))
         #         vals['vit_linked_server'] = False
         #         vals['vit_state'] = 'failed'
-            
+
         # super(SettingConfig, self).write(vals)
-    
+
     def write(self, vals):
         if vals.get('vit_config_server_name'):
             existing_record = self.env['setting.config'].search([
-                ('vit_config_server_name', '=', vals['vit_config_server_name'])
+                ('vit_config_server_name', '=', vals['vit_config_server_name']),
             ])
             if existing_record:
                 raise UserError(_("Server Name already exists"))
@@ -1392,13 +1394,13 @@ class SettingConfig(models.Model):
                 # Autentikasi ke instance Odoo menggunakan xmlrpc.client
                 common = xmlrpc.client.ServerProxy(f'{url}/xmlrpc/2/common')
                 uid = common.authenticate(db, username, password, {})
-                
+
                 if uid:
                     # Jika koneksi berhasil, set vit_linked_server menjadi True dan kirim notifikasi
                     # record.write({'vit_linked_server': True})
                     # record.write({'vit_state': 'success'})
                     # return True
-                
+
                     message = _("Connection success for %s." % record.vit_config_server_name)
                     return {'type': 'ir.actions.client',
                             'tag': 'display_notification',
@@ -1414,7 +1416,7 @@ class SettingConfig(models.Model):
                     # record.write({'vit_linked_server': False})
                     # record.write({'vit_state': 'failed'})
                     # return True
-                
+
                     message = _("Connection failed for %s. Please check your credentials." % record.vit_config_server_name)
                     return {'type': 'ir.actions.client',
                             'tag': 'display_notification',
@@ -1424,7 +1426,7 @@ class SettingConfig(models.Model):
                                 'type': 'warning',  # types: success, warning, info, danger
                                 'sticky': False,  # True/False will display for few seconds if false
                             }}
-                
+
             except Exception as e:
                 # Jika terjadi error lainnya
                 # record.write({'vit_linked_server': False})
@@ -1441,7 +1443,7 @@ class SettingConfig(models.Model):
                                 'type': 'warning',  # types: success, warning, info, danger
                                 'sticky': False,  # True/False will display for few seconds if false
                             }}
-    
+
     @api.onchange('vit_config_server')
     def _onchange_vit_config_server(self):
         if self.vit_config_server == 'mc':

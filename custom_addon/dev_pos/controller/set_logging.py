@@ -13,7 +13,7 @@ class SetLogMC:
             'vit_trx_date': record.get('create_date'),
             'vit_sync_date': gmt_7_now.strftime('%Y-%m-%d %H:%M:%S'),
             'vit_sync_status': sync_status,
-            'vit_sync_desc': f"Data yang masuk: {record}"
+            'vit_sync_desc': f"Data yang masuk: {record}",
         }
         return record_log
 
@@ -24,7 +24,7 @@ class SetLogMC:
             'vit_code_type': f"{modul}",
             'vit_start_sync': gmt_7_start_time.strftime('%Y-%m-%d %H:%M:%S'),
             'vit_end_sync': gmt_7_end_time.strftime('%Y-%m-%d %H:%M:%S'),
-            'vit_duration': f"{duration:.2f} minutes"
+            'vit_duration': f"{duration:.2f} minutes",
         }
         return runtime_log
 
@@ -74,7 +74,7 @@ class SetLogSS:
             'vit_trx_date': record.get('create_date'),
             'vit_sync_date': gmt_7_now.strftime('%Y-%m-%d %H:%M:%S'),
             'vit_sync_status': sync_status,
-            'vit_sync_desc': f"Data yang masuk: {record}"
+            'vit_sync_desc': f"Data yang masuk: {record}",
         }
         return record_log
 
@@ -85,7 +85,7 @@ class SetLogSS:
             'vit_code_type': f"{modul}",
             'vit_start_sync': gmt_7_start_time.strftime('%Y-%m-%d %H:%M:%S'),
             'vit_end_sync': gmt_7_end_time.strftime('%Y-%m-%d %H:%M:%S'),
-            'vit_duration': f"{duration:.2f} minutes"
+            'vit_duration': f"{duration:.2f} minutes",
         }
         return runtime_log
 

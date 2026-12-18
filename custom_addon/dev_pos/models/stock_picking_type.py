@@ -1,10 +1,9 @@
-from odoo import models, fields, api, _
-from odoo.exceptions import ValidationError
-  
+from odoo import api, fields, models
+
 
 class StockPickingType(models.Model):
     _inherit = 'stock.picking.type'
-    
+
     is_integrated = fields.Boolean(string="Integrated", default=False, readonly=True, tracking=True)
     index_store = fields.Many2many('setting.config', string="Index Store")
 
@@ -24,6 +23,5 @@ class StockPickingType(models.Model):
                     'is_from_operation_types': True,
                     'warehouse_name': warehouse_name,
                 })
-        
-        return record
 
+        return record

@@ -1,17 +1,19 @@
-from odoo import http, api, fields, SUPERUSER_ID
-import pytz
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from odoo.http import request
-import requests
-from datetime import datetime
-import json
 import logging
-import base64
-from odoo.exceptions import AccessError, UserError
-from odoo.tools import float_compare
+from datetime import datetime
+
+import pytz
 import werkzeug.exceptions
+
+from odoo import fields, http
+from odoo.exceptions import UserError
+from odoo.http import request
+from odoo.tools import float_compare
+
+from ..models.merchandise_category import (
+    MERCHANDISE_CATEGORY_FIELDS,
+    MERCHANDISE_CATEGORY_LEGACY_KEYS,
+)
 from .api_utils import check_authorization
-from ..models.merchandise_category import MERCHANDISE_CATEGORY_FIELDS, MERCHANDISE_CATEGORY_LEGACY_KEYS
 
 _logger = logging.getLogger(__name__)
 
@@ -26,13 +28,13 @@ def _check_token():
         return {'status': 'Failed', 'code': 401, 'message': e.description}
 
 
-
 # ==================== CUSTOMER GROUP API ====================
 
 def is_customer_group_pricelist_enabled():
     """Check if vit_cust_group_pricelist is enabled"""
     config = request.env['ir.config_parameter'].sudo()
     return config.get_param('pos.vit_cust_group_pricelist') == 'True'
+
 
 def is_customer_group_pricelist_enabled():
     config = request.env['ir.config_parameter'].sudo()
@@ -54,12 +56,12 @@ class POSTCustomerGroup(http.Controller):
                 return {
                     'status': 'Failed',
                     'code': 403,
-                    'message': 'Customer Group Pricelist feature is not enabled. Enable in POS Settings.'
+                    'message': 'Customer Group Pricelist feature is not enabled. Enable in POS Settings.',
                 }
 
             # 🔐 Authentication
             config = request.env['setting.config'].sudo().search(
-                [('vit_config_server', '=', 'mc')], limit=1
+                [('vit_config_server', '=', 'mc')], limit=1,
             )
             if not config:
                 return {'status': 'Failed', 'code': 500, 'message': "Configuration not found."}
@@ -67,7 +69,7 @@ class POSTCustomerGroup(http.Controller):
             uid = request.session.authenticate(
                 request.session.db,
                 config.vit_config_username,
-                config.vit_config_password_api
+                config.vit_config_password_api,
             )
             if not uid:
                 return {'status': "Failed", 'code': 401, 'message': "Authentication failed."}
@@ -85,7 +87,7 @@ class POSTCustomerGroup(http.Controller):
                 return {
                     'status': 'Failed',
                     'code': 400,
-                    'message': "'items' must be a list or object."
+                    'message': "'items' must be a list or object.",
                 }
 
             created = []
@@ -107,13 +109,13 @@ class POSTCustomerGroup(http.Controller):
 
                     # Cek duplikat
                     existing = env['customer.group'].sudo().search(
-                        [('vit_group_name', '=', name)], limit=1
+                        [('vit_group_name', '=', name)], limit=1,
                     )
                     if existing:
                         failed.append({
                             'data': row,
                             'message': f"Duplicate customer group '{name}'",
-                            'id': existing.id
+                            'id': existing.id,
                         })
                         continue
 
@@ -123,7 +125,7 @@ class POSTCustomerGroup(http.Controller):
                         failed.append({
                             'data': row,
                             'message': f"Pricelist ID {pricelist_id} not found",
-                            'id': None
+                            'id': None,
                         })
                         continue
 
@@ -147,14 +149,14 @@ class POSTCustomerGroup(http.Controller):
                     failed.append({
                         'data': row,
                         'message': f"Error: {str(e)}",
-                        'id': None
+                        'id': None,
                     })
 
             return {
                 'code': 200 if not failed else 207,
                 'status': 'success' if not failed else 'partial_success',
                 'created_groups': created,
-                'failed_groups': failed
+                'failed_groups': failed,
             }
 
         except Exception as e:
@@ -163,9 +165,10 @@ class POSTCustomerGroup(http.Controller):
             return {
                 'status': 'Failed',
                 'code': 500,
-                'message': f"Failed to create customer groups: {str(e)}"
+                'message': f"Failed to create customer groups: {str(e)}",
             }
-        
+
+
 class PATCHCustomerGroup(http.Controller):
 
     @http.route('/api/master_customer_group', type='json', auth='none', methods=['PATCH'], csrf=False)
@@ -176,12 +179,12 @@ class PATCHCustomerGroup(http.Controller):
                 return {
                     'status': 'Failed',
                     'code': 403,
-                    'message': 'Customer Group Pricelist feature is not enabled. Enable in POS Settings.'
+                    'message': 'Customer Group Pricelist feature is not enabled. Enable in POS Settings.',
                 }
 
             # 🔐 Authentication
             config = request.env['setting.config'].sudo().search(
-                [('vit_config_server', '=', 'mc')], limit=1
+                [('vit_config_server', '=', 'mc')], limit=1,
             )
             if not config:
                 return {'status': 'Failed', 'code': 500, 'message': "Configuration not found."}
@@ -189,7 +192,7 @@ class PATCHCustomerGroup(http.Controller):
             uid = request.session.authenticate(
                 request.session.db,
                 config.vit_config_username,
-                config.vit_config_password_api
+                config.vit_config_password_api,
             )
             if not uid:
                 return {'status': "Failed", 'code': 401, 'message': "Authentication failed."}
@@ -207,7 +210,7 @@ class PATCHCustomerGroup(http.Controller):
                 return {
                     'status': 'Failed',
                     'code': 400,
-                    'message': "'items' must be a list or object."
+                    'message': "'items' must be a list or object.",
                 }
 
             updated = []
@@ -238,7 +241,7 @@ class PATCHCustomerGroup(http.Controller):
                         if not pricelist.exists():
                             failed.append({
                                 'id': group_id,
-                                'message': f"Pricelist ID {row['pricelist_id']} not found"
+                                'message': f"Pricelist ID {row['pricelist_id']} not found",
                             })
                             continue
                         vals['vit_pricelist_id'] = row['pricelist_id']
@@ -260,14 +263,14 @@ class PATCHCustomerGroup(http.Controller):
                 except Exception as e:
                     failed.append({
                         'id': row.get('id'),
-                        'message': f"Error: {str(e)}"
+                        'message': f"Error: {str(e)}",
                     })
 
             return {
                 'code': 200 if not failed else 207,
                 'status': 'success' if not failed else 'partial_success',
                 'updated_groups': updated,
-                'failed_groups': failed
+                'failed_groups': failed,
             }
 
         except Exception as e:
@@ -276,8 +279,9 @@ class PATCHCustomerGroup(http.Controller):
             return {
                 'code': 500,
                 'status': 'Failed',
-                'message': f"Error updating customer groups: {str(e)}"
+                'message': f"Error updating customer groups: {str(e)}",
             }
+
 
 class POSTMasterTax(http.Controller):
 
@@ -291,19 +295,19 @@ class POSTMasterTax(http.Controller):
 
             # 🔐 Authentication
             config = request.env['setting.config'].sudo().search(
-                [('vit_config_server', '=', 'mc')], limit=1
+                [('vit_config_server', '=', 'mc')], limit=1,
             )
             if not config:
                 return {
                     'status': "Failed",
                     'code': 500,
-                    'message': "Configuration not found."
+                    'message': "Configuration not found.",
                 }
 
             uid = request.session.authenticate(
                 request.session.db,
                 config.vit_config_username,
-                config.vit_config_password_api
+                config.vit_config_password_api,
             )
             if not uid:
                 return {'status': "Failed", 'code': 401, 'message': "Authentication failed."}
@@ -327,14 +331,14 @@ class POSTMasterTax(http.Controller):
 
                     # Cek duplicate by name
                     existing_tax = env['account.tax'].sudo().search(
-                        [('name', '=', name)], limit=1
+                        [('name', '=', name)], limit=1,
                     )
 
                     if existing_tax:
                         failed.append({
                             'data': tax_data,
                             'message': f"Tax '{name}' already exists.",
-                            'id': existing_tax.id
+                            'id': existing_tax.id,
                         })
                         continue
 
@@ -361,14 +365,14 @@ class POSTMasterTax(http.Controller):
                     failed.append({
                         'data': tax_data,
                         'message': f"Error: {str(e)}",
-                        'id': None
+                        'id': None,
                     })
 
             return {
                 'code': 200,
                 'status': 'success',
                 'created_taxes': created,
-                'failed_taxes': failed
+                'failed_taxes': failed,
             }
 
         except Exception as e:
@@ -377,8 +381,9 @@ class POSTMasterTax(http.Controller):
             return {
                 'status': "Failed",
                 'code': 500,
-                'message': f"Failed to create taxes: {str(e)}"
+                'message': f"Failed to create taxes: {str(e)}",
             }
+
 
 class POSTEmployee(http.Controller):
     @http.route('/api/hr_employee', type='json', auth='none', methods=['POST'], csrf=False)
@@ -393,13 +398,13 @@ class POSTEmployee(http.Controller):
             config = request.env['setting.config'].sudo().search([('vit_config_server', '=', 'mc')], limit=1)
             if not config:
                 return {'status': "Failed", 'code': 500, 'message': "Configuration not found."}
-            
+
             uid = request.session.authenticate(request.session.db, config.vit_config_username, config.vit_config_password_api)
             if not uid:
                 return {'status': "Failed", 'code': 401, 'message': "Authentication failed."}
 
             env = request.env(user=request.env.ref('base.user_admin').id)
-            
+
             data = request.get_json_data()
 
             # Validate 'items' must be a list
@@ -499,7 +504,7 @@ class POSTEmployee(http.Controller):
                     failed.append({
                         'data': data,
                         'message': f"Error: {str(e)}",
-                        'id': None
+                        'id': None,
                     })
 
             # Return response
@@ -508,16 +513,16 @@ class POSTEmployee(http.Controller):
                 'status': 'success',
                 'created_employees': created,  # employee baru
                 'updated_employees': updated,  # employee yang sudah ada dan di-update
-                'failed_employees': failed     # employee yang gagal beserta alasannya
+                'failed_employees': failed,     # employee yang gagal beserta alasannya
             }
 
         except Exception as e:
             request.env.cr.rollback()
             _logger.error(f"Failed to create employees: {str(e)}", exc_info=True)
             return {
-                'status': "Failed", 
-                'code': 500, 
-                'message': f"Failed to create employees: {str(e)}"
+                'status': "Failed",
+                'code': 500,
+                'message': f"Failed to create employees: {str(e)}",
             }
 
 
@@ -534,13 +539,13 @@ class POSTMasterBoM(http.Controller):
             config = request.env['setting.config'].sudo().search([('vit_config_server', '=', 'mc')], limit=1)
             if not config:
                 return {'status': "Failed", 'code': 500, 'message': "Configuration not found."}
-            
+
             uid = request.session.authenticate(request.session.db, config.vit_config_username, config.vit_config_password_api)
             if not uid:
                 return {'status': "Failed", 'code': 401, 'message': "Authentication failed."}
 
             env = request.env(user=request.env.ref('base.user_admin').id)
-            
+
             data = request.get_json_data()
             product_tmpl_id = data.get('product_tmpl_id')
             product_id = data.get('product_id')
@@ -553,17 +558,17 @@ class POSTMasterBoM(http.Controller):
             product_tmpl = env['product.template'].sudo().search([('default_code', '=', product_tmpl_id)], limit=1)
             if not product_tmpl:
                 return {
-                    'status': "Failed", 
-                    'code': 400, 
-                    'message': f"Product Template '{product_tmpl.name}' not found."
+                    'status': "Failed",
+                    'code': 400,
+                    'message': f"Product Template '{product_tmpl.name}' not found.",
                 }
-            
+
             product_variant = env['product.product'].sudo().search([('default_code', '=', product_id)], limit=1)
             if not product_variant:
                 return {
-                    'status': "Failed", 
-                    'code': 400, 
-                    'message': f"Product Variant '{product_variant.name}' not found."
+                    'status': "Failed",
+                    'code': 400,
+                    'message': f"Product Variant '{product_variant.name}' not found.",
                 }
 
             # Validate all products first before creating Goods Receipt
@@ -578,7 +583,7 @@ class POSTMasterBoM(http.Controller):
                 return {
                     'status': "Failed",
                     'code': 400,
-                    'message': f"Products with codes {', '.join(missing_products)} not found. Goods Receipt creation cancelled."
+                    'message': f"Products with codes {', '.join(missing_products)} not found. Goods Receipt creation cancelled.",
                 }
 
             # Create BoM
@@ -592,7 +597,7 @@ class POSTMasterBoM(http.Controller):
 
             # Update goods receipt with move lines
             bom_master.write({
-                'bom_line_ids': [(0, 0, line) for line in move_lines]
+                'bom_line_ids': [(0, 0, line) for line in move_lines],
             })
 
             return {
@@ -600,24 +605,25 @@ class POSTMasterBoM(http.Controller):
                 'status': 'success',
                 'message': 'BoM created and validated successfully',
                 'id': bom_master.id,
-                'doc_num': bom_master.product_id.name
+                'doc_num': bom_master.product_id.name,
             }
 
         except Exception as e:
             request.env.cr.rollback()
             _logger.error(f"Failed to create BoM: {str(e)}", exc_info=True)
             return {
-                'status': "Failed", 
-                'code': 500, 
-                'message': f"Failed to create BoM: {str(e)}"
+                'status': "Failed",
+                'code': 500,
+                'message': f"Failed to create BoM: {str(e)}",
             }
+
 
 # controllers/master_item.py
 import logging
 import time
 
-import psycopg2
 import psycopg2.errors
+
 from odoo import http
 from odoo.http import request
 
@@ -626,9 +632,9 @@ _logger = logging.getLogger(__name__)
 # =========================================================
 # KONFIGURASI BATCH
 # =========================================================
-LOOKUP_CHUNK            = 5000   # chunk query preload (default_code & data master)
-BATCH_CREATE_SIZE       = 500    # jumlah produk per batch ORM create
-COMMIT_MAX_RETRIES      = 3      # retry commit kalau kena serialization failure
+LOOKUP_CHUNK = 5000   # chunk query preload (default_code & data master)
+BATCH_CREATE_SIZE = 500    # jumlah produk per batch ORM create
+COMMIT_MAX_RETRIES = 3      # retry commit kalau kena serialization failure
 COMMIT_RETRY_BASE_SLEEP = 0.2    # detik; backoff = base * attempt
 
 # Context create massal: tidak membuat tracking value / log chatter
@@ -706,7 +712,7 @@ def _commit_with_retry(cr, max_retries=COMMIT_MAX_RETRIES, context=""):
             cr.rollback()
             _logger.warning(
                 f"[{context}] Serialization failure on commit "
-                f"(attempt {attempt}/{max_retries}): {e}"
+                f"(attempt {attempt}/{max_retries}): {e}",
             )
             if attempt == max_retries:
                 _logger.error(f"[{context}] Commit gagal setelah {max_retries} retry, menyerah.")
@@ -726,7 +732,7 @@ class POSTMasterItem(http.Controller):
 
             # 🔐 Autentikasi (TETAP seperti versi lama)
             config = request.env['setting.config'].sudo().search(
-                [('vit_config_server', '=', 'mc')], limit=1
+                [('vit_config_server', '=', 'mc')], limit=1,
             )
             if not config:
                 return {'code': 500, 'status': 'Failed', 'message': 'Configuration not found.'}
@@ -734,7 +740,7 @@ class POSTMasterItem(http.Controller):
             uid = request.session.authenticate(
                 request.session.db,
                 config.vit_config_username,
-                config.vit_config_password_api
+                config.vit_config_password_api,
             )
             if not uid:
                 return {'code': 401, 'status': 'Failed', 'message': 'Authentication failed.'}
@@ -742,12 +748,12 @@ class POSTMasterItem(http.Controller):
             env = request.env
             cr = request.env.cr
 
-            Product  = env['product.template'].sudo().with_context(**BULK_CREATE_CONTEXT)
+            Product = env['product.template'].sudo().with_context(**BULK_CREATE_CONTEXT)
             Category = env['product.category'].sudo()
-            Uom      = env['uom.uom'].sudo()
+            Uom = env['uom.uom'].sudo()
             PosCateg = env['pos.category'].sudo()
-            Tax      = env['account.tax'].sudo()
-            Merch    = env['vit.merchandise.category'].sudo()
+            Tax = env['account.tax'].sudo()
+            Merch = env['vit.merchandise.category'].sudo()
 
             json_data = request.get_json_data()
             items = json_data.get('items', [])
@@ -989,13 +995,13 @@ class POSTMasterItem(http.Controller):
                     if is_new or 'taxes_names' in data:
                         vals['taxes_id'] = [(6, 0, tax_ids)]   # kosong = tanpa pajak
                     for payload_key, field_name in (
-                        ('active',           'active'),         # false = ARCHIVE, true = unarchive
-                        ('product_type',     'detailed_type'),
-                        ('invoice_policy',   'invoice_policy'),
-                        ('sales_price',      'list_price'),
+                        ('active', 'active'),         # false = ARCHIVE, true = unarchive
+                        ('product_type', 'detailed_type'),
+                        ('invoice_policy', 'invoice_policy'),
+                        ('sales_price', 'list_price'),
                         ('available_in_pos', 'available_in_pos'),
-                        ('barcode',          'barcode'),
-                        ('image_1920',       'image_1920'),
+                        ('barcode', 'barcode'),
+                        ('image_1920', 'image_1920'),
                     ):
                         if payload_key in data:
                             vals[field_name] = data[payload_key]
@@ -1072,7 +1078,6 @@ class POSTMasterItem(http.Controller):
             return {'status': 'Failed', 'code': 500, 'message': str(e)}
 
 
-
 # controllers/master_pricelist.py
 import logging
 from datetime import datetime, timedelta
@@ -1086,7 +1091,7 @@ _logger = logging.getLogger(__name__)
 # KONFIGURASI BATCH
 # =========================================================
 PRODUCT_SEARCH_CHUNK = 5000      # jumlah default_code / id per query
-LINE_CREATE_CHUNK    = 5000      # batch create items
+LINE_CREATE_CHUNK = 5000      # batch create items
 
 
 def _chunks(values, size):
@@ -1152,11 +1157,11 @@ class POSTMasterPricelist(http.Controller):
             env = request.env(user=request.env.ref('base.user_admin').id)
             cr = request.env.cr
 
-            Pricelist     = env['product.pricelist'].sudo()
+            Pricelist = env['product.pricelist'].sudo()
             PricelistItem = env['product.pricelist.item'].sudo()
-            Product       = env['product.product'].sudo()
-            Currency      = env['res.currency'].sudo()
-            Company       = env['res.company'].sudo()
+            Product = env['product.product'].sudo()
+            Currency = env['res.currency'].sudo()
+            Company = env['res.company'].sudo()
 
             # =========================================================
             # DATA PREPARATION
@@ -1183,8 +1188,8 @@ class POSTMasterPricelist(http.Controller):
             # LANGKAH 1: Kumpulkan nilai unik dari payload
             # =========================================================
             all_product_codes = set()
-            all_currency_ids  = set()
-            all_vit_codes     = set()
+            all_currency_ids = set()
+            all_vit_codes = set()
 
             for item in items:
                 if item.get('product_code'):
@@ -1238,10 +1243,10 @@ class POSTMasterPricelist(http.Controller):
             # =========================================================
             # LANGKAH 5: Bangun pricelist_data -- group by (vit_code, company_id)
             # =========================================================
-            pricelist_data  = {}
-            skipped         = []   # baris payload yang dilewati + alasannya
+            pricelist_data = {}
+            skipped = []   # baris payload yang dilewati + alasannya
             # Odoo menyimpan datetime dalam UTC (di Windows datetime.now() = jam lokal)
-            now      = datetime.utcnow().replace(microsecond=0)
+            now = datetime.utcnow().replace(microsecond=0)
             date_end = datetime(2099, 12, 31, 23, 59, 59)
 
             for item in items:
@@ -1258,7 +1263,7 @@ class POSTMasterPricelist(http.Controller):
                 quantity = item.get('quantity', 1)
 
                 for price in prices:
-                    vit_code    = str(price['vit_code']) if price.get('vit_code') else None
+                    vit_code = str(price['vit_code']) if price.get('vit_code') else None
                     currency_id = price.get('currency_id')
                     if not vit_code or not currency_id:
                         skipped.append({'product_code': product_code, 'vit_code': vit_code,
@@ -1349,8 +1354,8 @@ class POSTMasterPricelist(http.Controller):
 
             created_pricelists = []
             updated_pricelists = []
-            failed_pricelists  = []
-            total_lines_created  = 0   # produk baru di pricelist
+            failed_pricelists = []
+            total_lines_created = 0   # produk baru di pricelist
             total_lines_replaced = 0   # harga berubah -> baris baru + lama ditutup
 
             for pl_idx, ((vit_code, company_id), data_pl) in enumerate(pricelist_data.items()):
@@ -1381,8 +1386,8 @@ class POSTMasterPricelist(http.Controller):
                             header_vals['active'] = data_pl['active']
 
                     # --- Tentukan baris yang perlu di-INSERT & baris lama yang perlu DITUTUP ---
-                    to_create      = []
-                    to_close_ids   = []
+                    to_create = []
+                    to_close_ids = []
                     replaced_count = 0
 
                     for tmpl_id, vals in data_pl['line_vals_map'].items():
@@ -1427,7 +1432,7 @@ class POSTMasterPricelist(http.Controller):
                         for nl, vals in zip(new_lines, chunk):
                             current_line_map[(pl_rec.id, nl.product_tmpl_id.id)] = {'id': nl.id, **vals}
 
-                    total_lines_created  += len(to_create) - replaced_count
+                    total_lines_created += len(to_create) - replaced_count
                     total_lines_replaced += replaced_count
 
                     info = {
@@ -1485,25 +1490,25 @@ class POSTMasterUoM(http.Controller):
 
             # 🔐 Autentikasi
             config = request.env['setting.config'].sudo().search(
-                [('vit_config_server', '=', 'mc')], limit=1
+                [('vit_config_server', '=', 'mc')], limit=1,
             )
             if not config:
                 return {
                     'status': 'Failed',
                     'code': 500,
-                    'message': 'Configuration not found.'
+                    'message': 'Configuration not found.',
                 }
 
             uid = request.session.authenticate(
                 request.session.db,
                 config.vit_config_username,
-                config.vit_config_password_api
+                config.vit_config_password_api,
             )
             if not uid:
                 return {
                     'status': 'Failed',
                     'code': 401,
-                    'message': 'Authentication failed.'
+                    'message': 'Authentication failed.',
                 }
 
             json_data = request.get_json_data()
@@ -1518,7 +1523,7 @@ class POSTMasterUoM(http.Controller):
                 return {
                     'status': 'Failed',
                     'code': 400,
-                    'message': "'items' must be a list or object."
+                    'message': "'items' must be a list or object.",
                 }
 
             vals_list, created, errors = [], [], []
@@ -1533,20 +1538,20 @@ class POSTMasterUoM(http.Controller):
                     if not name or not uom_type or not category_id:
                         errors.append({
                             'name': name,
-                            'message': "Missing required field: name, uom_type, or category_id"
+                            'message': "Missing required field: name, uom_type, or category_id",
                         })
                         continue
 
                     # Cek duplikat berdasarkan name & category_id
                     existing = request.env['uom.uom'].sudo().search([
                         ('name', '=', name),
-                        ('category_id', '=', category_id)
+                        ('category_id', '=', category_id),
                     ], limit=1)
                     if existing:
                         errors.append({
                             'id': existing.id,
                             'name': name,
-                            'message': f"Duplicate UoM with name '{name}' in this category"
+                            'message': f"Duplicate UoM with name '{name}' in this category",
                         })
                         continue
 
@@ -1564,7 +1569,7 @@ class POSTMasterUoM(http.Controller):
                 except Exception as e:
                     errors.append({
                         'name': data.get('name'),
-                        'message': f"Exception: {str(e)}"
+                        'message': f"Exception: {str(e)}",
                     })
 
             # 🚀 Bulk create
@@ -1577,14 +1582,14 @@ class POSTMasterUoM(http.Controller):
                         'uom_type': rec.uom_type,
                         'category_id': rec.category_id.id,
                         'category': rec.category_id.name,
-                        'status': 'success'
+                        'status': 'success',
                     })
 
             return {
                 'code': 200 if not errors else 207,
                 'status': 'success' if not errors else 'partial_success',
                 'created_uoms': created,
-                'errors': errors
+                'errors': errors,
             }
 
         except Exception as e:
@@ -1593,7 +1598,7 @@ class POSTMasterUoM(http.Controller):
             return {
                 'status': 'Failed',
                 'code': 500,
-                'message': f"Failed to create UoMs: {str(e)}"
+                'message': f"Failed to create UoMs: {str(e)}",
             }
 
 
@@ -1608,7 +1613,7 @@ class POSTMasterContact(http.Controller):
 
             # Autentikasi
             config = request.env['setting.config'].sudo().search(
-                [('vit_config_server', '=', 'mc')], limit=1
+                [('vit_config_server', '=', 'mc')], limit=1,
             )
             if not config:
                 return {'status': 'Failed', 'code': 500, 'message': 'Configuration not found.'}
@@ -1616,7 +1621,7 @@ class POSTMasterContact(http.Controller):
             uid = request.session.authenticate(
                 request.session.db,
                 config.vit_config_username,
-                config.vit_config_password_api
+                config.vit_config_password_api,
             )
             if not uid:
                 return {'status': 'Failed', 'code': 401, 'message': 'Authentication failed.'}
@@ -1700,7 +1705,7 @@ class POSTMasterContact(http.Controller):
                     'npwp': partner.vat,
                     'type': partner.company_type,
                     'pricelists': pricelist_info(partner),
-                    'status': action
+                    'status': action,
                 }
 
             vals_list, created, updated, errors = [], [], [], []
@@ -1715,14 +1720,14 @@ class POSTMasterContact(http.Controller):
                     if not vit_customer_vendor_code:
                         errors.append({
                             'vit_customer_vendor_code': None,
-                            'message': "Missing vit_customer_vendor_code"
+                            'message': "Missing vit_customer_vendor_code",
                         })
                         continue
 
                     if vit_customer_vendor_code in seen_codes:
                         errors.append({
                             'vit_customer_vendor_code': vit_customer_vendor_code,
-                            'message': "Duplicate vit_customer_vendor_code in payload"
+                            'message': "Duplicate vit_customer_vendor_code in payload",
                         })
                         continue
                     seen_codes.add(vit_customer_vendor_code)
@@ -1731,7 +1736,7 @@ class POSTMasterContact(http.Controller):
                     if not name:
                         errors.append({
                             'vit_customer_vendor_code': vit_customer_vendor_code,
-                            'message': "Missing name"
+                            'message': "Missing name",
                         })
                         continue
 
@@ -1740,7 +1745,7 @@ class POSTMasterContact(http.Controller):
                     if company_type not in VALID_TYPES:
                         errors.append({
                             'vit_customer_vendor_code': vit_customer_vendor_code,
-                            'message': f"Invalid 'type'. Valid values: {', '.join(VALID_TYPES)}"
+                            'message': f"Invalid 'type'. Valid values: {', '.join(VALID_TYPES)}",
                         })
                         continue
 
@@ -1749,13 +1754,13 @@ class POSTMasterContact(http.Controller):
                     if not vit_bp_type:
                         errors.append({
                             'vit_customer_vendor_code': vit_customer_vendor_code,
-                            'message': "Missing 'vit_bp_type'. Valid values: customer, vendor"
+                            'message': "Missing 'vit_bp_type'. Valid values: customer, vendor",
                         })
                         continue
                     if vit_bp_type not in VALID_BP_TYPES:
                         errors.append({
                             'vit_customer_vendor_code': vit_customer_vendor_code,
-                            'message': f"Invalid 'vit_bp_type'. Valid values: {', '.join(VALID_BP_TYPES)}"
+                            'message': f"Invalid 'vit_bp_type'. Valid values: {', '.join(VALID_BP_TYPES)}",
                         })
                         continue
 
@@ -1773,7 +1778,7 @@ class POSTMasterContact(http.Controller):
                         if not pricelists:
                             errors.append({
                                 'vit_customer_vendor_code': vit_customer_vendor_code,
-                                'message': f"Pricelist '{pl_code}' not found"
+                                'message': f"Pricelist '{pl_code}' not found",
                             })
                             continue
 
@@ -1781,9 +1786,9 @@ class POSTMasterContact(http.Controller):
                     # CHECK EXISTING (kode baru, fallback customer_code lama)
                     # =====================================================
                     existing = Partner.search(
-                        [('vit_customer_vendor_code', '=', vit_customer_vendor_code)], limit=1
+                        [('vit_customer_vendor_code', '=', vit_customer_vendor_code)], limit=1,
                     ) or Partner.search(
-                        [('customer_code', '=', vit_customer_vendor_code)], limit=1
+                        [('customer_code', '=', vit_customer_vendor_code)], limit=1,
                     )
 
                     # =====================================================
@@ -1830,7 +1835,7 @@ class POSTMasterContact(http.Controller):
                 except Exception as e:
                     errors.append({
                         'vit_customer_vendor_code': data.get('vit_customer_vendor_code'),
-                        'message': f"Exception: {str(e)}"
+                        'message': f"Exception: {str(e)}",
                     })
 
             # =====================================================
@@ -1850,11 +1855,11 @@ class POSTMasterContact(http.Controller):
                     'total': len(items),
                     'created': len(created),
                     'updated': len(updated),
-                    'failed': len(errors)
+                    'failed': len(errors),
                 },
                 'created': created,
                 'updated': updated,
-                'errors': errors
+                'errors': errors,
             }
 
         except Exception as e:
@@ -1949,7 +1954,7 @@ class POSTMasterWarehouse(http.Controller):
             map_partner_by_vendor_code = {}
             if all_default_customers and has_field('default_customer_id'):
                 for r in env['res.partner'].sudo().search([
-                    ('vit_customer_vendor_code', 'in', list(all_default_customers))
+                    ('vit_customer_vendor_code', 'in', list(all_default_customers)),
                 ]):
                     map_partner_by_vendor_code[r.vit_customer_vendor_code] = r
 
@@ -2057,9 +2062,9 @@ class POSTMasterWarehouse(http.Controller):
             GLOBAL_OPERATION_TYPES = [
                 # (name,            code Odoo,  sequence_code)
                 ('Goods Receipts', 'incoming', 'GR'),
-                ('Goods Issue',    'outgoing', 'GI'),
-                ('Transfer In',    'internal', 'TSIN'),
-                ('Transfer Out',   'internal', 'TSOT'),
+                ('Goods Issue', 'outgoing', 'GI'),
+                ('Transfer In', 'internal', 'TSIN'),
+                ('Transfer Out', 'internal', 'TSOT'),
             ]
             optype_done_companies = {}   # company_id -> hasil (supaya hanya dicek 1x per request)
 
@@ -2158,18 +2163,18 @@ class POSTMasterWarehouse(http.Controller):
 
             # Payload key -> field stock.warehouse untuk nilai sederhana
             SIMPLE_FIELDS = [
-                ('store_code',       'vit_store_code',   None),
-                ('blok',             'vit_blok',         None),
-                ('customer',         'vit_customer',     None),
-                ('street',           'vit_street',       None),
-                ('city',             'vit_city',         None),
-                ('zip_code',         'vit_zip_code',     None),
-                ('county',           'vit_county',       None),
-                ('country',          'vit_country',      None),
-                ('max_itr',          'vit_max_itr',      float),
-                ('active',           'active',           None),
+                ('store_code', 'vit_store_code', None),
+                ('blok', 'vit_blok', None),
+                ('customer', 'vit_customer', None),
+                ('street', 'vit_street', None),
+                ('city', 'vit_city', None),
+                ('zip_code', 'vit_zip_code', None),
+                ('county', 'vit_county', None),
+                ('country', 'vit_country', None),
+                ('max_itr', 'vit_max_itr', float),
+                ('active', 'active', None),
                 ('is_send_to_store', 'is_send_to_store', bool),
-                ('is_send_to_wms',   'is_send_to_wms',   bool),
+                ('is_send_to_wms', 'is_send_to_wms', bool),
             ]
 
             # ============================================================
@@ -2274,7 +2279,7 @@ class POSTMasterWarehouse(http.Controller):
                             existing.write(values)
                             map_warehouse_by_code[code] = existing
                             wh, action = existing, (
-                                'archived'   if item.get('active') is False and was_active else
+                                'archived' if item.get('active') is False and was_active else
                                 'unarchived' if item.get('active') is True and not was_active else
                                 'updated')
                         else:
@@ -2330,6 +2335,7 @@ class POSTMasterWarehouse(http.Controller):
             _logger.error(f"Failed to process Warehouse: {str(e)}", exc_info=True)
             return {'status': "Failed", 'code': 500, 'message': f"Server error: {str(e)}"}
 
+
 class POSTItemCategory(http.Controller):
     @http.route('/api/item_category', type='json', auth='none', methods=['POST'], csrf=False)
     def post_item_group(self, **kw):
@@ -2343,13 +2349,13 @@ class POSTItemCategory(http.Controller):
             config = request.env['setting.config'].sudo().search([('vit_config_server', '=', 'mc')], limit=1)
             if not config:
                 return {'status': "Failed", 'code': 500, 'message': "Configuration not found."}
-            
+
             uid = request.session.authenticate(request.session.db, config.vit_config_username, config.vit_config_password_api)
             if not uid:
                 return {'status': "Failed", 'code': 401, 'message': "Authentication failed."}
 
             env = request.env(user=request.env.ref('base.user_admin').id)
-            
+
             data = data = request.get_json_data()
             category_name = data.get('category_name')
 
@@ -2361,22 +2367,23 @@ class POSTItemCategory(http.Controller):
                 'parent_id': data.get('parent_category_id'),
                 'property_cost_method': data.get('costing_method'),
                 'create_date': data.get('create_date'),
-                'create_uid': uid
+                'create_uid': uid,
             }
 
             category = env['product.category'].sudo().create(category_data)
-            
+
             return {
                 'code': 200,
                 'status': 'success',
                 'message': 'Item Category created successfully',
                 'id': category.id,
             }
-        
+
         except Exception as e:
             request.env.cr.rollback()
             _logger.error(f"Failed to create Category: {str(e)}")
             return {'status': "Failed", 'code': 500, 'message': f"Failed to create Category: {str(e)}"}
+
 
 class POSTItemPoSCategory(http.Controller):
     @http.route('/api/pos_category', type='json', auth='none', methods=['POST'], csrf=False)
@@ -2391,13 +2398,13 @@ class POSTItemPoSCategory(http.Controller):
             config = request.env['setting.config'].sudo().search([('vit_config_server', '=', 'mc')], limit=1)
             if not config:
                 return {'status': "Failed", 'code': 500, 'message': "Configuration not found."}
-            
+
             uid = request.session.authenticate(request.session.db, config.vit_config_username, config.vit_config_password_api)
             if not uid:
                 return {'status': "Failed", 'code': 401, 'message': "Authentication failed."}
 
             env = request.env(user=request.env.ref('base.user_admin').id)
-            
+
             data = data = request.get_json_data()
             category_name = data.get('category_name')
 
@@ -2407,23 +2414,24 @@ class POSTItemPoSCategory(http.Controller):
             category_data = {
                 'name': category_name,
                 'create_date': data.get('create_date'),
-                'create_uid': uid
+                'create_uid': uid,
             }
 
             category = env['pos.category'].sudo().create(category_data)
-            
+
             return {
                 'code': 200,
                 'status': 'success',
                 'message': 'PoS Category created successfully',
                 'id': category.id,
             }
-        
+
         except Exception as e:
             request.env.cr.rollback()
             _logger.error(f"Failed to create PoS Category: {str(e)}")
             return {'status': "Failed", 'code': 500, 'message': f"Failed to create PoS Category: {str(e)}"}
-        
+
+
 # ==================== GOODS RECEIPT / GOODS ISSUE (AUTO VALIDATE) ====================
 #
 # Satu helper dipakai GR & GI. Dirancang untuk ratusan - ribuan dokumen per request:
@@ -2543,7 +2551,7 @@ def _process_stock_documents(env, uid, payload, type_name, label, aliases=()):
         if requested in aliases or requested == type_name:
             names += [n for n in (type_name, *aliases) if n != requested]
         for n in names:
-            pt = (pt_by_company_name.get((company.id, n)) or pt_by_company_name.get((False, n)))                 if company else pt_by_name.get(n)
+            pt = (pt_by_company_name.get((company.id, n)) or pt_by_company_name.get((False, n))) if company else pt_by_name.get(n)
             if pt:
                 return pt
         return None
@@ -2834,6 +2842,7 @@ class POSTGoodsIssue(http.Controller):
             _logger.error(f"Failed to create Goods Issue: {str(e)}", exc_info=True)
             return {'status': "Failed", 'code': 500, 'message': f"Failed to create Goods Issue: {str(e)}"}
 
+
 class POSTPurchaseOrderFromSAP(http.Controller):
     @http.route('/api/purchase_order', type='json', auth='none', methods=['POST'], csrf=False)
     def post_purchase_order(self, **kw):
@@ -2845,7 +2854,7 @@ class POSTPurchaseOrderFromSAP(http.Controller):
 
             # 🔐 Authentication
             config = request.env['setting.config'].sudo().search(
-                [('vit_config_server', '=', 'mc')], limit=1
+                [('vit_config_server', '=', 'mc')], limit=1,
             )
             if not config:
                 return {'status': "Failed", 'code': 500, 'message': "Configuration not found."}
@@ -2853,7 +2862,7 @@ class POSTPurchaseOrderFromSAP(http.Controller):
             uid = request.session.authenticate(
                 request.session.db,
                 config.vit_config_username,
-                config.vit_config_password_api
+                config.vit_config_password_api,
             )
             if not uid:
                 return {'status': "Failed", 'code': 401, 'message': "Authentication failed."}
@@ -2880,7 +2889,7 @@ class POSTPurchaseOrderFromSAP(http.Controller):
             existing_po = env['purchase.order'].sudo().search([
                 ('vit_trxid', '=', transaction_id),
                 ('picking_type_id.name', '=', picking_type_name),
-                ('picking_type_id.default_location_dest_id', '=', location_id)
+                ('picking_type_id.default_location_dest_id', '=', location_id),
             ], limit=1)
 
             if existing_po:
@@ -2893,7 +2902,7 @@ class POSTPurchaseOrderFromSAP(http.Controller):
 
             # 🔎 Validate customer
             customer_id = env['res.partner'].sudo().search(
-                [('customer_code', '=', customer_code)], limit=1
+                [('customer_code', '=', customer_code)], limit=1,
             ).id
             if not customer_id:
                 return {
@@ -2915,7 +2924,7 @@ class POSTPurchaseOrderFromSAP(http.Controller):
             # 🔎 Validate picking type
             picking_types = env['stock.picking.type'].sudo().search([
                 ('name', '=', picking_type_name),
-                ('default_location_dest_id', '=', location_id)
+                ('default_location_dest_id', '=', location_id),
             ], limit=1)
 
             if not picking_types:
@@ -2930,7 +2939,7 @@ class POSTPurchaseOrderFromSAP(http.Controller):
             for line in order_line:
                 product_code = line.get('product_code')
                 product_id = env['product.product'].sudo().search(
-                    [('default_code', '=', product_code)], limit=1
+                    [('default_code', '=', product_code)], limit=1,
                 )
                 if not product_id:
                     missing_products.append(product_code)
@@ -2961,7 +2970,7 @@ class POSTPurchaseOrderFromSAP(http.Controller):
                     }
 
                 product_id = env['product.product'].sudo().search(
-                    [('default_code', '=', product_code)], limit=1
+                    [('default_code', '=', product_code)], limit=1,
                 )
 
                 purchase_order_line = {
@@ -3004,7 +3013,7 @@ class POSTPurchaseOrderFromSAP(http.Controller):
                         move.product_uom_qty = move.quantity
                     picking.write({
                         'origin': purchase_order.name,
-                        'vit_trxid': transaction_id
+                        'vit_trxid': transaction_id,
                     })
 
             return {
@@ -3012,7 +3021,7 @@ class POSTPurchaseOrderFromSAP(http.Controller):
                 'status': 'success',
                 'message': 'Purchase created and validated successfully',
                 'id': purchase_order.id,
-                'doc_num': purchase_order.name
+                'doc_num': purchase_order.name,
             }
 
         except Exception as e:

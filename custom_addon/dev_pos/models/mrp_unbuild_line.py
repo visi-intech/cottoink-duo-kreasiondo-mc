@@ -1,5 +1,6 @@
-from odoo import fields, models, api, _
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+
 
 class MrpProductInherit(models.Model):
     _inherit = 'mrp.production'
@@ -13,22 +14,23 @@ class MrpProductInherit(models.Model):
         if 'move_raw_ids' in vals and any(record.state == 'done' for record in self):
             # Analisis operasi yang dilakukan pada move_raw_ids
             move_operations = vals.get('move_raw_ids', [])
-            
+
             for operation in move_operations:
                 # (0, 0, values) - CREATE new line
                 # (2, id, 0) - DELETE existing line
                 if operation[0] in (0, 2):
                     raise UserError(_("Cannot add or delete raw material lines when manufacturing order is in Done state."))
-        
+
         # Cek juga untuk move_finished_ids
         if 'move_finished_ids' in vals and any(record.state == 'done' for record in self):
             move_operations = vals.get('move_finished_ids', [])
-            
+
             for operation in move_operations:
                 if operation[0] in (0, 2):
                     raise UserError(_("Cannot add or delete finished product lines when manufacturing order is in Done state."))
-        
+
         return super(MrpProductInherit, self).write(vals)
+
 
 class MrpBoMInherit(models.Model):
     _inherit = 'mrp.bom'
@@ -52,14 +54,15 @@ class MrpBoMInherit(models.Model):
         if 'bom_line_ids' in vals and any(record.active for record in self):
             # Analisis operasi yang dilakukan pada bom_line_ids
             line_operations = vals.get('bom_line_ids', [])
-            
+
             for operation in line_operations:
                 # (0, 0, values) - CREATE new line
                 # (2, id, 0) - DELETE existing line
                 if operation[0] in (0, 2):
                     raise UserError(_("Cannot add or delete BOM lines when Bill of Materials is active."))
-        
+
         return super(MrpBoMInherit, self).write(vals)
+
 
 class MrpUnbuild(models.Model):
     _inherit = 'mrp.unbuild'
@@ -73,13 +76,13 @@ class MrpUnbuild(models.Model):
         # Cek jika ada perubahan pada unbuild_line_ids dan status sudah done
         if 'unbuild_line_ids' in vals and any(record.state == 'done' for record in self):
             line_operations = vals.get('unbuild_line_ids', [])
-            
+
             for operation in line_operations:
                 # (0, 0, values) - CREATE new line
                 # (2, id, 0) - DELETE existing line
                 if operation[0] in (0, 2):
                     raise UserError(_("Cannot add or delete unbuild lines when unbuild order is in Done state."))
-        
+
         return super(MrpUnbuild, self).write(vals)
 
     def _generate_produce_moves(self):
@@ -149,17 +152,18 @@ class MrpUnbuildLine(models.Model):
         for record in self:
             if record.unbuild_id and record.unbuild_id.state == 'done':
                 raise UserError(_("Cannot modify unbuild lines when unbuild order is in Done state."))
-        
+
         return super(MrpUnbuildLine, self).write(vals)
-    
+
     def unlink(self):
         # Cek jika unbuild order terkait sudah done
         for record in self:
             if record.unbuild_id and record.unbuild_id.state == 'done':
                 raise UserError(_("Cannot delete unbuild lines when unbuild order is in Done state."))
-        
+
         return super(MrpUnbuildLine, self).unlink()
-    
+
+
 class StockMove(models.Model):
     _inherit = 'stock.move'
 
@@ -170,9 +174,9 @@ class StockMove(models.Model):
                (record.production_id and record.production_id.state == 'done') or \
                (record.unbuild_id and record.unbuild_id.state == 'done'):
                 raise UserError(_("Cannot modify stock moves linked to a done manufacturing or unbuild order."))
-        
+
         return super(StockMove, self).write(vals)
-    
+
     def unlink(self):
         # Cek jika manufacturing order terkait sudah done
         for record in self:
@@ -180,5 +184,5 @@ class StockMove(models.Model):
                (record.production_id and record.production_id.state == 'done') or \
                (record.unbuild_id and record.unbuild_id.state == 'done'):
                 raise UserError(_("Cannot delete stock moves linked to a done manufacturing or unbuild order."))
-        
+
         return super(StockMove, self).unlink()

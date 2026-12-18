@@ -44,7 +44,7 @@
     </record>
 
     <!-- Menambahkan menu di bawah Inventory -->
-    <menuitem 
+    <menuitem
         id="menu_barcode_config"
         name="Timbangan Configuration"
         action="action_barcode_config"

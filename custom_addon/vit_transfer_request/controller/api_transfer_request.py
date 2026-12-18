@@ -1,17 +1,19 @@
 import json
+import logging
+
 import pytz
 import werkzeug.exceptions
-from odoo import http, _, fields
-from odoo.http import request
+
+from odoo import _, fields, http
 from odoo.exceptions import ValidationError
+from odoo.http import request
+
 from odoo.addons.dev_pos.controller.api_utils import (
     check_authorization,
     paginate_records,
-    serialize_response,
     serialize_error_response,
+    serialize_response,
 )
-
-import logging
 
 _logger = logging.getLogger(__name__)
 
@@ -90,7 +92,7 @@ class TransferRequestAPI(http.Controller):
         except ValidationError:
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
@@ -156,7 +158,7 @@ class TransferRequestAPI(http.Controller):
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
@@ -202,7 +204,7 @@ class TransferRequestPATCH(http.Controller):
                     'code': 400,
                     'status': 'error',
                     'message': 'Invalid data: is_integrated must be a boolean',
-                    'id': return_id
+                    'id': return_id,
                 }
 
             transfer_request = env['transfer.request'].sudo().search([('id', '=', return_id)], limit=1)
@@ -212,7 +214,7 @@ class TransferRequestPATCH(http.Controller):
                     'code': 404,
                     'status': 'error',
                     'message': 'Transfer Request not found',
-                    'id': return_id
+                    'id': return_id,
                 }
 
             vals = {
@@ -229,7 +231,7 @@ class TransferRequestPATCH(http.Controller):
                 'code': 200,
                 'status': 'success',
                 'message': 'Transfer Request updated successfully',
-                'id': return_id
+                'id': return_id,
             }
 
         except Exception as e:
@@ -238,5 +240,5 @@ class TransferRequestPATCH(http.Controller):
                 'code': 500,
                 'status': 'error',
                 'message': str(e),
-                'id': return_id
+                'id': return_id,
             }

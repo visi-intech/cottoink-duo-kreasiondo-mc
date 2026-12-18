@@ -14,18 +14,18 @@
             <field name="available_in_pos" readonly="1"/>
             <field name="brand" readonly="1"/>
         </xpath>
-        
+
         <!-- Tambahkan field baru setelah product_tag_ids -->
         <xpath expr="//field[@name='product_tag_ids']" position="after">
             <field name="is_integrated" readonly="1"/>
             <field name="vit_is_discount"/>
             <field name="index_store" widget="many2many_tags" readonly="1"/>
         </xpath>
-      
+
         <field name="index_store" position="attributes">
           <attribute name="force_save">1</attribute>
         </field>
-        
+
         <!-- Tab Merchandise Category (ikut tampil di form product.product,
              karena product_normal_form_view turunan dari form ini) -->
         <xpath expr="//notebook" position="inside">

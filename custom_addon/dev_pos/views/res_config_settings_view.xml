@@ -10,7 +10,7 @@
                     <setting id="pricelist_configuration" string="Pricelist Configuration"
                         help="Enable POSVIT 2.0 Pricelist Configuration.">
                         <field name="pricelist_configuration"/>
-                        
+
                         <!-- Sub-settings container -->
                         <div class="content-group" invisible="not pricelist_configuration">
                             <div class="mt16 ms-4">
@@ -26,7 +26,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                
+
                                 <!-- Customer Group Pricelist Option -->
                                 <div class="o_setting_box">
                                     <div class="o_setting_left_pane">

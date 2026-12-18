@@ -1,17 +1,23 @@
 import json
+import logging
+import re
+
+import pytz
 import werkzeug.exceptions
+
+from odoo import _, fields, http
 from odoo.exceptions import ValidationError
-from odoo import http, _, fields
 from odoo.http import request
 from odoo.tools import html2plaintext
-import pytz
-import re
-import decimal
-from .api_utils import check_authorization, paginate_records, serialize_response, serialize_error_response
-from ..models.merchandise_category import MERCHANDISE_CATEGORY_PRODUCT_FIELDS
-import base64
 
-import logging
+from ..models.merchandise_category import MERCHANDISE_CATEGORY_PRODUCT_FIELDS
+from .api_utils import (
+    check_authorization,
+    paginate_records,
+    serialize_error_response,
+    serialize_response,
+)
+
 _logger = logging.getLogger(__name__)
 
 ALLOWED_ORIGINS = [
@@ -74,7 +80,7 @@ class GETMasterServer(http.Controller):
         type='http',
         auth='public',
         methods=['GET', 'OPTIONS'],
-        csrf=False
+        csrf=False,
     )
     def get_master_server(self, vit_config_server=None, vit_config_server_name=None, pageSize=200, page=1, **params):
 
@@ -91,7 +97,7 @@ class GETMasterServer(http.Controller):
                     "status": "Success",
                     "data": [],
                     "total_records": 0,
-                    "total_pages": 0
+                    "total_pages": 0,
                 }
                 response = request.make_json_response(response_data)
                 response.headers['Access-Control-Allow-Origin'] = allowed_origin()
@@ -112,7 +118,7 @@ class GETMasterServer(http.Controller):
                 'vit_config_server': s.vit_config_server or '',
                 'vit_config_server_name': s.vit_config_server_name or '',
                 'vit_config_url': s.vit_config_url or '',
-                'vit_config_db': s.vit_config_db or ''
+                'vit_config_db': s.vit_config_db or '',
             } for s in servers]
 
             total_pages = (total_records + pageSize - 1) // pageSize
@@ -122,9 +128,9 @@ class GETMasterServer(http.Controller):
                 "status": "Success",  # 🔑 KEY FIELD INI HARUS ADA
                 "data": data,
                 "total_records": total_records,
-                "total_pages": total_pages
+                "total_pages": total_pages,
             }
-            
+
             response = request.make_json_response(response_data)
             response.headers['Access-Control-Allow-Origin'] = allowed_origin()
             return response
@@ -134,19 +140,20 @@ class GETMasterServer(http.Controller):
             error_response = {
                 "status": "Error",
                 "message": str(e),
-                "data": []
+                "data": [],
             }
             response = request.make_json_response(error_response, status=500)
             response.headers['Access-Control-Allow-Origin'] = allowed_origin()
             return response
 
+
 class MasterCoupon(http.Controller):
     @http.route(
-        ['/api/master_coupon/'], 
-        type='http', 
-        auth='public', 
+        ['/api/master_coupon/'],
+        type='http',
+        auth='public',
         methods=['GET', 'OPTIONS'],  # ✅ Tambahkan OPTIONS
-        csrf=False
+        csrf=False,
     )
     def get_coupon(self, code=None, partner_id=None, pageSize=200, page=1, is_used=None, **params):
         """
@@ -154,11 +161,11 @@ class MasterCoupon(http.Controller):
         Jika code diberikan, return single coupon (untuk validasi)
         Jika tidak, return list dengan pagination
         """
-        
+
         # 🌐 Handle preflight request (OPTIONS)
         if request.httprequest.method == 'OPTIONS':
             return cors_response()
-        
+
         try:
             check_authorization()
 
@@ -167,7 +174,7 @@ class MasterCoupon(http.Controller):
                     "status": "Success",
                     "data": [],
                     "total_records": 0,
-                    "total_pages": 0
+                    "total_pages": 0,
                 }
                 response = request.make_json_response(response_data)
                 response.headers['Access-Control-Allow-Origin'] = allowed_origin()
@@ -201,27 +208,27 @@ class MasterCoupon(http.Controller):
                         'expiration_date': coupon.expiration_date.strftime('%Y-%m-%d') if coupon.expiration_date else '',
                         'program_id': {
                             'id': coupon.program_id.id,
-                            'name': coupon.program_id.name if coupon.program_id else ''
+                            'name': coupon.program_id.name if coupon.program_id else '',
                         } if coupon.program_id else None,
                         'partner_id': {
                             'id': coupon.partner_id.id,
-                            'name': coupon.partner_id.name if coupon.partner_id else ''
+                            'name': coupon.partner_id.name if coupon.partner_id else '',
                         } if coupon.partner_id else None,
                         'points': coupon.points or 0,
-                        'is_used': coupon.is_used if hasattr(coupon, 'is_used') else False
+                        'is_used': coupon.is_used if hasattr(coupon, 'is_used') else False,
                     })
-                
+
                 # ✅ Response dengan CORS headers
                 response_data = {
                     "status": "Success",
                     "data": data,
                     "total_records": total_records,
-                    "total_pages": 1
+                    "total_pages": 1,
                 }
                 response = request.make_json_response(response_data)
                 response.headers['Access-Control-Allow-Origin'] = allowed_origin()
                 return response
-            
+
             # Jika tidak filter by code, apply pagination
             pageSize = int(pageSize) if pageSize else 200
             coupons, total_records = paginate_records('loyalty.card', domain, pageSize, page)
@@ -236,14 +243,14 @@ class MasterCoupon(http.Controller):
                     'expiration_date': coupon.expiration_date.strftime('%Y-%m-%d') if coupon.expiration_date else '',
                     'program_id': {
                         'id': coupon.program_id.id,
-                        'name': coupon.program_id.name if coupon.program_id else ''
+                        'name': coupon.program_id.name if coupon.program_id else '',
                     } if coupon.program_id else None,
                     'partner_id': {
                         'id': coupon.partner_id.id,
-                        'name': coupon.partner_id.name if coupon.partner_id else ''
+                        'name': coupon.partner_id.name if coupon.partner_id else '',
                     } if coupon.partner_id else None,
                     'points': coupon.points or 0,
-                    'is_used': coupon.is_used if hasattr(coupon, 'is_used') else False
+                    'is_used': coupon.is_used if hasattr(coupon, 'is_used') else False,
                 })
 
             total_pages = (total_records + pageSize - 1) // pageSize
@@ -253,7 +260,7 @@ class MasterCoupon(http.Controller):
                 "status": "Success",
                 "data": data,
                 "total_records": total_records,
-                "total_pages": total_pages
+                "total_pages": total_pages,
             }
             response = request.make_json_response(response_data)
             response.headers['Access-Control-Allow-Origin'] = allowed_origin()
@@ -264,11 +271,12 @@ class MasterCoupon(http.Controller):
             error_response = {
                 "status": "Error",
                 "message": str(e),
-                "data": []
+                "data": [],
             }
             response = request.make_json_response(error_response, status=500)
             response.headers['Access-Control-Allow-Origin'] = allowed_origin()
             return response
+
 
 class MasterCouponPATCH(http.Controller):
     # Route type='http' TANPA parameter cors=: CORS bawaan Odoo (cors=...) otomatis menambah
@@ -319,32 +327,32 @@ class MasterCouponPATCH(http.Controller):
         try:
             # 🔐 Authentication
             config = request.env['setting.config'].sudo().search(
-                [('vit_config_server', '=', 'mc')], limit=1
+                [('vit_config_server', '=', 'mc')], limit=1,
             )
             if not config:
                 return {
-                    'status': "Error", 
-                    'code': 500, 
+                    'status': "Error",
+                    'code': 500,
                     'message': "Configuration not found.",
-                    'updated': []
+                    'updated': [],
                 }
 
             uid = request.session.authenticate(
                 request.session.db,
                 config.vit_config_username,
-                config.vit_config_password_api
+                config.vit_config_password_api,
             )
             if not uid:
                 return {
-                    'status': "Error", 
-                    'code': 401, 
+                    'status': "Error",
+                    'code': 401,
                     'message': "Authentication failed.",
-                    'updated': []
+                    'updated': [],
                 }
 
             # 🔄 JSON input (sudah di-parse oleh update_master_coupon_http)
             _logger.info(f"📥 PATCH Request received: {json_data}")
-            
+
             items = json_data.get('items')
 
             if isinstance(items, dict):
@@ -354,7 +362,7 @@ class MasterCouponPATCH(http.Controller):
                     'status': 'Error',
                     'code': 400,
                     'message': "'items' must be a list or object.",
-                    'updated': []
+                    'updated': [],
                 }
 
             updated, errors = [], []
@@ -368,40 +376,40 @@ class MasterCouponPATCH(http.Controller):
                     if not coupon_code:
                         errors.append({
                             'code': None,
-                            'error': "Missing coupon code"
+                            'error': "Missing coupon code",
                         })
                         continue
 
                     if is_used is None:
                         errors.append({
                             'code': coupon_code,
-                            'error': "Missing is_used field"
+                            'error': "Missing is_used field",
                         })
                         continue
 
                     if not isinstance(is_used, bool):
                         errors.append({
                             'code': coupon_code,
-                            'error': "is_used must be a boolean (true/false)"
+                            'error': "is_used must be a boolean (true/false)",
                         })
                         continue
 
                     # 🔍 Find coupon by code
                     coupon = request.env['loyalty.card'].sudo().search(
-                        [('code', '=', coupon_code)], limit=1
+                        [('code', '=', coupon_code)], limit=1,
                     )
-                    
+
                     if not coupon:
                         errors.append({
                             'code': coupon_code,
-                            'error': "Coupon not found."
+                            'error': "Coupon not found.",
                         })
                         continue
 
                     # ✏️ Update hanya field is_used
                     coupon.sudo().write({
                         'is_used': is_used,
-                        'write_uid': uid
+                        'write_uid': uid,
                     })
 
                     _logger.info(f"✅ Coupon updated: code={coupon.code}, is_used={coupon.is_used}")
@@ -409,14 +417,14 @@ class MasterCouponPATCH(http.Controller):
                     updated.append({
                         'id': coupon.id,
                         'code': coupon.code,
-                        'is_used': coupon.is_used if hasattr(coupon, 'is_used') else False
+                        'is_used': coupon.is_used if hasattr(coupon, 'is_used') else False,
                     })
 
                 except Exception as e:
                     _logger.error(f"❌ Error updating coupon: {str(e)}")
                     errors.append({
                         'code': data.get('code'),
-                        'error': f"Exception: {str(e)}"
+                        'error': f"Exception: {str(e)}",
                     })
 
             # ✅ Return structured response
@@ -424,9 +432,9 @@ class MasterCouponPATCH(http.Controller):
                 'status': 'Success' if not errors else 'Partial Success',
                 'code': 200 if not errors else 207,
                 'updated': updated,
-                'errors': errors
+                'errors': errors,
             }
-            
+
             _logger.info(f"📤 PATCH Response: {response_data}")
             return response_data
 
@@ -434,10 +442,11 @@ class MasterCouponPATCH(http.Controller):
             _logger.error(f"❌ Fatal error in update_master_coupon: {str(e)}")
             return {
                 'status': 'Error',
-                'code': 500, 
+                'code': 500,
                 'message': str(e),
-                'updated': []
+                'updated': [],
             }
+
 
 class GETEmployee(http.Controller):
     @http.route(['/api/hr_employee/'], type='http', auth='public', methods=['GET'], csrf=False)
@@ -498,6 +507,7 @@ class GETEmployee(http.Controller):
         except Exception as e:
             return serialize_error_response(str(e))
 
+
 class PaymentAPI(http.Controller):
     @http.route(['/api/payment_invoice/'], type='http', auth='public', methods=['GET'], csrf=False)
     def get_payment_invoices(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, **params):
@@ -549,7 +559,7 @@ class PaymentAPI(http.Controller):
 
                 # Get location details from picking milik order ini
                 picking = order_pos.picking_ids[:1] or request.env['stock.picking'].sudo().search([
-                    ('origin', '=', order_pos.name)
+                    ('origin', '=', order_pos.name),
                 ], limit=1)
 
                 location_id = picking.location_id.id if picking else False
@@ -601,14 +611,14 @@ class PaymentAPI(http.Controller):
         except ValidationError:
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
         except Exception as e:
             return serialize_error_response(str(e))
 
-        
+
 class PaymentReturnCreditMemoAPI(http.Controller):
     @http.route(['/api/payment_creditmemo/'], type='http', auth='public', methods=['GET'], csrf=False)
     def get_payment_credit_memo(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, **params):
@@ -622,7 +632,7 @@ class PaymentReturnCreditMemoAPI(http.Controller):
             domain = [
                 ('move_type', '=', 'out_refund'),
                 ('state', '=', 'posted'),
-                ('payment_state', 'in', ['paid', 'in_payment', 'reversed', 'partial'])
+                ('payment_state', 'in', ['paid', 'in_payment', 'reversed', 'partial']),
             ]
 
             if q:
@@ -637,7 +647,7 @@ class PaymentReturnCreditMemoAPI(http.Controller):
                 created_date_to = fields.Date.from_string(createdDateTo) if createdDateTo else fields.Date.today()
                 domain += [
                     ('create_date', '>=', created_date_from.strftime(date_format)),
-                    ('create_date', '<=', created_date_to.strftime(date_format))
+                    ('create_date', '<=', created_date_to.strftime(date_format)),
                 ]
 
             # Ambil data credit memo (account.move)
@@ -660,7 +670,7 @@ class PaymentReturnCreditMemoAPI(http.Controller):
 
                 # Get location details from picking milik order ini
                 picking = order_pos.picking_ids[:1] or request.env['stock.picking'].sudo().search([
-                    ('origin', '=', order_pos.name)
+                    ('origin', '=', order_pos.name),
                 ], limit=1)
 
                 location_id = picking.location_dest_id.id if picking else False
@@ -699,7 +709,7 @@ class PaymentReturnCreditMemoAPI(http.Controller):
                         'payment_method_pos': payment_line.payment_method_id.name,
                         'mdr': payment_line.payment_method_id.mdr,
                         'payment_method_journal_id': payment_line.payment_method_id.journal_id.inbound_payment_method_line_ids.payment_method_id.id,
-                        'payment_method_journal_name': payment_line.payment_method_id.journal_id.inbound_payment_method_line_ids.payment_method_id.name
+                        'payment_method_journal_name': payment_line.payment_method_id.journal_id.inbound_payment_method_line_ids.payment_method_id.name,
                     }
                     data_credit_memo.append(payments_data)
 
@@ -712,7 +722,7 @@ class PaymentReturnCreditMemoAPI(http.Controller):
         except ValidationError:
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
@@ -720,7 +730,6 @@ class PaymentReturnCreditMemoAPI(http.Controller):
             return serialize_error_response(str(e))
 
 
-      
 class MasterUoMAPI(http.Controller):
     @http.route(['/api/master_uom/'], type='http', auth='public', methods=['GET'], csrf=False)
     def master_UoM_get(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, **params):
@@ -769,7 +778,7 @@ class MasterUoMAPI(http.Controller):
                     'uom_type': uom.uom_type,
                     'active': uom.active,
                     'create_date': str(uom.create_date),
-                    'rounding': uom.rounding,    
+                    'rounding': uom.rounding,
                 }
                 data_uom_data.append(uoms_data)
 
@@ -779,17 +788,18 @@ class MasterUoMAPI(http.Controller):
             total_pages = (total_records + pageSize - 1) // pageSize
 
             return serialize_response(data_uom_data, total_records, total_pages)
-        
+
         except ValidationError as ve:
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
         except Exception as e:
             return serialize_error_response(str(e))
+
 
 class MasterMappingGRGIType(http.Controller):
     @http.route(['/api/master_stock_type/'], type='http', auth='public', methods=['GET'], csrf=False)
@@ -839,7 +849,7 @@ class MasterMappingGRGIType(http.Controller):
                     'id': rec.id,
                     'type_name': rec.type_name,
                     'type_code': rec.type_code,
-                    'created_date': create_date_jakarta
+                    'created_date': create_date_jakarta,
                 }
                 data_type_data.append(uoms_data)
 
@@ -849,17 +859,18 @@ class MasterMappingGRGIType(http.Controller):
             total_pages = (total_records + pageSize - 1) // pageSize
 
             return serialize_response(data_type_data, total_records, total_pages)
-        
+
         except ValidationError as ve:
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
         except Exception as e:
             return serialize_error_response(str(e))
+
 
 class MasterCurrencyAPI(http.Controller):
     @http.route(['/api/master_currency/'], type='http', auth='public', methods=['GET'], csrf=False)
@@ -924,18 +935,19 @@ class MasterCurrencyAPI(http.Controller):
             total_pages = (total_records + pageSize - 1) // pageSize
 
             return serialize_response(data_currency_data, total_records, total_pages)
-        
+
         except ValidationError as ve:
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
         except Exception as e:
             return serialize_error_response(str(e))
-              
+
+
 class MasterCategoryItem(http.Controller):
     @http.route(['/api/item_category/'], type='http', auth='public', methods=['GET'], csrf=False)
     def master_category_item_get(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, **params):
@@ -1010,18 +1022,19 @@ class MasterCategoryItem(http.Controller):
             total_pages = (total_records + pageSize - 1) // pageSize
 
             return serialize_response(data_category_data, total_records, total_pages)
-        
+
         except ValidationError as ve:
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
+
 class MasterPoSCategoryItem(http.Controller):
     @http.route(['/api/pos_category/'], type='http', auth='public', methods=['GET'], csrf=False)
     def master_pos_category_item_get(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, **params):
@@ -1078,18 +1091,19 @@ class MasterPoSCategoryItem(http.Controller):
             total_pages = (total_records + pageSize - 1) // pageSize
 
             return serialize_response(data_category_data, total_records, total_pages)
-        
+
         except ValidationError as ve:
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
+
 class MasterCustomerAPI(http.Controller):
     @http.route(['/api/master_customer/'], type='http', auth='public', methods=['GET'], csrf=False)
     def master_customer_get(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, **params):
@@ -1113,7 +1127,7 @@ class MasterCustomerAPI(http.Controller):
 
                 domain += [('create_date', '>=', created_date_from.strftime(date_format)),
                         ('create_date', '<=', created_date_to.strftime(date_format))]
-            
+
             # Fix: Properly handle is_integrated filter
             if is_integrated is not None:
                 is_integrated_bool = str(is_integrated).lower() == 'true'
@@ -1128,14 +1142,14 @@ class MasterCustomerAPI(http.Controller):
 
             data_master_customer = []
             jakarta_tz = pytz.timezone('Asia/Jakarta')
-            
+
             for customer in customers_data:
                 create_date_utc = customer.create_date
                 create_date_jakarta = pytz.utc.localize(create_date_utc).astimezone(jakarta_tz)
-                
+
                 # Fix: Ensure customer_code is always a string or proper value
                 customer_code = customer.customer_code if customer.customer_code else ""
-                
+
                 customer_data = {
                     'id': customer.id,
                     'create_date': str(create_date_jakarta),
@@ -1159,24 +1173,25 @@ class MasterCustomerAPI(http.Controller):
                     'property_stock_customer_id': customer.property_stock_customer.id if customer.property_stock_customer else None,
                     'property_stock_customer': customer.property_stock_customer.name if customer.property_stock_customer else "",
                     'property_stock_supplier_id': customer.property_stock_supplier.id if customer.property_stock_supplier else None,
-                    'property_stock_supplier': customer.property_stock_supplier.name if customer.property_stock_supplier else ""
+                    'property_stock_supplier': customer.property_stock_supplier.name if customer.property_stock_supplier else "",
                 }
                 data_master_customer.append(customer_data)
 
             total_pages = (total_records + pageSize - 1) // pageSize
 
             return serialize_response(data_master_customer, total_records, total_pages)
-        
+
         except ValidationError as ve:
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
+
 class MasterLocationAPI(http.Controller):
     @http.route(['/api/master_location/'], type='http', auth='public', methods=['GET'], csrf=False)
     def master_location_get(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, **params):
@@ -1232,7 +1247,7 @@ class MasterLocationAPI(http.Controller):
                     'replenish_location': location.replenish_location,
                     'last_inventory_date': str(location.last_inventory_date),
                     'next_inventory_date': str(location.next_inventory_date),
-                    
+
                 }
                 data_master_location.append(locations_data)
 
@@ -1242,18 +1257,19 @@ class MasterLocationAPI(http.Controller):
             total_pages = (total_records + pageSize - 1) // pageSize
 
             return serialize_response(data_master_location, total_records, total_pages)
-        
+
         except ValidationError as ve:
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
+
 class MasterOperationType(http.Controller):
     @http.route(['/api/master_operation_type/'], type='http', auth='public', methods=['GET'], csrf=False)
     def master_operation_type_get(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1,
@@ -1297,7 +1313,7 @@ class MasterOperationType(http.Controller):
 
             if createdDateFrom or createdDateTo:
                 created_date_from = fields.Date.from_string(createdDateFrom) if createdDateFrom else fields.Date.today()
-                created_date_to   = fields.Date.from_string(createdDateTo)   if createdDateTo   else fields.Date.today()
+                created_date_to = fields.Date.from_string(createdDateTo) if createdDateTo else fields.Date.today()
                 domain += [
                     ('create_date', '>=', created_date_from.strftime(date_format)),
                     ('create_date', '<=', created_date_to.strftime(date_format)),
@@ -1317,12 +1333,12 @@ class MasterOperationType(http.Controller):
             location_ids = location_data.ids
 
             warehouses = request.env['stock.warehouse'].sudo().search([
-                ('lot_stock_id', 'in', location_ids)
+                ('lot_stock_id', 'in', location_ids),
             ])
             warehouse_by_loc = {wh.lot_stock_id.id: wh for wh in warehouses}
 
             picking_types = request.env['stock.picking.type'].sudo().search([
-                ('default_location_src_id', 'in', location_ids)
+                ('default_location_src_id', 'in', location_ids),
             ])
             picking_types_by_loc = {}
             for pt in picking_types:
@@ -1337,7 +1353,7 @@ class MasterOperationType(http.Controller):
 
                 wh = warehouse_by_loc.get(loc.id)
                 warehouse_info = {
-                    'warehouse_id'  : wh.id   if wh else None,
+                    'warehouse_id': wh.id if wh else None,
                     'warehouse_name': wh.name if wh else "",
                     'warehouse_code': wh.code if wh else "",
                 }
@@ -1345,7 +1361,7 @@ class MasterOperationType(http.Controller):
                 pts = picking_types_by_loc.get(loc.id, [])
                 operation_types = [
                     {
-                        'operation_type_id'  : pt.id,
+                        'operation_type_id': pt.id,
                         'operation_type_name': pt.name,
                         'operation_type_code': pt.code,
                     }
@@ -1353,15 +1369,15 @@ class MasterOperationType(http.Controller):
                 ]
 
                 data_master_location.append({
-                    'id'            : loc.id,
-                    'name'          : loc.complete_name,
-                    'active'        : loc.active,
-                    'create_date'   : str(create_date_jakarta),
-                    'location_id'   : loc.location_id.id   if loc.location_id else None,
-                    'location'      : loc.location_id.name if loc.location_id else "",
-                    'usage'         : loc.usage,
-                    'company_id'    : loc.company_id.id    if loc.company_id  else None,
-                    'company_name'  : loc.company_id.name  if loc.company_id  else "",
+                    'id': loc.id,
+                    'name': loc.complete_name,
+                    'active': loc.active,
+                    'create_date': str(create_date_jakarta),
+                    'location_id': loc.location_id.id if loc.location_id else None,
+                    'location': loc.location_id.name if loc.location_id else "",
+                    'usage': loc.usage,
+                    'company_id': loc.company_id.id if loc.company_id else None,
+                    'company_name': loc.company_id.name if loc.company_id else "",
                     **warehouse_info,
                     'operation_types': operation_types,
                 })
@@ -1372,10 +1388,11 @@ class MasterOperationType(http.Controller):
         except ValidationError:
             return http.Response(
                 json.dumps({'error': 'One or more required parameters are missing.', 'status': 500}),
-                content_type='application/json', status=500
+                content_type='application/json', status=500,
             )
         except Exception as e:
             return serialize_error_response(str(e))
+
 
 class MasterProductItemAPI(http.Controller):
     @http.route(['/api/master_item/'], type='http', auth='public', methods=['GET'], csrf=False)
@@ -1398,29 +1415,29 @@ class MasterProductItemAPI(http.Controller):
                 created_date_to = fields.Date.from_string(createdDateTo) if createdDateTo else fields.Date.today()
                 domain += [
                     ('create_date', '>=', created_date_from.strftime(date_format)),
-                    ('create_date', '<=', created_date_to.strftime(date_format))
+                    ('create_date', '<=', created_date_to.strftime(date_format)),
                 ]
-                
+
             if is_integrated is not None:
                 is_integrated_bool = str(is_integrated).lower() == 'true'
                 domain.append(('is_integrated', '=', is_integrated_bool))
 
             # Calculate offset for pagination
             offset = (page - 1) * pageSize
-            
+
             # Get total count first (efficient)
             ProductTemplate = request.env['product.template'].sudo()
             total_records = ProductTemplate.search_count(domain)
-            
+
             if total_records == 0:
                 return serialize_response([], 0, 0)
 
             # Fetch only required page with prefetch
             product_data = ProductTemplate.search(
-                domain, 
-                limit=pageSize, 
+                domain,
+                limit=pageSize,
                 offset=offset,
-                order='id desc'  # Add explicit ordering for consistency
+                order='id desc',  # Add explicit ordering for consistency
             )
 
             # Prefetch related fields to avoid N+1 queries
@@ -1433,13 +1450,13 @@ class MasterProductItemAPI(http.Controller):
 
             # Prepare timezone conversion once
             jakarta_tz = pytz.timezone('Asia/Jakarta')
-            
+
             # Build response data
             data_master_product = []
             for product in product_data:
                 # Convert timezone
                 create_date_jakarta = pytz.utc.localize(product.create_date).astimezone(jakarta_tz)
-                
+
                 # Use list comprehension (faster than loops)
                 product_dict = {
                     'id': product.id,
@@ -1465,7 +1482,7 @@ class MasterProductItemAPI(http.Controller):
                     'vit_item_kel': product.vit_item_kel,
                     'vit_item_type': product.vit_item_type,
                     'vit_item_brand': product.brand,
-                    'brand': product.brand
+                    'brand': product.brand,
                 }
                 # Merchandise Category (Many2one + nilai related dari master)
                 merch = product.vit_merchandise_category_id
@@ -1477,17 +1494,18 @@ class MasterProductItemAPI(http.Controller):
             total_pages = (total_records + pageSize - 1) // pageSize
 
             return serialize_response(data_master_product, total_records, total_pages)
-        
+
         except ValidationError as ve:
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
+
 class MasterStockTypeAPI(http.Controller):
     @http.route(['/api/master_type/'], type='http', auth='public', methods=['GET'], csrf=False)
     def master_type_get(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, **params):
@@ -1542,23 +1560,24 @@ class MasterStockTypeAPI(http.Controller):
             total_pages = (total_records + pageSize - 1) // pageSize
 
             return serialize_response(data_master_type, total_records, total_pages)
-        
+
         except ValidationError as ve:
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
         except Exception as e:
             return serialize_error_response(str(e))
-       
+
+
 class MasterPricelistAPI(http.Controller):
     @http.route(['/api/master_pricelist/'], type='http', auth='public', methods=['GET'], csrf=False)
     def get_pricelists(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, **params):
         try:
             check_authorization()
-            
+
             if int(page) == 0:
                 return serialize_response([], 0, 0)
 
@@ -1578,7 +1597,7 @@ class MasterPricelistAPI(http.Controller):
 
                     domain += [('create_date', '>=', created_date_from.strftime(date_format)),
                           ('create_date', '<=', created_date_to.strftime(date_format))]
-                    
+
                 if is_integrated is not None:
                     is_integrated_bool = str(is_integrated).lower() == 'true'
                     domain += [('is_integrated', '=', is_integrated_bool)]
@@ -1601,7 +1620,7 @@ class MasterPricelistAPI(http.Controller):
                     'name': order.name,
                     'currency_id': order.currency_id.id,
                     'create_date': str(order.create_date),
-                    'is_integrated': order.is_integrated
+                    'is_integrated': order.is_integrated,
                 }
                 data_pricelists.append(order_data)
 
@@ -1616,7 +1635,7 @@ class MasterPricelistAPI(http.Controller):
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
@@ -1636,7 +1655,7 @@ class MasterPricelistAPI(http.Controller):
             pricelist_name = pricelists.name
             currency_id = pricelists.currency_id.id
             currency = pricelists.currency_id.name
-            
+
             jakarta_tz = pytz.timezone('Asia/Jakarta')
             create_date_utc = pricelists.create_date
             create_date_jakarta = pytz.utc.localize(create_date_utc).astimezone(jakarta_tz)
@@ -1655,7 +1674,7 @@ class MasterPricelistAPI(http.Controller):
                 def remove_currency_symbol(price):
                     # Menggunakan regular expression untuk menghapus karakter non-digit
                     return re.sub(r'[^\d.]', '', str(price))
-      
+
                 line_data = {
                     'line_number': line_number,
                     'id': line.id,
@@ -1666,10 +1685,9 @@ class MasterPricelistAPI(http.Controller):
                     'min_quantity': line.min_quantity,
                     'price': remove_currency_symbol(line.price),
                     'date_start': date_start,
-                    'date_end': date_end
+                    'date_end': date_end,
                 }
                 data_currency_lines.append(line_data)
-
 
             response_data = {
                 'status': 200,
@@ -1678,16 +1696,17 @@ class MasterPricelistAPI(http.Controller):
                 'currency_id': currency_id,
                 'currency_name': currency,
                 'create_date': created_date,
-                'items': data_currency_lines
+                'items': data_currency_lines,
             }
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
             return serialize_error_response(str(e))
+
 
 class SaleOrderAPI(http.Controller):
     @http.route(['/api/sale_order/'], type='http', auth='public', methods=['GET'], csrf=False)
@@ -1697,7 +1716,7 @@ class SaleOrderAPI(http.Controller):
 
             # if not q and (not createdDateFrom or not createdDateTo or not pageSize or not page):
             #     raise ValidationError("One or more required parameters are missing.")
-            
+
             if int(page) == 0:
                 return serialize_response([], 0, 0)
 
@@ -1720,7 +1739,7 @@ class SaleOrderAPI(http.Controller):
                     domain += [('create_date', '>=', created_date_from.strftime(date_format)),
                           ('create_date', '<=', created_date_to.strftime(date_format)),
                           ('state', '=', 'sale')]
-                    
+
                 if is_integrated is not None:
                     is_integrated_bool = str(is_integrated).lower() == 'true'
                     domain += [('is_integrated', '=', is_integrated_bool)]
@@ -1748,7 +1767,7 @@ class SaleOrderAPI(http.Controller):
                     'validity_date': str(order.validity_date),
                     'date_order': str(order.date_order),
                     'state': order.state,
-                    'is_integrated': order.is_integrated
+                    'is_integrated': order.is_integrated,
                 }
                 data_sale_orders.append(order_data)
 
@@ -1763,7 +1782,7 @@ class SaleOrderAPI(http.Controller):
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
@@ -1782,12 +1801,12 @@ class SaleOrderAPI(http.Controller):
             sale_order_lines = sale_order.order_line
             customer_name = sale_order.partner_id.name
             customer_id = sale_order.partner_id.id
-            
+
             jakarta_tz = pytz.timezone('Asia/Jakarta')
             create_date_utc = sale_order.create_date
             create_date_jakarta = pytz.utc.localize(create_date_utc).astimezone(jakarta_tz)
             created_date = str(create_date_jakarta)
-            
+
             date_order = str(sale_order.date_order)
             validity_date = str(sale_order.validity_date)
             amount_total = sale_order.amount_total
@@ -1808,7 +1827,6 @@ class SaleOrderAPI(http.Controller):
                 }
                 data_sale_order_lines.append(line_data)
 
-
             response_data = {
                 'status': 200,
                 'message': 'success',
@@ -1819,17 +1837,18 @@ class SaleOrderAPI(http.Controller):
                 'date_order': date_order,
                 'validity_date': validity_date,
                 'items': data_sale_order_lines,
-                'amount_total': amount_total
+                'amount_total': amount_total,
             }
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
+
 class POSOrder(http.Controller):
     @http.route(['/api/pos_order/'], type='http', auth='public', methods=['GET'], csrf=False)
     def get_pos_order(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, **params):
@@ -1861,7 +1880,7 @@ class POSOrder(http.Controller):
                     domain += [('create_date', '>=', created_date_from.strftime(date_format)),
                           ('create_date', '<=', created_date_to.strftime(date_format)),
                           ('state', '=', 'done')]
-                    
+
                 if is_integrated is not None:
                     is_integrated_bool = str(is_integrated).lower() == 'true'
                     domain += [('is_integrated', '=', is_integrated_bool)]
@@ -1890,7 +1909,7 @@ class POSOrder(http.Controller):
                     'session': order.session_id.name,
                     'user_id': order.user_id.id,
                     'user': order.user_id.name,
-                    'is_integrated': order.is_integrated
+                    'is_integrated': order.is_integrated,
                 }
                 data_invoice_orders.append(order_data)
 
@@ -1903,7 +1922,7 @@ class POSOrder(http.Controller):
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
     @http.route(['/api/pos_order_line/<int:order_id>'], type='http', auth='public', methods=['GET'], csrf=False)
     def get_pos_order_lines(self, order_id, **params):
         try:
@@ -1949,25 +1968,26 @@ class POSOrder(http.Controller):
                 'doc_num': doc_num,
                 'customer_id': customer_id,
                 'customer_name': customer_name,
-                'date' : date,
-                'session_id' : session_id,
-                'session' : session,
-                'user_id' : user_id,
-                'user' : user,
-                'order_line': data_pos_order_lines
+                'date': date,
+                'session_id': session_id,
+                'session': session,
+                'user_id': user_id,
+                'user': user,
+                'order_line': data_pos_order_lines,
             }
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
             return serialize_error_response(str(e))
 
+
 class UnbuildOrder(http.Controller):
     @http.route(['/api/unbuild_order/'], type='http', auth='public', methods=['GET'], csrf=False)
-    def get_unbuild_order(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None,**params):
+    def get_unbuild_order(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, **params):
         try:
             check_authorization()
 
@@ -1980,7 +2000,6 @@ class UnbuildOrder(http.Controller):
             if q:
                 domain += [('name', 'ilike', str(q)), ('state', '=', 'done')]
 
-
             if createdDateFrom or createdDateTo:
                 created_date_from = fields.Date.from_string(createdDateFrom) if createdDateFrom else fields.Date.today()
                 created_date_to = fields.Date.from_string(createdDateTo) if createdDateTo else fields.Date.today()
@@ -1988,7 +2007,7 @@ class UnbuildOrder(http.Controller):
                 domain += [('create_date', '>=', created_date_from.strftime(date_format)),
                            ('create_date', '<=', created_date_to.strftime(date_format)),
                            ('state', '=', 'done')]
-                
+
             if is_integrated is not None:
                 is_integrated_bool = str(is_integrated).lower() == 'true'
                 domain += [('is_integrated', '=', is_integrated_bool)]
@@ -2016,7 +2035,7 @@ class UnbuildOrder(http.Controller):
                     'location_dest': order.location_dest_id.complete_name,
                     'create_date': str(create_date_jakarta),
                     'state': order.state,
-                    'is_integrated': order.is_integrated
+                    'is_integrated': order.is_integrated,
                 }
                 data_unbuild_order.append(order_data)
 
@@ -2028,7 +2047,7 @@ class UnbuildOrder(http.Controller):
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
@@ -2080,20 +2099,21 @@ class UnbuildOrder(http.Controller):
                 'location_dest_id': unbuild_order.location_dest_id.id,
                 'location_dest': unbuild_order.location_dest_id.complete_name,
                 'create_date': str(create_date_jakarta),
-                'unbuild_lines': data_unbuild_order_lines
+                'unbuild_lines': data_unbuild_order_lines,
             }
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
+
 class ManufacturingOrderAPI(http.Controller):
     @http.route(['/api/manufacture_order/'], type='http', auth='public', methods=['GET'], csrf=False)
-    def get_manufacturing_order(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None,**params):
+    def get_manufacturing_order(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, **params):
         try:
             check_authorization()
 
@@ -2113,7 +2133,7 @@ class ManufacturingOrderAPI(http.Controller):
                 domain += [('create_date', '>=', created_date_from.strftime(date_format)),
                            ('create_date', '<=', created_date_to.strftime(date_format)),
                            ('picking_type_id.name', '=', 'Manufacturing'), ('state', '=', 'done')]
-                
+
             if is_integrated is not None:
                 is_integrated_bool = str(is_integrated).lower() == 'true'
                 domain += [('is_integrated', '=', is_integrated_bool)]
@@ -2146,7 +2166,7 @@ class ManufacturingOrderAPI(http.Controller):
                     'start_date': str(order.date_start),
                     'end_date': str(order.date_finished),
                     'create_date': str(create_date_jakarta),
-                    'is_integrated': order.is_integrated
+                    'is_integrated': order.is_integrated,
                 }
                 data_manufacture_order.append(order_data)
 
@@ -2158,7 +2178,7 @@ class ManufacturingOrderAPI(http.Controller):
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
@@ -2173,7 +2193,7 @@ class ManufacturingOrderAPI(http.Controller):
             manufacture_order = request.env['mrp.production'].sudo().browse(order_id)
             if not manufacture_order:
                 raise werkzeug.exceptions.NotFound(_("Manufacturing order not found"))
-            
+
             # Ensure the order is a 'Return' type
             if manufacture_order.picking_type_id.name != 'Manufacturing':
                 raise werkzeug.exceptions.NotFound(_("Manufacturing is not a Manufacturing"))
@@ -2184,7 +2204,7 @@ class ManufacturingOrderAPI(http.Controller):
             product = manufacture_order.product_id.name,
             quantity = manufacture_order.product_qty,
             bom_id = manufacture_order.bom_id.id,
-            bom =  manufacture_order.bom_id.product_tmpl_id.name,
+            bom = manufacture_order.bom_id.product_tmpl_id.name,
             location_id = manufacture_order.location_src_id.id
             location = manufacture_order.location_src_id.complete_name
             location_dest_id = manufacture_order.location_dest_id.id
@@ -2215,7 +2235,7 @@ class ManufacturingOrderAPI(http.Controller):
                     'to_consume_qty': line.product_uom_qty,
                     'quantity': line.quantity,
                     'product_uom': line.product_uom.name,
-                    'picked': line.picked
+                    'picked': line.picked,
                 }
                 data_manufacture_order_lines.append(line_data)
 
@@ -2237,17 +2257,18 @@ class ManufacturingOrderAPI(http.Controller):
                 'created_date': created_date,
                 'start_date': start_date,
                 'end_date': end_date,
-                'items': data_manufacture_order_lines
+                'items': data_manufacture_order_lines,
             }
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
+
 class InvoiceOrder(http.Controller):
     @http.route(['/api/invoice_order/'], type='http', auth='public', methods=['GET'], csrf=False)
     def get_invoices_order(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, **params):
@@ -2347,14 +2368,14 @@ class InvoiceOrder(http.Controller):
                 ('state', '=', 'posted'),
                 ('payment_state', '=', 'paid'),
                 ('move_type', '=', 'out_invoice'),
-                ('partner_id.customer_code', '!=', False)
+                ('partner_id.customer_code', '!=', False),
             ], limit=1)
 
             if not invoicing:
                 return werkzeug.wrappers.Response(
                     status=404,
                     content_type='application/json; charset=utf-8',
-                    response=json.dumps({'status': 404, 'message': 'Invoice Order not found'})
+                    response=json.dumps({'status': 404, 'message': 'Invoice Order not found'}),
                 )
 
             invoice_lines = invoicing.invoice_line_ids
@@ -2377,28 +2398,28 @@ class InvoiceOrder(http.Controller):
             pos_salesperson_queue = {}
             for pos_line in invoicing.pos_order_ids.lines:
                 pos_salesperson_queue.setdefault(pos_line.product_id.id, []).append(pos_line.user_id)
-            
+
             _logger.info(f"=== Starting to process {len(invoice_lines)} invoice lines for invoice {invoicing.name} ===")
-            
+
             for line in invoice_lines:
                 try:
                     _logger.info(f"Checking line {line.id}: product={line.product_id.default_code if line.product_id else 'NO_PRODUCT'}, qty={line.quantity}, price={line.price_unit}, display_type={line.display_type if hasattr(line, 'display_type') else 'N/A'}")
-                    
+
                     # Skip line yang bukan produk (tidak ada product_id)
                     if not line.product_id:
                         _logger.info(f"Skipping line {line.id} - no product_id")
                         continue
-                    
+
                     # Skip hanya jika quantity 0
                     if line.quantity == 0:
                         _logger.info(f"Skipping line {line.id} - quantity is 0")
                         continue
-                    
+
                     line_number += 1
 
                     # Inisialisasi variabel location
                     location_id = location = location_dest_id = location_dest = None
-                    
+
                     # Cek tipe produk - gunakan detailed_type atau type sebagai fallback
                     product_type = 'product'  # default
                     try:
@@ -2408,11 +2429,11 @@ class InvoiceOrder(http.Controller):
                             product_type = line.product_id.type
                     except Exception as type_error:
                         _logger.warning(f"Error getting product type for line {line.id}: {str(type_error)}")
-                    
+
                     is_service = product_type in ['service', 'consu']  # consu juga tidak punya stock move
-                    
+
                     _logger.info(f"Processing line {line.id}: product={line.product_id.default_code}, type={product_type}, is_service={is_service}, qty={line.quantity}")
-                    
+
                     # Cari location - wrap dalam try-catch
                     try:
                         if not is_service:
@@ -2420,7 +2441,7 @@ class InvoiceOrder(http.Controller):
                             pickings = request.env['stock.picking'].sudo().search([
                                 ('pos_order_id', '=', invoicing.pos_order_ids[0].id if invoicing.pos_order_ids else False),
                                 ('origin', '=', invoicing.ref),
-                                ('move_ids_without_package.product_id', '=', line.product_id.id)
+                                ('move_ids_without_package.product_id', '=', line.product_id.id),
                             ], limit=1)
 
                             if pickings:
@@ -2442,20 +2463,20 @@ class InvoiceOrder(http.Controller):
                             # 1. Tetap cari di stock.picking untuk location_id dan location_dest_id
                             # 2. Gunakan vit_pos_store untuk location dan location_dest (string)
                             _logger.info(f"Line {line.id} is SERVICE type, processing location")
-                            
+
                             # Cari picking dulu untuk dapat location_id
                             pickings = request.env['stock.picking'].sudo().search([
                                 ('pos_order_id', '=', invoicing.pos_order_ids[0].id if invoicing.pos_order_ids else False),
-                                ('origin', '=', invoicing.ref)
+                                ('origin', '=', invoicing.ref),
                             ], limit=1)
-                            
+
                             if pickings:
                                 # location_id selalu lokasi /Stock (picking retur tidak dibalik)
                                 src, dest = _stock_location_first(pickings.location_id, pickings.location_dest_id)
                                 location_id = src.id
                                 location_dest_id = dest.id
                                 _logger.info(f"Service line {line.id}: Found picking with location_id {location_id}")
-                            
+
                             # Gunakan vit_pos_store untuk location name
                             if invoicing.pos_order_ids:
                                 pos_order = invoicing.pos_order_ids[0]
@@ -2464,12 +2485,12 @@ class InvoiceOrder(http.Controller):
                                     location = pos_order.vit_pos_store
                                     location_dest = pos_order.vit_pos_store
                                     _logger.info(f"Service line {line.id}: Using vit_pos_store '{location}'")
-                                    
+
                                     # Jika belum ada location_id dari picking, set None
                                     if not location_id:
                                         location_id = None
                                         location_dest_id = None
-                            
+
                             # Jika tidak ada vit_pos_store dan tidak ada picking
                             if not location and not location_id:
                                 _logger.info(f"Service line {line.id}: No location found, setting to None")
@@ -2525,7 +2546,7 @@ class InvoiceOrder(http.Controller):
                     }
                     data_invoice_lines.append(line_data)
                     _logger.info(f"Successfully added line {line.id} to response")
-                    
+
                 except Exception as line_error:
                     _logger.error(f"Error processing invoice line {line.id}: {str(line_error)}", exc_info=True)
                     continue
@@ -2550,11 +2571,11 @@ class InvoiceOrder(http.Controller):
                 'order_line': data_invoice_lines,
                 'amount': invoicing.amount_total,
             }
-            
+
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
@@ -2562,8 +2583,9 @@ class InvoiceOrder(http.Controller):
             return werkzeug.wrappers.Response(
                 status=500,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps({'status': 500, 'message': f'Internal Server Error: {str(e)}'})
+                response=json.dumps({'status': 500, 'message': f'Internal Server Error: {str(e)}'}),
             )
+
 
 class ReturOrderAPI(http.Controller):
     @http.route(['/api/return_order/'], type='http', auth='public', methods=['GET'], csrf=False)
@@ -2573,7 +2595,7 @@ class ReturOrderAPI(http.Controller):
 
             # if not q and (not createdDateFrom or not createdDateTo or not pageSize or not page):
             #     raise ValidationError("One or more required parameters are missing.")
-            
+
             if int(page) == 0:
                 return serialize_response([], 0, 0)
 
@@ -2597,7 +2619,7 @@ class ReturOrderAPI(http.Controller):
                           ('create_date', '<=', created_date_to.strftime(date_format)),
                           ('picking_type_id.name', '=', 'Return'),
                           ('state', '=', 'done')]
-                    
+
                 if is_integrated is not None:
                     is_integrated_bool = str(is_integrated).lower() == 'true'
                     domain += [('is_integrated', '=', is_integrated_bool)]
@@ -2630,7 +2652,7 @@ class ReturOrderAPI(http.Controller):
                     'scheduled_date': str(order.scheduled_date),
                     'date_done': str(order.date_done),
                     'state': order.state,
-                    'is_integrated': order.is_integrated
+                    'is_integrated': order.is_integrated,
                 }
                 data_return_orders.append(order_data)
 
@@ -2645,7 +2667,7 @@ class ReturOrderAPI(http.Controller):
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
@@ -2660,7 +2682,7 @@ class ReturOrderAPI(http.Controller):
             return_order = request.env['stock.picking'].sudo().browse(order_id)
             if not return_order:
                 raise werkzeug.exceptions.NotFound(_("Sale Order not found"))
-            
+
             # Ensure the order is a 'Return' type
             if return_order.picking_type_id.name != 'Return':
                 raise werkzeug.exceptions.NotFound(_("Order is not a Return Order"))
@@ -2702,7 +2724,6 @@ class ReturOrderAPI(http.Controller):
                 }
                 data_return_order_lines.append(line_data)
 
-
             response_data = {
                 'status': 200,
                 'message': 'success',
@@ -2723,12 +2744,13 @@ class ReturOrderAPI(http.Controller):
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
+
 class CrediNoteAPI(http.Controller):
     @http.route(['/api/credit_memo/'], type='http', auth='public', methods=['GET'], csrf=False)
     def get_credit_memo(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, **params):
@@ -2776,7 +2798,7 @@ class CrediNoteAPI(http.Controller):
 
             for order in invoice_accounting:
                 order_pos = request.env['pos.order'].sudo().search([('vit_trxid', '=', order.ref), ('state', '=', 'invoiced')], limit=1)
-                
+
                 if not order_pos:  # Skip if no related pos.order is found
                     continue
 
@@ -2813,7 +2835,6 @@ class CrediNoteAPI(http.Controller):
                 }
                 data_invoice_accounting.append(order_data)
 
-
             if not createdDateFrom and not createdDateTo and not q and is_integrated is None:
                 total_records = len(data_invoice_accounting)
 
@@ -2827,7 +2848,6 @@ class CrediNoteAPI(http.Controller):
         except Exception as e:
             return serialize_error_response(str(e))
 
-        
     @http.route(['/api/credit_memo_line/<int:order_id>'], type='http', auth='public', methods=['GET'], csrf=False)
     def get_credit_memo_lines(self, order_id, **params):
         try:
@@ -2838,7 +2858,7 @@ class CrediNoteAPI(http.Controller):
                 ('state', '=', 'posted'),
                 ('payment_state', 'in', ['paid', 'in_payment', 'reversed', 'partial']),
                 ('move_type', '=', 'out_refund'),
-                ('partner_id.customer_code', '!=', False)
+                ('partner_id.customer_code', '!=', False),
             ], limit=1)
 
             if not invoicing:
@@ -2857,28 +2877,28 @@ class CrediNoteAPI(http.Controller):
 
             data_invoice_lines = []
             line_number = 0
-            
+
             _logger.info(f"=== Starting to process {len(invoice_lines)} credit memo lines for {invoicing.name} ===")
-            
+
             for line in invoice_lines:
                 try:
                     _logger.info(f"Checking line {line.id}: product={line.product_id.default_code if line.product_id else 'NO_PRODUCT'}, qty={line.quantity}, price={line.price_unit}, display_type={line.display_type if hasattr(line, 'display_type') else 'N/A'}")
-                    
+
                     # Skip line yang bukan produk (tidak ada product_id)
                     if not line.product_id:
                         _logger.info(f"Skipping line {line.id} - no product_id")
                         continue
-                    
+
                     # Skip hanya jika quantity 0
                     if line.quantity == 0:
                         _logger.info(f"Skipping line {line.id} - quantity is 0")
                         continue
-                    
+
                     line_number += 1
 
                     # Inisialisasi variabel location
                     location_id = location = location_dest_id = location_dest = None
-                    
+
                     # Cek tipe produk - gunakan detailed_type atau type sebagai fallback
                     product_type = 'product'  # default
                     try:
@@ -2888,11 +2908,11 @@ class CrediNoteAPI(http.Controller):
                             product_type = line.product_id.type
                     except Exception as type_error:
                         _logger.warning(f"Error getting product type for line {line.id}: {str(type_error)}")
-                    
+
                     is_service = product_type in ['service', 'consu']  # consu juga tidak punya stock move
-                    
+
                     _logger.info(f"Processing line {line.id}: product={line.product_id.default_code}, type={product_type}, is_service={is_service}, qty={line.quantity}")
-                    
+
                     # Cari location - wrap dalam try-catch
                     try:
                         if not is_service:
@@ -2900,7 +2920,7 @@ class CrediNoteAPI(http.Controller):
                             pickings = request.env['stock.picking'].sudo().search([
                                 ('pos_order_id', '=', invoicing.pos_order_ids[0].id if invoicing.pos_order_ids else False),
                                 ('origin', '=', invoicing.ref),
-                                ('move_ids_without_package.product_id', '=', line.product_id.id)
+                                ('move_ids_without_package.product_id', '=', line.product_id.id),
                             ], limit=1)
 
                             if pickings:
@@ -2920,18 +2940,18 @@ class CrediNoteAPI(http.Controller):
                             # 1. Tetap cari di stock.picking untuk location_id dan location_dest_id
                             # 2. Gunakan vit_pos_store untuk location dan location_dest (string)
                             _logger.info(f"Line {line.id} is SERVICE type, processing location")
-                            
+
                             # Cari picking dulu untuk dapat location_id
                             pickings = request.env['stock.picking'].sudo().search([
                                 ('pos_order_id', '=', invoicing.pos_order_ids[0].id if invoicing.pos_order_ids else False),
-                                ('origin', '=', invoicing.ref)
+                                ('origin', '=', invoicing.ref),
                             ], limit=1)
-                            
+
                             if pickings:
                                 location_id = pickings.location_id.id
                                 location_dest_id = pickings.location_dest_id.id
                                 _logger.info(f"Service line {line.id}: Found picking with location_id {location_id}")
-                            
+
                             # Gunakan vit_pos_store untuk location name
                             if invoicing.pos_order_ids:
                                 pos_order = invoicing.pos_order_ids[0]
@@ -2940,12 +2960,12 @@ class CrediNoteAPI(http.Controller):
                                     location = pos_order.vit_pos_store
                                     location_dest = pos_order.vit_pos_store
                                     _logger.info(f"Service line {line.id}: Using vit_pos_store '{location}'")
-                                    
+
                                     # Jika belum ada location_id dari picking, set None
                                     if not location_id:
                                         location_id = None
                                         location_dest_id = None
-                            
+
                             # Jika tidak ada vit_pos_store dan tidak ada picking
                             if not location and not location_id:
                                 _logger.info(f"Service line {line.id}: No location found, setting to None")
@@ -2982,7 +3002,7 @@ class CrediNoteAPI(http.Controller):
                     }
                     data_invoice_lines.append(line_data)
                     _logger.info(f"Successfully added line {line.id} to response")
-                    
+
                 except Exception as line_error:
                     _logger.error(f"Error processing credit memo line {line.id}: {str(line_error)}", exc_info=True)
                     continue
@@ -3007,11 +3027,11 @@ class CrediNoteAPI(http.Controller):
                 'order_line': data_invoice_lines,
                 'amount': invoicing.amount_total,
             }
-            
+
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
@@ -3019,8 +3039,9 @@ class CrediNoteAPI(http.Controller):
             return werkzeug.wrappers.Response(
                 status=500,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps({'status': 500, 'message': f'Internal Server Error: {str(e)}'})
+                response=json.dumps({'status': 500, 'message': f'Internal Server Error: {str(e)}'}),
             )
+
 
 class PurchaseOrder(http.Controller):
     @http.route(['/api/purchase_order/'], type='http', auth='public', methods=['GET'], csrf=False)
@@ -3050,7 +3071,7 @@ class PurchaseOrder(http.Controller):
                     created_date_to = fields.Date.from_string(createdDateTo) if createdDateTo else fields.Date.today()
 
                     domain += [('create_date', '>=', created_date_from.strftime(date_format)),
-                              ('create_date', '<=', created_date_to.strftime(date_format)), 
+                              ('create_date', '<=', created_date_to.strftime(date_format)),
                               ('state', '=', 'purchase'), ('partner_id.customer_code', '!=', False)]
 
                 if is_integrated is not None:
@@ -3080,7 +3101,7 @@ class PurchaseOrder(http.Controller):
 
                 create_date_utc = order.create_date
                 create_date_jakarta = pytz.utc.localize(create_date_utc).astimezone(jakarta_tz)
-                    
+
                 order_data = {
                     'id': order.id,
                     'doc_num': order.name,
@@ -3115,7 +3136,6 @@ class PurchaseOrder(http.Controller):
         except Exception as e:
             return serialize_error_response(str(e))
 
-        
     @http.route(['/api/purchase_order_line/<int:order_id>'], type='http', auth='public', methods=['GET'], csrf=False)
     def get_purchase_order_lines(self, order_id, **params):
         try:
@@ -3128,7 +3148,7 @@ class PurchaseOrder(http.Controller):
             # Get the first picking related to the invoice
             purchase_lines = purchase_order.order_line
             doc_num = purchase_order.name
-            
+
             jakarta_tz = pytz.timezone('Asia/Jakarta')
             create_date_utc = purchase_order.create_date
             create_date_jakarta = pytz.utc.localize(create_date_utc).astimezone(jakarta_tz)
@@ -3147,9 +3167,9 @@ class PurchaseOrder(http.Controller):
                 for tax in line.taxes_id:
                     tax_data.append({
                         'id': tax.id,
-                        'tax_code': tax.description
+                        'tax_code': tax.description,
                     })
-                
+
                 line_data = {
                     'line_number': line_number,
                     'line_number_sap': vit_line_number_sap,
@@ -3196,20 +3216,21 @@ class PurchaseOrder(http.Controller):
                 'order_line': data_po_lines,
                 'amount_tax': purchase_order.amount_tax,
                 'amount_total': purchase_order.amount_total,
-                'amount_untaxed': purchase_order.amount_untaxed
+                'amount_untaxed': purchase_order.amount_untaxed,
             }
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
             return self.serialize_error_response(str(e))
-        
+
+
 class GoodsReceiptAPI(http.Controller):
     @http.route(['/api/goods_receipt/'], type='http', auth='public', methods=['GET'], csrf=False)
-    def get_goods_receipts(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None,**params):
+    def get_goods_receipts(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, **params):
         try:
             check_authorization()
 
@@ -3229,7 +3250,7 @@ class GoodsReceiptAPI(http.Controller):
                 domain += [('create_date', '>=', created_date_from.strftime(date_format)),
                            ('create_date', '<=', created_date_to.strftime(date_format)),
                            ('picking_type_id.name', '=', 'Goods Receipts'), ('state', '=', 'done')]
-                
+
             if is_integrated is not None:
                 is_integrated_bool = str(is_integrated).lower() == 'true'
                 domain += [('is_integrated', '=', is_integrated_bool)]
@@ -3262,7 +3283,7 @@ class GoodsReceiptAPI(http.Controller):
                     'scheduled_date': str(order.scheduled_date),
                     'date_done': str(order.date_done),
                     'state': order.state,
-                    'is_integrated': order.is_integrated
+                    'is_integrated': order.is_integrated,
                 }
                 data_goods_receipt.append(order_data)
 
@@ -3274,7 +3295,7 @@ class GoodsReceiptAPI(http.Controller):
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
@@ -3289,7 +3310,7 @@ class GoodsReceiptAPI(http.Controller):
             goods_receipt = request.env['stock.picking'].sudo().browse(order_id)
             if not goods_receipt:
                 raise werkzeug.exceptions.NotFound(_("Goods Receipt not found"))
-            
+
             # Ensure the order is a 'Return' type
             if goods_receipt.picking_type_id.name != 'Goods Receipts':
                 raise werkzeug.exceptions.NotFound(_("Goods Receipt is not a Goods Receipt"))
@@ -3359,12 +3380,13 @@ class GoodsReceiptAPI(http.Controller):
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
+
 class GoodsIssueAPI(http.Controller):
     @http.route(['/api/goods_issue/'], type='http', auth='public', methods=['GET'], csrf=False)
     def get_goods_issue(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, **params):
@@ -3387,7 +3409,7 @@ class GoodsIssueAPI(http.Controller):
                 domain += [('create_date', '>=', created_date_from.strftime(date_format)),
                            ('create_date', '<=', created_date_to.strftime(date_format)),
                            ('picking_type_id.name', '=', 'Goods Issue'), ('state', '=', 'done')]
-                
+
             if is_integrated is not None:
                 is_integrated_bool = str(is_integrated).lower() == 'true'
                 domain += [('is_integrated', '=', is_integrated_bool)]
@@ -3418,7 +3440,7 @@ class GoodsIssueAPI(http.Controller):
                     'scheduled_date': str(order.scheduled_date),
                     'date_done': str(order.date_done),
                     'state': order.state,
-                    'is_integrated': order.is_integrated
+                    'is_integrated': order.is_integrated,
                 }
                 data_goods_issue.append(order_data)
 
@@ -3429,13 +3451,12 @@ class GoodsIssueAPI(http.Controller):
         except ValidationError as ve:
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
         except Exception as e:
             return serialize_error_response(str(e))
-
 
     @http.route(['/api/goods_issue_line/<int:order_id>'], type='http', auth='public', methods=['GET'], csrf=False)
     def get_goods_issue_lines(self, order_id, **params):
@@ -3445,7 +3466,7 @@ class GoodsIssueAPI(http.Controller):
             goods_issue = request.env['stock.picking'].sudo().browse(order_id)
             if not goods_issue:
                 raise werkzeug.exceptions.NotFound(_("Goods Issue not found"))
-            
+
             # Ensure the order is a 'Return' type
             if goods_issue.picking_type_id.name != 'Goods Issue':
                 raise werkzeug.exceptions.NotFound(_("Goods Issue is not a Goods Receipt"))
@@ -3463,7 +3484,7 @@ class GoodsIssueAPI(http.Controller):
             picking_type_id = goods_issue.picking_type_id.id
             picking_type = goods_issue.picking_type_id.name
             scheduled_date = str(goods_issue.scheduled_date)
-            
+
             jakarta_tz = pytz.timezone('Asia/Jakarta')
             create_date_utc = goods_issue.create_date
             create_date_jakarta = pytz.utc.localize(create_date_utc).astimezone(jakarta_tz)
@@ -3511,15 +3532,16 @@ class GoodsIssueAPI(http.Controller):
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
+
 class GRPO(http.Controller):
     @http.route(['/api/grpo_transfer/'], type='http', auth='public', methods=['GET'], csrf=False)
-    def get_goods_receipts_po(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, is_closed=None,**params):
+    def get_goods_receipts_po(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, is_closed=None, **params):
         try:
             check_authorization()
 
@@ -3539,7 +3561,7 @@ class GRPO(http.Controller):
                 domain += [('create_date', '>=', created_date_from.strftime(date_format)),
                            ('create_date', '<=', created_date_to.strftime(date_format)),
                            ('picking_type_id.name', '=', 'GRPO'), ('state', '=', 'done')]
-                
+
             if is_integrated is not None:
                 is_integrated_bool = str(is_integrated).lower() == 'true'
                 domain += [('is_integrated', '=', is_integrated_bool)]
@@ -3576,7 +3598,7 @@ class GRPO(http.Controller):
                     'date_done': str(order.date_done),
                     'state': order.state,
                     'is_integrated': order.is_integrated,
-                    'is_closed': order.is_closed
+                    'is_closed': order.is_closed,
                 }
                 data_goods_receipt.append(order_data)
 
@@ -3588,7 +3610,7 @@ class GRPO(http.Controller):
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
@@ -3603,7 +3625,7 @@ class GRPO(http.Controller):
             goods_receipt = request.env['stock.picking'].sudo().browse(order_id)
             if not goods_receipt:
                 raise werkzeug.exceptions.NotFound(_("GRPO not found"))
-            
+
             # Ensure the order is a 'Return' type
             if goods_receipt.picking_type_id.name != 'GRPO':
                 raise werkzeug.exceptions.NotFound(_("GRPO is not a GRPO"))
@@ -3676,11 +3698,12 @@ class GRPO(http.Controller):
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
             return serialize_error_response(str(e))
+
 
 class InternalTransferAPI(http.Controller):
     @http.route(['/api/internal_transfers/'], type='http', auth='public', methods=['GET'], csrf=False)
@@ -3690,7 +3713,7 @@ class InternalTransferAPI(http.Controller):
 
             # if not q and (not createdDateFrom or not createdDateTo or not pageSize or not page):
             #     raise ValidationError("One or more required parameters are missing.")
-            
+
             if int(page) == 0:
                 return serialize_response([], 0, 0)
 
@@ -3700,7 +3723,7 @@ class InternalTransferAPI(http.Controller):
             if q:
                 domain += [('name', 'ilike', str(q))]
 
-            if not createdDateFrom and not createdDateTo and not q and is_integrated is None: 
+            if not createdDateFrom and not createdDateTo and not q and is_integrated is None:
                 # Handle the case when no specific filters are provided
                 # domain = [('name', 'ilike', str(q))] if q else [('state', '=', 'done'), ('picking_type_id.name', '=', 'Internal Transfers')]
                 internal_transfers = request.env['stock.picking'].sudo().search(domain)
@@ -3713,7 +3736,7 @@ class InternalTransferAPI(http.Controller):
                     domain += [('create_date', '>=', created_date_from.strftime(date_format)),
                           ('create_date', '<=', created_date_to.strftime(date_format)),
                           ('picking_type_id.name', '=', 'Internal Transfers'), ('state', '=', 'done')]
-                    
+
                 if is_integrated is not None:
                     is_integrated_bool = str(is_integrated).lower() == 'true'
                     domain += [('is_integrated', '=', is_integrated_bool)]
@@ -3746,7 +3769,7 @@ class InternalTransferAPI(http.Controller):
                     'scheduled_date': str(order.scheduled_date),
                     'date_done': str(order.date_done),
                     'state': order.state,
-                    'is_integrated': order.is_integrated
+                    'is_integrated': order.is_integrated,
                 }
                 data_internal_transfers.append(order_data)
 
@@ -3758,7 +3781,7 @@ class InternalTransferAPI(http.Controller):
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
@@ -3773,7 +3796,7 @@ class InternalTransferAPI(http.Controller):
             internal_transfers = request.env['stock.picking'].sudo().browse(order_id)
             if not internal_transfers:
                 raise werkzeug.exceptions.NotFound(_("Internal Transfers not found"))
-            
+
             # Ensure the order is a 'Return' type
             if internal_transfers.picking_type_id.name != 'Internal Transfers':
                 raise werkzeug.exceptions.NotFound(_("Internal Transfers is not a Internal Transfers"))
@@ -3835,12 +3858,13 @@ class InternalTransferAPI(http.Controller):
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
+
 class TsOutAPI(http.Controller):
     @http.route(['/api/transfer_stock_out/'], type='http', auth='public', methods=['GET'], csrf=False)
     def get_transit_out(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, **params):
@@ -3849,7 +3873,7 @@ class TsOutAPI(http.Controller):
 
             # if not q and (not createdDateFrom or not createdDateTo or not pageSize or not page):
             #     raise ValidationError("One or more required parameters are missing.")
-            
+
             if int(page) == 0:
                 return serialize_response([], 0, 0)
 
@@ -3872,7 +3896,7 @@ class TsOutAPI(http.Controller):
                     domain += [('create_date', '>=', created_date_from.strftime(date_format)),
                           ('create_date', '<=', created_date_to.strftime(date_format)),
                           ('picking_type_id.name', '=', 'TS Out'), ('state', '=', 'done')]
-                    
+
                 if is_integrated is not None:
                     is_integrated_bool = str(is_integrated).lower() == 'true'
                     domain += [('is_integrated', '=', is_integrated_bool)]
@@ -3906,7 +3930,7 @@ class TsOutAPI(http.Controller):
                     'scheduled_date': str(order.scheduled_date),
                     'date_done': str(order.date_done),
                     'note': html2plaintext(order.note or '').strip(),
-                    'state': order.state
+                    'state': order.state,
                 }
                 data_transit_out.append(order_data)
 
@@ -3921,7 +3945,7 @@ class TsOutAPI(http.Controller):
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
@@ -3936,7 +3960,7 @@ class TsOutAPI(http.Controller):
             transit_out = request.env['stock.picking'].sudo().browse(order_id)
             if not transit_out:
                 raise werkzeug.exceptions.NotFound(_("Transfer Out"))
-            
+
             # Ensure the order is a 'Return' type
             if transit_out.picking_type_id.name != 'TS Out':
                 raise werkzeug.exceptions.NotFound(_("Transfer is not in TS Out"))
@@ -3983,7 +4007,7 @@ class TsOutAPI(http.Controller):
                 'status': 200,
                 'message': 'success',
                 'doc_num': doc_num,
-                'transaction_id': vit_trxid, 
+                'transaction_id': vit_trxid,
                 'customer_id': customer_id or "",
                 'customer_name': customer_name,
                 'location_id': location_id,
@@ -4001,12 +4025,13 @@ class TsOutAPI(http.Controller):
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:
             return serialize_error_response(str(e))
-        
+
+
 class TsInAPI(http.Controller):
     @http.route(['/api/transfer_stock_in/'], type='http', auth='public', methods=['GET'], csrf=False)
     def get_transit_in(self, createdDateFrom=None, createdDateTo=None, pageSize=200, page=1, q=None, is_integrated=None, **params):
@@ -4015,7 +4040,7 @@ class TsInAPI(http.Controller):
 
             # if not q and (not createdDateFrom or not createdDateTo or not pageSize or not page):
             #     raise ValidationError("One or more required parameters are missing.")
-            
+
             if int(page) == 0:
                 return serialize_response([], 0, 0)
 
@@ -4070,7 +4095,7 @@ class TsInAPI(http.Controller):
                     'scheduled_date': str(order.scheduled_date),
                     'date_done': str(order.date_done),
                     'note': html2plaintext(order.note or '').strip(),
-                    'state': order.state
+                    'state': order.state,
                 }
                 data_transit_in.append(order_data)
 
@@ -4085,7 +4110,7 @@ class TsInAPI(http.Controller):
             # If any required parameter is missing, return HTTP 500 error
             error_response = {
                 'error': 'One or more required parameters are missing.',
-                'status': 500
+                'status': 500,
             }
             return http.Response(json.dumps(error_response), content_type='application/json', status=500)
 
@@ -4100,7 +4125,7 @@ class TsInAPI(http.Controller):
             transit_in = request.env['stock.picking'].sudo().browse(order_id)
             if not transit_in:
                 raise werkzeug.exceptions.NotFound(_("TS In not found"))
-            
+
             # Ensure the order is a 'Return' type
             if transit_in.picking_type_id.name != 'TS In':
                 raise werkzeug.exceptions.NotFound(_("Transfer Is Not In TS In"))
@@ -4165,7 +4190,7 @@ class TsInAPI(http.Controller):
             return werkzeug.wrappers.Response(
                 status=200,
                 content_type='application/json; charset=utf-8',
-                response=json.dumps(response_data)
+                response=json.dumps(response_data),
             )
 
         except Exception as e:

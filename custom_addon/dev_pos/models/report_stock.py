@@ -1,7 +1,5 @@
-from datetime import datetime, timedelta
-from odoo import models, fields, api
-from collections import defaultdict
-from odoo.exceptions import UserError, AccessError
+from odoo import api, fields, models
+
 
 class WizardGenerateStockLedger(models.TransientModel):
     _name = 'wizard.generate.stock.ledger'
@@ -24,6 +22,7 @@ class WizardGenerateStockLedger(models.TransientModel):
             'context': {},
         }
 
+
 class ReportStockAkhir(models.Model):
     _name = 'balance.stock'
     _description = 'Report Stock Akhir Real'
@@ -37,10 +36,10 @@ class ReportStockAkhir(models.Model):
     # Lokasi internal pemilik baris ini (saldo dihitung per produk + lokasi ini).
     # Transfer internal A -> B jadi 2 baris: Stock Out di A dan Stock In di B.
     stock_location_id = fields.Many2one('stock.location', string="Location", index=True)
-    stock_in = fields.Float(string="Stock In", tracking=True, digits=(16,3))
-    stock_out = fields.Float(string="Stock Out", tracking=True, digits=(16,3))
+    stock_in = fields.Float(string="Stock In", tracking=True, digits=(16, 3))
+    stock_out = fields.Float(string="Stock Out", tracking=True, digits=(16, 3))
     # group_operator=False: jumlah Stock Akhir per grup tidak bermakna (itu saldo berjalan, bukan mutasi)
-    stock_akhir = fields.Float(string="Stock Akhir", tracking=True, digits=(16,3), group_operator=False)
+    stock_akhir = fields.Float(string="Stock Akhir", tracking=True, digits=(16, 3), group_operator=False)
 
     # ------------------------------------------------------------------
     # Stock Akhir & Nomor dihitung ulang mengikuti filter user.
@@ -175,7 +174,7 @@ class ReportStockAkhir(models.Model):
                 'stock_out': stock_out,
                 'stock_akhir': stock_akhir,
                 'location_id': location_id,
-                'location_dest_id': location_dest_id
+                'location_dest_id': location_dest_id,
             })
 
         if bulk_data:

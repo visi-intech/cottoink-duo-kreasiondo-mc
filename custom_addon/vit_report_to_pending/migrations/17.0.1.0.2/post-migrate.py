@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Label status wizard Report TO Pending diganti:
     Belum dikirim  -> Belum proses TS Out
     Sudah dikirim  -> Belum proses TS In

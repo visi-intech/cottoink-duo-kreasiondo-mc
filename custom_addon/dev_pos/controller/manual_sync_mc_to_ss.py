@@ -1,7 +1,6 @@
-from odoo import models, fields, _, api
+from odoo import _, fields, models
 from odoo.exceptions import UserError
-from odoo.exceptions import ValidationError
-from .odoo_client import OdooClient
+
 
 class ManualSyncMCToSSIntegration(models.TransientModel):
     _name = 'manual.sync.mc.to.ss'
@@ -46,58 +45,58 @@ class ManualSyncMCToSSIntegration(models.TransientModel):
     vit_val_ts_out = fields.Boolean(string="Validate TS Out", default=False)
 
     def action_start(self):
-        # store, date_from, date_to, master_employee, master_item_utils, master_item, 
-        # master_tag, master_barcode, master_bom_to_ss, master_customer, master_location, 
-        # master_pricelist, master_operation_type, master_discount, update_discount, master_voucher, 
-        # update_voucher_mc, update_voucher_store, master_pos_utility, list_warehouse, config_print_timbangan, 
-        # vit_internal_transfers, vit_goods_issue, vit_goods_receipts, vit_receipts_to_ss, 
+        # store, date_from, date_to, master_employee, master_item_utils, master_item,
+        # master_tag, master_barcode, master_bom_to_ss, master_customer, master_location,
+        # master_pricelist, master_operation_type, master_discount, update_discount, master_voucher,
+        # update_voucher_mc, update_voucher_store, master_pos_utility, list_warehouse, config_print_timbangan,
+        # vit_internal_transfers, vit_goods_issue, vit_goods_receipts, vit_receipts_to_ss,
         # vit_ts_in, vit_po, vit_val_inv, vit_val_goods_receipts, vit_val_goods_issue, vit_val_ts_out = self.search_manual_sync()
         # mc_client, ss_clients = self.get_config(store.id)
-        
+
         # read() -> menghasilkan list of dict, kita ambil record pertama
         self.ensure_one()
         vals = self.read([
-            'store_sync','date_from','date_to','master_employee','master_item_utils',
-            'master_item','master_tag','master_barcode','master_bom_to_ss','master_customer',
-            'master_location','master_pricelist','master_operation_type','master_discount',
-            'update_discount','master_voucher','update_voucher_mc','update_voucher_store',
-            'master_pos_utility','list_warehouse','config_print_timbangan','vit_internal_transfers',
-            'vit_goods_issue','vit_goods_receipts','vit_receipts_to_ss','vit_ts_in','vit_po',
-            'vit_val_inv','vit_val_goods_receipts','vit_val_goods_issue','vit_val_ts_out'
+            'store_sync', 'date_from', 'date_to', 'master_employee', 'master_item_utils',
+            'master_item', 'master_tag', 'master_barcode', 'master_bom_to_ss', 'master_customer',
+            'master_location', 'master_pricelist', 'master_operation_type', 'master_discount',
+            'update_discount', 'master_voucher', 'update_voucher_mc', 'update_voucher_store',
+            'master_pos_utility', 'list_warehouse', 'config_print_timbangan', 'vit_internal_transfers',
+            'vit_goods_issue', 'vit_goods_receipts', 'vit_receipts_to_ss', 'vit_ts_in', 'vit_po',
+            'vit_val_inv', 'vit_val_goods_receipts', 'vit_val_goods_issue', 'vit_val_ts_out',
         ])[0]
 
         # ---- Ambil Nilai dari Wizard ----
-        store_ids       = vals['store_sync']          # list of store IDs (Many2many)
-        date_from       = vals['date_from']
-        date_to         = vals['date_to']
+        store_ids = vals['store_sync']          # list of store IDs (Many2many)
+        date_from = vals['date_from']
+        date_to = vals['date_to']
         master_employee = vals['master_employee']
         master_item_utils = vals['master_item_utils']
-        master_item     = vals['master_item']
-        master_tag      = vals['master_tag']
-        master_barcode  = vals['master_barcode']
-        master_bom_to_ss= vals['master_bom_to_ss']
+        master_item = vals['master_item']
+        master_tag = vals['master_tag']
+        master_barcode = vals['master_barcode']
+        master_bom_to_ss = vals['master_bom_to_ss']
         master_customer = vals['master_customer']
         master_location = vals['master_location']
-        master_pricelist= vals['master_pricelist']
+        master_pricelist = vals['master_pricelist']
         master_operation_type = vals['master_operation_type']
         master_discount = vals['master_discount']
         update_discount = vals['update_discount']
-        master_voucher  = vals['master_voucher']
+        master_voucher = vals['master_voucher']
         update_voucher_mc = vals['update_voucher_mc']
         update_voucher_store = vals['update_voucher_store']
         master_pos_utility = vals['master_pos_utility']
-        list_warehouse  = vals['list_warehouse']
+        list_warehouse = vals['list_warehouse']
         config_print_timbangan = vals['config_print_timbangan']
         vit_internal_transfers = vals['vit_internal_transfers']
         vit_goods_issue = vals['vit_goods_issue']
         vit_goods_receipts = vals['vit_goods_receipts']
         vit_receipts_to_ss = vals['vit_receipts_to_ss']
-        vit_ts_in       = vals['vit_ts_in']
-        vit_po          = vals['vit_po']
-        vit_val_inv     = vals['vit_val_inv']
+        vit_ts_in = vals['vit_ts_in']
+        vit_po = vals['vit_po']
+        vit_val_inv = vals['vit_val_inv']
         vit_val_goods_receipts = vals['vit_val_goods_receipts']
         vit_val_goods_issue = vals['vit_val_goods_issue']
-        vit_val_ts_out  = vals['vit_val_ts_out']
+        vit_val_ts_out = vals['vit_val_ts_out']
 
         if not store_ids:
             all_store = self.env['setting.config'].search([('vit_config_server', '=', 'ss')])
@@ -121,7 +120,6 @@ class ManualSyncMCToSSIntegration(models.TransientModel):
         # mc_name = mc_client.server_name
         # ss_names = ", ".join([s.server_name for s in ss_clients])
         # raise UserError(_(f"{mc_client}, {ss_clients} {datefrom}, {dateto}, {master_item_utils}"))
-                
 
         # ---- Proses Per Store ----
         # for store_id in store_ids:
@@ -191,7 +189,6 @@ class ManualSyncMCToSSIntegration(models.TransientModel):
                     'sticky': False,  # True/False will display for few seconds if false
                 }}
 
-        
     # def search_manual_sync(self):
     #     search_manual_sync = self.env['manual.sync.mc.to.ss'].search([], order='id desc', limit=1)
     #     if search_manual_sync:
@@ -228,7 +225,7 @@ class ManualSyncMCToSSIntegration(models.TransientModel):
     #         vit_val_goods_issue = configs.vit_val_goods_issue
     #         vit_val_ts_out = configs.vit_val_ts_out
     #     return store, date_from, date_to, master_employee, master_item_utils, master_item, master_tag, master_barcode, master_bom_to_ss, master_customer, master_location, master_pricelist, master_operation_type, master_discount, update_discount, master_voucher, update_voucher_mc, update_voucher_store, master_pos_utility, list_warehouse, config_print_timbangan, vit_internal_transfers, vit_goods_issue, vit_goods_receipts, vit_receipts_to_ss, vit_ts_in, vit_po, vit_val_inv, vit_val_goods_receipts, vit_val_goods_issue, vit_val_ts_out
-    
+
     # def create(self, vals):
         # if vals.get('store_sync'):
         #     store_ids = vals['store_sync'][0][2] if isinstance(vals['store_sync'][0], (list, tuple)) else vals['store_sync']
@@ -253,9 +250,9 @@ class ManualSyncMCToSSIntegration(models.TransientModel):
         #     vals['vit_linked_server'] = store_sync.vit_linked_server
         # else:
         #     raise ValidationError(_(f"The master configuration has not been set. Please set the master configuration first."))
-            
+
         # return super(ManualSyncMCToSSIntegration, self).create(vals)
-    
+
     # def create(self, vals):
     #     store_ids = []
 

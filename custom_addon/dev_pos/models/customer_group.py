@@ -1,6 +1,6 @@
-from odoo import models, fields, api, _
-from odoo.exceptions import ValidationError
-    
+from odoo import fields, models
+
+
 class MasterCustomerGroup(models.Model):
     _name = 'customer.group'
     _rec_name = 'vit_group_name'

@@ -36,10 +36,10 @@
                                 <field name="barcode_pdf" invisible="1"/>
                             </group>
                         </group>
-                        
+
                         <!-- Add Products section -->
                         <notebook>
-                            
+
                             <!-- Printer Configuration Page -->
                             <page string="Printer Configuration" invisible="pilihan not in ('print')">
                                 <group>
@@ -63,7 +63,7 @@
                                     Perfect for label printers and sticker sheets.
                                 </div>
                             </page>
-                            
+
                             <!-- Margin Configuration Page -->
                             <page string="Margin Configuration" invisible="pilihan not in ('margin')">
                                 <group>
@@ -82,7 +82,7 @@
                                     <strong>Note:</strong> Legacy settings are maintained for compatibility but not used in current strip layout.
                                 </div>
                             </page>
-                            
+
                             <!-- Barcode Settings Page -->
                             <page string="Barcode Settings" invisible="pilihan not in ('setting')">
                                 <group>
@@ -100,7 +100,7 @@
                                     Use the Printer Configuration tab for size settings and Font Configuration for styling.
                                 </div>
                             </page>
-                            
+
                             <!-- Font Configuration Page -->
                             <page string="Font Configuration" invisible="pilihan not in ('font')">
                                 <group>
@@ -134,7 +134,7 @@
                                     Font sizes and position fine-tuning above will still apply for advanced customization.
                                 </div>
                             </page>
-                            
+
                             <!-- Product List Page -->
                             <page string="Products">
                                 <field name="product_line_ids">
@@ -148,7 +148,7 @@
                                 </field>
                                 <div class="mt16">
                                     <div class="alert alert-info" role="alert">
-                                        <strong>Smart Layout:</strong> 
+                                        <strong>Smart Layout:</strong>
                                         <ul>
                                             <li><strong>Multi-copy products:</strong> Create horizontal strips with specified copies</li>
                                             <li><strong>Single-copy products:</strong> Merge with multi-copy products when space allows</li>
@@ -232,7 +232,7 @@
             <field name="inherit_id" ref="product.product_template_form_view"/>
             <field name="arch" type="xml">
                 <div name="button_box" position="inside">
-                    <button class="oe_stat_button" name="%(action_print_product_barcode_strip)d" 
+                    <button class="oe_stat_button" name="%(action_print_product_barcode_strip)d"
                             type="action" icon="fa-tags" string="Print Barcode Labels"
                             context="{'default_active_ids': active_ids}">
                     </button>

@@ -1,6 +1,6 @@
 <odoo>
   <data>
-  
+
     <record model="ir.ui.view" id="view_account_move_form">
       <field name="name">account.move.form</field>
       <field name="model">account.move</field>

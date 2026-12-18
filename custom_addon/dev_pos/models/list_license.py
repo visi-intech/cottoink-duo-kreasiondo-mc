@@ -1,8 +1,5 @@
-import uuid
-import hashlib
-from odoo import models, fields, api, tools
-from odoo.exceptions import UserError
-import re
+from odoo import fields, models
+
 
 class ListLicense(models.Model):
     _name = 'list.license'
@@ -17,5 +14,3 @@ class ListLicense(models.Model):
 
     def action_apply_license(self):
         print("Apply License")
-        
-

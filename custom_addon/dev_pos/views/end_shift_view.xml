@@ -5,9 +5,9 @@
       <field name="name">end.shift.tree</field>
       <field name="model">end.shift</field>
       <field name="arch" type="xml">
-        <tree decoration-info="state == 'opened'" 
-              decoration-warning="state == 'in_progress'" 
-              decoration-danger="state == 'closed'" 
+        <tree decoration-info="state == 'opened'"
+              decoration-warning="state == 'in_progress'"
+              decoration-danger="state == 'closed'"
               decoration-success="state == 'finished'">
           <field name="cashier_id" string="Cashier"/>
           <field name="session_id" string="Session"/>
@@ -26,11 +26,11 @@
       <field name="arch" type="xml">
         <form>
           <header>
-            <button name="action_start_progress" string="Start Progress" type="object" 
+            <button name="action_start_progress" string="Start Progress" type="object"
                     class="oe_highlight" invisible="state not in ('opened')"/>
-            <button name="action_close" string="Close" type="object" 
+            <button name="action_close" string="Close" type="object"
                     class="oe_highlight" invisible="state not in ('in_progress')"/>
-            <button name="action_finish" string="Finish" type="object" 
+            <button name="action_finish" string="Finish" type="object"
                     class="oe_highlight" invisible="state not in ('closed')"/>
             <button name="action_print_end_shift" string="Print" type="object"/>
             <field name="state" widget="statusbar" statusbar_visible="opened,in_progress,closed,finished"/>
@@ -43,13 +43,13 @@
             </div>
             <group>
               <group string="End Of Shift">
-                <field name="doc_num"/>   
-                <field name="cashier_id" readonly="state in ('finished')"/>   
-                <field name="session_id" readonly="state in ('finished')"/>    
-                <field name="start_date" readonly="state in ('finished')"/>    
-                <field name="end_date" readonly="state in ('finished')"/> 
-                <field name="modal"/> 
-                <field name="is_integrated" string="Integrated"/>                  
+                <field name="doc_num"/>
+                <field name="cashier_id" readonly="state in ('finished')"/>
+                <field name="session_id" readonly="state in ('finished')"/>
+                <field name="start_date" readonly="state in ('finished')"/>
+                <field name="end_date" readonly="state in ('finished')"/>
+                <field name="modal"/>
+                <field name="is_integrated" string="Integrated"/>
               </group>
             </group>
             <notebook>

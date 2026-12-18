@@ -1,7 +1,5 @@
-from odoo import models, fields, _, api
-from odoo.exceptions import UserError
-from odoo.exceptions import ValidationError
-from .odoo_client import OdooClient
+from odoo import _, fields, models
+
 
 class ManualSyncSSToMCIntegratiion(models.TransientModel):
     _name = 'manual.sync.ss.to.mc'
@@ -95,7 +93,7 @@ class ManualSyncSSToMCIntegratiion(models.TransientModel):
                     'type': 'info',  # types: success, warning, info, danger
                     'sticky': False,  # True/False will display for few seconds if false
                 }}
-        
+
     def search_manual_sync(self):
         search_manual_sync = self.env['manual.sync.ss.to.mc'].search([], order='id desc', limit=1)
         if search_manual_sync:
@@ -121,7 +119,7 @@ class ManualSyncSSToMCIntegratiion(models.TransientModel):
             vit_val_goods_receipts = configs.vit_val_goods_receipts
             vit_val_goods_issue = configs.vit_val_goods_issue
             vit_manufacture_order = configs.vit_manufacture_order
-        return store, date_from, date_to, master_customer_to_mc, master_employee_to_mc, session, end_shift, invoice, invoice_rescue,internal_transfers_to_mc, goods_receipts_to_mc, goods_issue_to_mc, receipts_to_mc, inventory_adjustment_to_mc, inventory_counting, ts_out, ts_in, grpo, vit_val_goods_receipts, vit_val_goods_issue, vit_manufacture_order
+        return store, date_from, date_to, master_customer_to_mc, master_employee_to_mc, session, end_shift, invoice, invoice_rescue, internal_transfers_to_mc, goods_receipts_to_mc, goods_issue_to_mc, receipts_to_mc, inventory_adjustment_to_mc, inventory_counting, ts_out, ts_in, grpo, vit_val_goods_receipts, vit_val_goods_issue, vit_manufacture_order
 
     # def create(self, vals):
     #     if vals.get('store_sync'):

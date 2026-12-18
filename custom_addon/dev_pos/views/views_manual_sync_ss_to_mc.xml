@@ -7,24 +7,24 @@
       <field name="arch" type="xml">
         <form create="false">
             <header>
-                <button string="Start" name="action_start" type="object" class="oe_highlight"/> 
+                <button string="Start" name="action_start" type="object" class="oe_highlight"/>
             </header>
             <sheet>
                 <group>
                     <group string="Manual Sync">
-                        <field name="store_sync"/>      
-                        <field name="date_from"/>    
-                        <field name="date_to"/>               
+                        <field name="store_sync"/>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
                     </group>
                     <group string="Store Server To Master Console">
-                        <field name="master_customer_to_mc"/>    
-                        <field name="vit_end_shift"/>    
-                        <field name="vit_invoice"/>    
-                        <field name="vit_ts_out"/>         
-                        <field name="vit_val_ts_in"/>         
+                        <field name="master_customer_to_mc"/>
+                        <field name="vit_end_shift"/>
+                        <field name="vit_invoice"/>
+                        <field name="vit_ts_out"/>
+                        <field name="vit_val_ts_in"/>
                     </group>
                 </group>
-            </sheet>          
+            </sheet>
         </form>
       </field>
     </record>

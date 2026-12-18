@@ -1,8 +1,5 @@
-import requests
-from datetime import datetime, timedelta
-import pytz
-from odoo import models, fields, api, SUPERUSER_ID
-from odoo.exceptions import UserError
+from odoo import fields, models
+
 
 class ReportSaleDetailsInherit(models.AbstractModel):
     _inherit = "report.point_of_sale.report_saledetails"
@@ -25,6 +22,7 @@ class ReportSaleDetailsInherit(models.AbstractModel):
 
         return res
 
+
 class PosSession(models.Model):
     _inherit = 'pos.session'
 
@@ -35,5 +33,5 @@ class PosSession(models.Model):
         update_session = self.env['pos.session'].search([])
         for rec in update_session:
             rec.write({
-                'state': 'opened'
+                'state': 'opened',
             })

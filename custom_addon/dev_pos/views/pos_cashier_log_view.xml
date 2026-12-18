@@ -22,7 +22,7 @@
       <field name="arch" type="xml">
         <form>
             <header>
-                <button name="action_close" string="Close" type="object" 
+                <button name="action_close" string="Close" type="object"
                         class="oe_highlight" invisible="state not in ('opened')"/>
                 <field name="state" widget="statusbar" statusbar_visible="opened,closed"/>
             </header>
@@ -31,10 +31,10 @@
                     <group string="PoS Cashier Log">
                         <field name="employee_id"/>
                         <field name="timestamp"/>
-                        <field name="session_id"/>                    
+                        <field name="session_id"/>
                     </group>
                 </group>
-            </sheet>          
+            </sheet>
         </form>
       </field>
     </record>

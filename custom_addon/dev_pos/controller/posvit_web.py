@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Branding POSVIT untuk PWA (manifest + ikon).
 
 Override controller bawaan Odoo (web/controllers/webmanifest.py) tanpa mengubah core.
@@ -7,6 +6,7 @@ import json
 
 from odoo import http
 from odoo.http import request
+
 from odoo.addons.web.controllers.webmanifest import WebManifest
 
 POSVIT_MODULE = 'dev_pos'

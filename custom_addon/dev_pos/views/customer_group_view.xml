@@ -29,7 +29,7 @@
             </div>
             <group>
               <group string="Pricelist Information">
-                <field name="vit_pricelist_id" 
+                <field name="vit_pricelist_id"
                        options="{'no_create': True, 'no_open': True}"
                        required="1"/>
               </group>
@@ -53,12 +53,12 @@
           <field name="vit_group_name" string="Group Name"
                  filter_domain="[('vit_group_name', 'ilike', self)]"/>
           <field name="vit_pricelist_id" string="Pricelist"/>
-          <filter name="integrated" string="Integrated" 
+          <filter name="integrated" string="Integrated"
                   domain="[('is_integrated', '=', True)]"/>
-          <filter name="not_integrated" string="Not Integrated" 
+          <filter name="not_integrated" string="Not Integrated"
                   domain="[('is_integrated', '=', False)]"/>
           <group expand="0" string="Group By">
-            <filter name="group_by_pricelist" string="Pricelist" 
+            <filter name="group_by_pricelist" string="Pricelist"
                     context="{'group_by': 'vit_pricelist_id'}"/>
           </group>
         </search>
@@ -84,11 +84,11 @@
 
     <!-- Menu untuk Customer Group dalam Contacts Configuration -->
     <!-- Menu ini akan hilang jika vit_cust_group_pricelist TIDAK dicentang -->
-    <menuitem 
-        id="menu_customer_group" 
-        name="Customer Groups" 
-        parent="contacts.res_partner_menu_config" 
-        action="action_customer_group" 
+    <menuitem
+        id="menu_customer_group"
+        name="Customer Groups"
+        parent="contacts.res_partner_menu_config"
+        action="action_customer_group"
         sequence="99"
         groups="base.group_no_one"/>
 

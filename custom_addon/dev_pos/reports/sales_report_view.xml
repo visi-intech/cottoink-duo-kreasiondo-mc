@@ -88,7 +88,7 @@
             </form>
         </field>
     </record>
-    <!-- loyalty customer --> 
+    <!-- loyalty customer -->
     <record id="view_sales_report_loyalty_customer_form" model="ir.ui.view">
         <field name="name">sales.report.loyalty.form</field>
         <field name="model">sales.report</field>
@@ -126,7 +126,7 @@
             </form>
         </field>
     </record>
-    <!-- additional --> 
+    <!-- additional -->
     <record id="view_sales_report_history_category_form" model="ir.ui.view">
         <field name="name">sales.report.history.category.form</field>
         <field name="model">sales.report</field>
@@ -294,7 +294,7 @@
         </field>
     </record>
 
-    <!-- actions --> 
+    <!-- actions -->
     <record id="action_generate_sales_report_detail" model="ir.actions.act_window">
         <field name="name">Generate Sales Report Detail</field>
         <field name="res_model">sales.report</field>
@@ -343,7 +343,7 @@
         <field name="target">new</field>
     </record>
 
-    <!-- additional --> 
+    <!-- additional -->
     <record id="action_generate_sales_report_hourly_category" model="ir.actions.act_window">
         <field name="name">Generate Sales Report Hourly Category</field>
         <field name="res_model">sales.report</field>

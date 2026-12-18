@@ -61,7 +61,7 @@
       <field name="view_mode">form</field>
       <field name="target">new</field>
     </record>
-    
+
 
     <record id="balance_stock_action" model="ir.actions.act_window">
       <field name="name">Stock Ledger</field>
@@ -70,7 +70,7 @@
       <field name="search_view_id" ref="view_balance_stock_search"/>
     </record>
 
-    <menuitem 
+    <menuitem
             id="balance_stock_menu"
             name="Stock Ledger"
             parent="stock.menu_warehouse_report"

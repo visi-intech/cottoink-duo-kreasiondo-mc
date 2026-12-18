@@ -1,11 +1,8 @@
-import requests
-from datetime import datetime, timedelta
-import pytz
-from odoo.http import request
 import random
-import base64
-from odoo import models, fields, api, SUPERUSER_ID
-from odoo.exceptions import UserError
+from datetime import datetime, timedelta
+
+from odoo import fields, models
+
 
 class PurchaseOrderIntegration(models.Model):
     _inherit = 'purchase.order'
@@ -62,6 +59,7 @@ class PurchaseOrderIntegration(models.Model):
             print(f"Created and confirmed Purchase Order {purchase_order.name}")
 
         print("Finished creating 100 purchase orders")
+
 
 class PurchaseOrderLineIntegration(models.Model):
     _inherit = 'purchase.order.line'

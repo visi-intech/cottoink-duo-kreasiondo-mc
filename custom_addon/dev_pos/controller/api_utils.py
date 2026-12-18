@@ -1,27 +1,31 @@
 # api_utils.py
 import json
-from odoo import http, _
+
 import werkzeug.exceptions
+
+from odoo import _, http
+
 
 def check_authorization():
     request_auth_header = http.request.httprequest.headers.get('Authorization')
     if not request_auth_header:
         raise werkzeug.exceptions.Unauthorized(_('Authorization header not found.'))
-    
+
     # Retrieve all tokens for Odoo, SAP, and Netsuite
     token_records = http.request.env['token.generate'].sudo().search([
-        ('vit_client_name', 'in', ['Odoo', 'SAP', 'Netsuite'])
+        ('vit_client_name', 'in', ['Odoo', 'SAP', 'Netsuite']),
     ])
-    
+
     # Check if the request header matches any of the stored tokens
     valid_token = False
     for token in token_records:
         if token.vit_encrypt == request_auth_header:
             valid_token = True
             break
-    
+
     if not valid_token:
         raise werkzeug.exceptions.Unauthorized(_('Invalid authorization header.'))
+
 
 def paginate_records(model, domain, pageSize, page):
     pageSize = int(pageSize)
@@ -30,6 +34,7 @@ def paginate_records(model, domain, pageSize, page):
     total_records = http.request.env[model].sudo().search_count(domain)
     records = http.request.env[model].sudo().search(domain, limit=pageSize, offset=offset)
     return records, total_records
+
 
 def serialize_response(data, total_records, total_pages):
     response_data = {
@@ -42,8 +47,9 @@ def serialize_response(data, total_records, total_pages):
     return werkzeug.wrappers.Response(
         status=200,
         content_type='application/json; charset=utf-8',
-        response=json.dumps(response_data)
+        response=json.dumps(response_data),
     )
+
 
 def serialize_error_response(error_description):
     return werkzeug.wrappers.Response(
@@ -52,5 +58,5 @@ def serialize_error_response(error_description):
         response=json.dumps({
             'error': 'Error',
             'error_descrip': error_description,
-        })
+        }),
     )

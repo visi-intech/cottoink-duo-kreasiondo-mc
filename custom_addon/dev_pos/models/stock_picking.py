@@ -1,13 +1,12 @@
-import requests
-from datetime import datetime, timedelta
-import pytz
-from odoo import models, fields, api, SUPERUSER_ID, _
+import random
+
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
-import random
 
 # Nama operation type TS In (lowercase, spasi dinormalisasi)
 TS_IN_TYPE_NAMES = {'ts in', 'transfer in'}
+
 
 class StockPicking(models.Model):
     _inherit = 'stock.picking'
@@ -23,7 +22,7 @@ class StockPicking(models.Model):
     # def write(self, vals):
     #     # Cek jika status sudah ready atau done dan mencoba mengubah field yang dibatasi
     #     restricted_states = ['assigned', 'done']  # ready = assigned, done = done
-        
+
     #     for record in self:
     #         if record.state in restricted_states:
     #             # Field yang tidak boleh diubah ketika ready/done
@@ -31,11 +30,11 @@ class StockPicking(models.Model):
     #             for field in restricted_fields:
     #                 if field in vals:
     #                     raise UserError("Cannot modify field '%s' when transfer is in %s state." % (field, record.state))
-                
+
     #             # Cek jika ada perubahan pada move lines (tambah/hapus item)
     #             if 'move_ids_without_package' in vals:
     #                 move_operations = vals.get('move_ids_without_package', [])
-                    
+
     #                 for operation in move_operations:
     #                     # (0, 0, values) - CREATE new line
     #                     # (2, id, 0) - DELETE existing line
@@ -44,12 +43,12 @@ class StockPicking(models.Model):
     #                         if operation[0] == 0:
     #                             action = "add new items"
     #                         elif operation[0] == 2:
-    #                             action = "delete items" 
+    #                             action = "delete items"
     #                         else:
     #                             action = "modify items or quantities"
-                            
+
     #                         raise UserError("Cannot %s when transfer is in %s state." % (action, record.state))
-        
+
     #     return super(StockPicking, self).write(vals)
 
     def _is_ts_in(self):
@@ -108,14 +107,14 @@ class StockPicking(models.Model):
         # Call the super method
         res = super(StockPicking, self).button_validate()
         return res
-    
+
     @api.model
     def create_stock_pickings(self):
         # Temukan ID untuk operation type TS Out
         operation_type_id = self.env['stock.picking.type'].search([('name', 'ilike', 'Goods Issue')], limit=1)
         if not operation_type_id:
             raise UserError('Operation Type TS Out tidak ditemukan.')
-        
+
         product_codes = ['LBR00001', 'LBR00002', 'LBR00003', 'LBR00088', 'LBR00099', 'LBR00008', 'LBR00007', 'LBR00006', 'LBR00009', 'LBR00004']
         products = self.env['product.product'].search([('default_code', 'in', product_codes)])
 
@@ -141,7 +140,7 @@ class StockPicking(models.Model):
                 'move_ids_without_package': move_lines,
             }
             stock_pickings.append(stock_picking)
-        
+
         self.env['stock.picking'].create(stock_pickings)
 
     def write_tsout(self):
@@ -149,6 +148,7 @@ class StockPicking(models.Model):
 
         for res in ts_out:
             res.write({'is_integrated': True})
+
 
 class StockMove(models.Model):
     _inherit = 'stock.move'
@@ -160,13 +160,13 @@ class StockMove(models.Model):
     #     for record in self:
     #         if record.picking_id and record.picking_id.state in ['assigned', 'done']:
     #             raise UserError("Cannot modify stock moves when transfer is in %s state." % record.picking_id.state)
-        
+
     #     return super(StockMove, self).write(vals)
-    
+
     # def unlink(self):
     #     # Cek jika picking terkait sudah ready atau done
     #     for record in self:
     #         if record.picking_id and record.picking_id.state in ['assigned', 'done']:
     #             raise UserError("Cannot delete stock moves when transfer is in %s state." % record.picking_id.state)
-        
+
     #     return super(StockMove, self).unlink()

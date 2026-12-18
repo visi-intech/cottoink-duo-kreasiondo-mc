@@ -23,11 +23,11 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_start_counting" string="Finish Counting" type="object" 
+                    <button name="action_start_counting" string="Finish Counting" type="object"
                             class="oe_highlight" invisible="state in ('draft', 'counted', 'closed')"/>
-                    <button name="action_in_progress" string="In Progress" type="object" 
+                    <button name="action_in_progress" string="In Progress" type="object"
                             class="oe_highlight" invisible="state in ('in_progress', 'counted', 'closed')"/>
-                    <button name="action_closed" string="Closed" type="object" 
+                    <button name="action_closed" string="Closed" type="object"
                             class="oe_highlight" invisible="state in ('draft', 'in_progress', 'closed')"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,counted,closed"/>
                 </header>
@@ -76,7 +76,7 @@
     </record>
 
     <!-- Menambahkan menu di bawah Inventory -->
-    <menuitem 
+    <menuitem
         id="menu_inventory_stock"
         name="Inventory Counting"
         action="action_inventory_stock"

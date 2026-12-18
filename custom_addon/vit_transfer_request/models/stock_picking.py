@@ -1,7 +1,7 @@
 import logging
 import re
 
-from odoo import models, fields, api, _, Command
+from odoo import Command, _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import float_compare
 

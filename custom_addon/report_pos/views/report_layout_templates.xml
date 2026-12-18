@@ -86,10 +86,10 @@
                 </tbody>
               </table>
             </div>
-          </div>  
-        </div> 
+          </div>
+        </div>
     </t>
-  </template>  
+  </template>
 
   <template id="report_sales_recap" name="Report Sales Recap">
     <t t-set="o_portal_fullwidth_alert">
@@ -421,10 +421,10 @@
               </table>
 
             </div>
-          </div>  
-        </div> 
+          </div>
+        </div>
     </t>
-  </template>  
+  </template>
 
 
 </odoo>

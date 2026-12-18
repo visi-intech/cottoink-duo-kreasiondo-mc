@@ -1,4 +1,4 @@
-from odoo import models, fields, api, _
+from odoo import _, fields, models
 
 # Semua field data master Merchandise Category (urutan sesuai spec SAP).
 # Dipakai oleh sync MC->SS (data_integrator) dan API GET/POST.

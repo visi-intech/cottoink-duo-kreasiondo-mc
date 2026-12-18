@@ -1,7 +1,9 @@
-from odoo import models, fields, api, _
 import logging
 
+from odoo import api, fields, models
+
 _logger = logging.getLogger(__name__)
+
 
 class LogNote(models.Model):
     _name = "log.note"
@@ -16,7 +18,7 @@ class LogNote(models.Model):
     vit_start_sync = fields.Datetime(string='Start Sync')
     vit_end_sync = fields.Datetime(string='End Sync')
     vit_duration = fields.Char(string='Duration')
-    
+
     @api.autovacuum
     def _gc_old_log_notes(self):
         _logger.info("Running autovacuum for log.note...")

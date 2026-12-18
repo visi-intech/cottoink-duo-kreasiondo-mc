@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Status 'To Approve' dan 'Approved' dihapus dari Transfer Request.
 
 Dokumen lama dipindah supaya tidak punya state yang sudah tidak ada di selection:

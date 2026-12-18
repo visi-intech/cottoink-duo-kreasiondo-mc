@@ -1,8 +1,9 @@
-import uuid
 import hashlib
-from odoo import models, fields, api, tools
+import uuid
+
+from odoo import fields, models
 from odoo.exceptions import UserError
-import re
+
 
 class TokenGenerate(models.Model):
     _name = 'token.generate'
@@ -27,7 +28,7 @@ class TokenGenerate(models.Model):
         """Encrypt the password using the key."""
         if not self.vit_gen_key or not self.vit_password:
             raise UserError("Generate key and enter password before encrypting.")
-        
+
         # Example of a simple encryption by combining key and password.
         combined = self.vit_password + self.vit_gen_key
         self.vit_encrypt = hashlib.sha256(combined.encode()).hexdigest()
@@ -37,4 +38,4 @@ class TokenGenerate(models.Model):
         if not self.vit_encrypt or not self.vit_gen_key:
             raise UserError("Encrypt data and generate key before decrypting.")
 
-        self.vit_decrypt = self.vit_password 
+        self.vit_decrypt = self.vit_password

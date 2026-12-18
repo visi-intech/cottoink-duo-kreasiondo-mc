@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 from odoo import api, models
 
 # Kunci context: field Product yang diberi context ini menampilkan KODE produk saja

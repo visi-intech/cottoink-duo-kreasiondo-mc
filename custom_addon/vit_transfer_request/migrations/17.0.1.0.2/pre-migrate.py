@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Master data Transfer Type ditambahkan lewat data/transfer_type_data.xml.
 
 Di database yang sudah punya Transfer Type dengan nama yang sama (dibuat manual), Odoo akan

@@ -1,9 +1,9 @@
-from odoo import models, fields, api, _
+import logging
+
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_compare
 from odoo.tools.mail import plaintext2html
-
-import logging
 
 _logger = logging.getLogger(__name__)
 

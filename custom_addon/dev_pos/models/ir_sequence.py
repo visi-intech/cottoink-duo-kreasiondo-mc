@@ -1,12 +1,11 @@
-from odoo import models, fields, api, _
-from odoo.exceptions import ValidationError
-  
+from odoo import fields, models
+
 
 class IrSequence(models.Model):
     _inherit = 'ir.sequence'
 
     is_from_operation_types = fields.Boolean(string="From Operation Types", default=False)
-    warehouse_name = fields.Char(string='Warehouse Name', tracking=True) # , readonly=True
+    warehouse_name = fields.Char(string='Warehouse Name', tracking=True)  # , readonly=True
     is_integrated = fields.Boolean(string="Integrated", default=False, readonly=True, tracking=True)
     index_store = fields.Many2many('setting.config', string="Index Store", readonly=True)
 
@@ -28,7 +27,7 @@ class IrSequence(models.Model):
 
     #             #warehouses = self.env['stock.warehouse'].search([])
     #             warehouse = self.env['stock.warehouse'].browse(warehouse_id)
-                
+
     #             #picking_type = self.env['stock.picking.type'].browse(picking_type_id)
     #             if picking_type and picking_type.warehouse_id:
     #                 vals['warehouse_name'] = picking_type.warehouse_id.name
@@ -40,4 +39,3 @@ class IrSequence(models.Model):
     #         vals['warehouse_name'] = 'Belum dapet value sequence_id'
 
     #     return super(IrSequence, self).create(vals)
-        

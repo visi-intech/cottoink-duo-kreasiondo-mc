@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Transfer Request mendapat status Draft (request baru = Draft, tombol Confirm -> In Progress).
 
 Sebelumnya request baru langsung In Progress, jadi request yang belum di-Confirm (belum punya

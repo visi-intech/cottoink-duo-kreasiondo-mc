@@ -1,5 +1,4 @@
-# -*- coding: utf-8 -*-
-from odoo import fields, models, api
+from odoo import fields, models
 
 
 class LoyaltyProgramInherit(models.Model):
@@ -9,8 +8,8 @@ class LoyaltyProgramInherit(models.Model):
     is_updated = fields.Boolean(string="Updated", default=False, readonly=True, tracking=True)
     index_store = fields.Many2many('setting.config', string="Index Store", readonly=True)
     vit_trxid = fields.Char(string="Transaction ID", default=False)
-    schedule_ids = fields.One2many('loyalty.program.schedule','program_id',string='Schedules')
-    member_ids = fields.One2many('loyalty.member','member_program_id',string='Members')
+    schedule_ids = fields.One2many('loyalty.program.schedule', 'program_id', string='Schedules')
+    member_ids = fields.One2many('loyalty.member', 'member_program_id', string='Members')
     vit_konversi_poin = fields.Float(string="Konversi untuk Penukaran Point 1 Point =")
 
     def write(self, vals):
@@ -18,7 +17,7 @@ class LoyaltyProgramInherit(models.Model):
         if 'is_updated' not in vals:
             vals['is_updated'] = True
             vals['index_store'] = [(5, 0, 0)]
-            
+
         return super(LoyaltyProgramInherit, self).write(vals)
 
     def create_loyalty_programs(self):
@@ -71,7 +70,7 @@ class LoyaltyProgramInherit(models.Model):
             for k in range(2):  # Misalnya, 2 rule per program
                 rule_data = {
                     'minimum_qty': 3,  # Ganti dengan jumlah minimum yang sesuai
-                    'minimum_amount': 50000,  
+                    'minimum_amount': 50000,
                     'product_ids': rule_target_product_ids,
                     'product_category_id': rule_target_category_id,
                     'vit_trxid': f'vit_trxid_{i + 1}',
@@ -84,12 +83,14 @@ class LoyaltyProgramInherit(models.Model):
             self.env['loyalty.program'].create(discount_data)
             print(f'Loyalty Program {i + 1} telah dibuat.')
 
+
 class LoyaltyMember(models.Model):
     _name = 'loyalty.member'
     _description = 'Loyalty Member'
 
     member_program_id = fields.Many2one('loyalty.program', string='Loyalty Program', required=True, ondelete='cascade')
-    member_pos = fields.Many2one('res.partner.category',string="Member")
+    member_pos = fields.Many2one('res.partner.category', string="Member")
+
 
 class LoyaltyProgramSchedule(models.Model):
     _name = 'loyalty.program.schedule'
@@ -99,7 +100,7 @@ class LoyaltyProgramSchedule(models.Model):
 
     days = fields.Selection([
         ('monday', 'Monday'),
-        ('tuesday', 'Tuesday'), 
+        ('tuesday', 'Tuesday'),
         ('wednesday', 'Wednesday'),
         ('thursday', 'Thursday'),
         ('friday', 'Friday'),

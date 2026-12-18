@@ -1,8 +1,9 @@
-# -*- coding: utf-8 -*-
-from odoo import fields, models, api
-from datetime import datetime, time
-from pytz import UTC
+from datetime import datetime
+
 from pytz import timezone
+
+from odoo import api, fields, models
+
 
 class EndShiftSession(models.Model):
     _name = 'end.shift'
@@ -21,7 +22,7 @@ class EndShiftSession(models.Model):
         ('opened', 'Opened'),
         ('in_progress', 'In Progress'),
         ('closed', 'Closed'),
-        ('finished', 'Finished')
+        ('finished', 'Finished'),
     ], string='Status', default='opened', required=True, readonly=True, copy=False, tracking=True)
 
     line_ids = fields.One2many('end.shift.line', 'end_shift_id', string='Shift Lines', context={'parent_state': 'state'})
@@ -41,7 +42,7 @@ class EndShiftSession(models.Model):
                 ('employee_id', '=', record.cashier_id.id),
                 ('state', '=', 'invoiced'),
                 ('create_date', '>=', start_date_str),
-                ('create_date', '<=', end_date_str)
+                ('create_date', '<=', end_date_str),
             ])
 
     def _vit_report_store(self):
@@ -81,7 +82,7 @@ class EndShiftSession(models.Model):
 
     def action_view_pos_orders(self):
         self.ensure_one()
-        
+
         # Menggunakan start_date dan end_date dari record end.shift
         start_date_str = fields.Datetime.to_string(self.start_date)
         end_date_str = fields.Datetime.to_string(self.end_date)
@@ -91,7 +92,7 @@ class EndShiftSession(models.Model):
             ('employee_id', '=', self.cashier_id.id),
             ('state', '=', 'invoiced'),
             ('create_date', '>=', start_date_str),
-            ('create_date', '<=', end_date_str)
+            ('create_date', '<=', end_date_str),
         ]
 
         # Untuk debugging
@@ -106,9 +107,9 @@ class EndShiftSession(models.Model):
             'res_model': 'pos.order',
             'view_mode': 'tree,form',
             'domain': domain,
-            'context': {'create': False}
+            'context': {'create': False},
         }
-    
+
     @api.model
     def create(self, vals):
         # Mengambil sequence untuk document number
@@ -154,22 +155,21 @@ class EndShiftSession(models.Model):
             # ✅ Update status end.shift dan end.shift.line
             record.write({
                 'end_date': current_time,
-                'state': 'closed'
+                'state': 'closed',
             })
 
             record.line_ids.write({'state': 'closed'})  # ✅ update tanpa hapus
         return {'result': 'success'}
 
-
     def action_finish(self):
         for record in self:
             record.state = 'finished'
             record.line_ids.write({'state': 'finished'})
-            
+
             cashier_logs = self.env['pos.cashier.log'].search([
                 ('employee_id', '=', record.cashier_id.id),
                 ('session_id', '=', record.session_id.id),
-                ('state', '!=', 'closed')
+                ('state', '!=', 'closed'),
             ])
             if cashier_logs:
                 cashier_logs.write({'state': 'closed'})
@@ -179,6 +179,7 @@ class EndShiftSession(models.Model):
     #     for record in self:
     #         record.state = 'opened'
     #         record.line_ids.write({'state': 'opened'})
+
 
 class EndShiftSessionLine(models.Model):
     _name = 'end.shift.line'
@@ -194,9 +195,9 @@ class EndShiftSessionLine(models.Model):
         ('opened', 'Opened'),
         ('in_progress', 'In Progress'),
         ('closed', 'Closed'),
-        ('finished', 'Finished')
+        ('finished', 'Finished'),
     ], string='Status', default='opened', required=True, readonly=True, copy=False, tracking=True)
-            
+
     @api.depends('amount', 'expected_amount')
     def _compute_amount_difference(self):
         for record in self:

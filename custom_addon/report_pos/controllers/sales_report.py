@@ -1,7 +1,8 @@
-from odoo import models, fields, _, api, http
-from odoo.exceptions import UserError, ValidationError
-from odoo.http import request
 from datetime import datetime
+
+from odoo import fields, http
+from odoo.http import request
+
 
 class SalesReportDetailController(http.Controller):
 
@@ -11,15 +12,15 @@ class SalesReportDetailController(http.Controller):
         menu = request.env.ref("point_of_sale.menu_point_root")
         # susun URL backend
         backend_url = "/web#action={}&model={}&view_type={}&menu_id={}".format(
-            action["id"], action["res_model"], action.get("view_mode", "kanban"), menu.id
+            action["id"], action["res_model"], action.get("view_mode", "kanban"), menu.id,
         )
         return backend_url
-    
+
     def parse_date(self, raw_date):
         if raw_date:
             return datetime.strptime(raw_date, "%d/%m/%Y").strftime("%Y-%m-%d")
         return None
-    
+
     def format_number(self, number):
         return f"{number:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
@@ -33,7 +34,7 @@ class SalesReportDetailController(http.Controller):
         # Validasi parameter wajib
         if not date_from or not date_to:
             return request.not_found()
-        
+
         account_move = request.env['account.move'].sudo().search([('name', '=', invoice_no)], limit=1)
 
         domain = []
@@ -57,14 +58,13 @@ class SalesReportDetailController(http.Controller):
             'format_number': self.format_number,  # tambahkan ini
         }
         return request.render('report_pos.report_sales_detail', values)
-    
-    
+
     @http.route(['/my/sales/report/detail/pdf'], type='http', auth="user", website=True)
     def portal_sales_report_detail_pdf(self, date_from=None, date_to=None, **kw):
 
         if not date_from or not date_to:
             return request.not_found()  # atau tampilkan error page
-    
+
         # tangkap parameter dari URL
         raw_date_from = request.params.get('date_from')
         raw_date_to = request.params.get('date_to')
@@ -90,14 +90,14 @@ class SalesReportDetailController(http.Controller):
 
         # gunakan wkhtmltopdf untuk generate PDF
         pdf = request.env['ir.actions.report']._run_wkhtmltopdf(
-            [html], landscape=False
+            [html], landscape=False,
         )
 
         # kirim ke browser
         pdfhttpheaders = [
             ('Content-Type', 'application/pdf'),
             ('Content-Length', len(pdf)),
-            ('Content-Disposition', 'attachment; filename="sales_report_detail.pdf"')
+            ('Content-Disposition', 'attachment; filename="sales_report_detail.pdf"'),
         ]
         return request.make_response(pdf, headers=pdfhttpheaders)
 
@@ -188,7 +188,7 @@ class SalesReportDetailController(http.Controller):
             for tgl in tanggal_list:
                 order_filtered = orders.filtered(lambda o:
                     fields.Datetime.context_timestamp(request.env.user, o.date_order).date() == tgl and
-                    min_spending <= o.amount_total <= max_spending
+                    min_spending <= o.amount_total <= max_spending,
                 )
 
                 total_qty = sum(sum(line.qty for line in o.lines) for o in order_filtered)
@@ -198,7 +198,7 @@ class SalesReportDetailController(http.Controller):
                 row_data[f"{tgl.strftime('%d/%m/%Y')}_qty"] = total_qty or ''
                 row_data[f"{tgl.strftime('%d/%m/%Y')}_trx"] = total_trx or ''
                 row_data[f"{tgl.strftime('%d/%m/%Y')}_sales"] = "{:,.0f}".format(total_sales) if total_sales else ''
-            
+
             data_rows.append(row_data)
 
         values = {
@@ -210,7 +210,7 @@ class SalesReportDetailController(http.Controller):
             'tanggal_cetak': fields.Date.today().strftime("%d %b %Y"),
         }
         return request.render('report_pos.report_sales_spending', values)
-    
+
     @http.route('/sales/report/hourly', type='http', auth='user', website=True)
     def portal_sales_report_hourly(self, **kw):
         date_from = kw.get('date_from')
@@ -276,7 +276,7 @@ class SalesReportDetailController(http.Controller):
                 row_data[f"{tgl.strftime('%d/%m/%Y')}_qty"] = total_qty or ''
                 row_data[f"{tgl.strftime('%d/%m/%Y')}_trx"] = total_trx or ''
                 row_data[f"{tgl.strftime('%d/%m/%Y')}_sales"] = "{:,.0f}".format(total_sales) if total_sales else ''
-            
+
             data_rows.append(row_data)
 
         values = {
@@ -288,7 +288,6 @@ class SalesReportDetailController(http.Controller):
             'tanggal_cetak': fields.Date.today().strftime("%d %b %Y"),
         }
         return request.render('report_pos.report_sales_hourly', values)
-
 
     @http.route('/sales/report/hourly_category', type='http', auth='user', website=True)
     def portal_sales_report_hourly_category(self, **kw):
@@ -344,7 +343,7 @@ class SalesReportDetailController(http.Controller):
                         continue
 
                     matching_lines = order.lines.filtered(
-                        lambda l: category.id in l.product_id.product_tmpl_id.pos_categ_ids.ids
+                        lambda l: category.id in l.product_id.product_tmpl_id.pos_categ_ids.ids,
                     )
                     if matching_lines:
                         trx_set.add(order.id)
@@ -354,7 +353,7 @@ class SalesReportDetailController(http.Controller):
                 row_data[f"{jam}_qty"] = total_qty or ''
                 row_data[f"{jam}_trx"] = len(trx_set) or ''
                 row_data[f"{jam}_sales"] = "{:,.0f}".format(total_sales) if total_sales else ''
-            
+
             data_rows.append(row_data)
 
         values = {
@@ -366,8 +365,6 @@ class SalesReportDetailController(http.Controller):
             'tanggal_cetak': fields.Date.today().strftime("%d %b %Y"),
         }
         return request.render('report_pos.report_sales_hourly_category', values)
-
-
 
     @http.route('/sales/report/hourly_payment', type='http', auth='user', website=True)
     def portal_sales_report_hourly_payment(self, **kw):
@@ -403,7 +400,6 @@ class SalesReportDetailController(http.Controller):
         }
         return request.render('report_pos.report_sales_hourly_payment', values)
 
-
     @http.route('/sales/report/contribution_by_brand', type='http', auth='user', website=True)
     def portal_sales_report_contribution_by_brand(self, **kw):
         date_from = kw.get('date_from')
@@ -437,7 +433,6 @@ class SalesReportDetailController(http.Controller):
             'tanggal_cetak': fields.Date.today().strftime("%d %b %Y"),
         }
         return request.render('report_pos.report_sales_contribution_by_brand', values)
-
 
     # @http.route('/sales/report/contribution_by_category', type='http', auth='user', website=True)
     # def portal_sales_report_contribution_by_category(self, **kw):
@@ -478,7 +473,7 @@ class SalesReportDetailController(http.Controller):
         # ambil data order berdasarkan tanggal
         orders = request.env['sale.order'].sudo().search([
             ('date_order', '>=', date_from),
-            ('date_order', '<=', date_to)
+            ('date_order', '<=', date_to),
         ])
 
         return request.render("report_pos.portal_contribution_report_template", {
@@ -492,7 +487,7 @@ class SalesReportDetailController(http.Controller):
         # ambil data orders
         orders = request.env['sale.order'].sudo().search([
             ('date_order', '>=', date_from),
-            ('date_order', '<=', date_to)
+            ('date_order', '<=', date_to),
         ])
 
         # render template QWeb jadi HTML
@@ -502,22 +497,22 @@ class SalesReportDetailController(http.Controller):
                 'date_from': date_from,
                 'date_to': date_to,
                 'orders': orders,
-            }
+            },
         )
 
         # gunakan report_wkhtmltopdf untuk konversi HTML ke PDF
         pdf = request.env['ir.actions.report']._run_wkhtmltopdf(
-            html, landscape=False
+            html, landscape=False,
         )
 
         # kirim PDF ke browser
         pdfhttpheaders = [
             ('Content-Type', 'application/pdf'),
             ('Content-Length', len(pdf)),
-            ('Content-Disposition', 'attachment; filename="contribution_report.pdf"')
+            ('Content-Disposition', 'attachment; filename="contribution_report.pdf"'),
         ]
         return request.make_response(pdf, headers=pdfhttpheaders)
-    
+
     @http.route('/my/sales/report/settlement_end_of_shift', type='http', auth='user', website=True)
     def portal_sales_report_settlement_end_of_shift(self, **kw):
         date_from = kw.get('date_from')
@@ -526,13 +521,13 @@ class SalesReportDetailController(http.Controller):
         # Validasi parameter wajib
         if not date_from or not date_to:
             return request.not_found()
-        
+
         domain = []
         if date_from:
             domain.append(('start_date', '>=', date_from))
         if date_to:
             domain.append(('start_date', '<=', date_to))
-            
+
         end_shift = request.env['end.shift'].sudo().search(domain, order='id desc')
 
         values = {
