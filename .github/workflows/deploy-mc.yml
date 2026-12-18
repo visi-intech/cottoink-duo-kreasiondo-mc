@@ -7,8 +7,10 @@ on:
     branches: [main]
     paths:
       - 'custom_addon/**'
+      - '.github/workflows/deploy-mc.yml'
   workflow_dispatch:        # bisa dijalankan manual dari tab Actions
 
+# Run baru menunggu run sebelumnya selesai
 concurrency:
   group: deploy-mc
   cancel-in-progress: false
@@ -24,28 +26,51 @@ jobs:
       ODOO_DB: 'cdk_testing_2026'
       # Odoo hanya meng-upgrade modul yang sudah ter-install, yang belum di-skip
       MODULES: 'dev_pos,report_pos,vit_transfer_request,stock_no_negative,pos_session_sequence,web_responsive,report_xlsx,vit_report_to_pending,vit_pos_shipping_label,vit_backdate'
-      # Modul baru yang harus di-install (-i). Yang sudah ter-install tidak di-install ulang.
+      # Modul yang di-install kalau belum ter-install (modul yang sudah ter-install diabaikan oleh -i).
+      # Pisahkan dengan koma, contoh: 'vit_pos_shipping_label,report_pos,modul_baru'
       # vit_pos_shipping_label wajib di-install bersamaan dengan upgrade dev_pos supaya tabel
       # Label Pengiriman (dipindah dari dev_pos) tidak terhapus.
-      INSTALL_MODULES: 'vit_pos_shipping_label'
+      INSTALL_MODULES: 'vit_pos_shipping_label,report_pos'
+
+    defaults:
+      run:
+        # Butuh Execution Policy server minimal RemoteSigned:
+        #   Set-ExecutionPolicy RemoteSigned -Scope LocalMachine -Force
+        shell: powershell
 
     steps:
+      - name: Validasi konfigurasi
+        run: |
+          # Odoo akan MEMBUAT database baru kalau -d menunjuk DB yang tidak ada,
+          # jadi pastikan nama DB sudah diisi dengan benar.
+          if ($env:ODOO_DB -like 'TODO*' -or [string]::IsNullOrWhiteSpace($env:ODOO_DB)) {
+            Write-Error "ODOO_DB belum diisi"; exit 1
+          }
+          if (-not (Test-Path "$env:ODOO_DIR\server\odoo-bin")) {
+            Write-Error "odoo-bin tidak ditemukan di $env:ODOO_DIR"; exit 1
+          }
+          # Folder addons harus sudah ada (dan terdaftar di addons_path odoo.conf),
+          # supaya salah path tidak diam-diam membuat folder baru yang tidak dibaca Odoo.
+          if (-not (Test-Path $env:ADDONS_TARGET)) {
+            Write-Error "Folder addons tidak ditemukan: $env:ADDONS_TARGET"; exit 1
+          }
+          if (-not (Get-Service -Name $env:ODOO_SERVICE -ErrorAction SilentlyContinue)) {
+            Write-Error "Service $env:ODOO_SERVICE tidak ditemukan"; exit 1
+          }
+
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Copy custom_addon ke server
-        shell: powershell
         run: |
           robocopy "$env:GITHUB_WORKSPACE\custom_addon" "$env:ADDONS_TARGET" /MIR /XD __pycache__ /XF *.pyc /NFL /NDL /NP
           if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }   # robocopy: 0-7 = sukses
           exit 0
 
       - name: Stop Odoo
-        shell: powershell
         run: Stop-Service -Name $env:ODOO_SERVICE -Force
 
-      - name: Upgrade modul
-        shell: powershell
+      - name: Install & upgrade modul
         run: |
           & "$env:ODOO_DIR\python\python.exe" "$env:ODOO_DIR\server\odoo-bin" `
             -c "$env:ODOO_DIR\server\odoo.conf" -d $env:ODOO_DB `
@@ -54,11 +79,9 @@ jobs:
 
       - name: Start Odoo
         if: always()                     # tetap start walau upgrade gagal
-        shell: powershell
         run: Start-Service -Name $env:ODOO_SERVICE
 
       - name: Health check
-        shell: powershell
         run: |
           Start-Sleep -Seconds 15
           $r = Invoke-WebRequest -Uri "http://localhost:8069/web/login" -UseBasicParsing -TimeoutSec 60
