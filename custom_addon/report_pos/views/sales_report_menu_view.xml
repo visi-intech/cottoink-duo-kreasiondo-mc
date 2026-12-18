@@ -92,4 +92,9 @@
         action="action_generate_sales_report_stock_counting"
         parent="sales_report_menu"
         sequence="13"/>
+    <menuitem id="sales_report_basket_analysis"
+        name="Report Basket Analysis"
+        action="action_generate_sales_report_basket_analysis"
+        parent="sales_report_menu"
+        sequence="14"/>
 </odoo>

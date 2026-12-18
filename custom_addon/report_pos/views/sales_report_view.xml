@@ -294,7 +294,35 @@
         </field>
     </record>
 
+    <record id="view_sales_report_basket_analysis_form" model="ir.ui.view">
+        <field name="name">sales.report.basket.analysis.form</field>
+        <field name="model">sales.report</field>
+        <field name="arch" type="xml">
+            <form string="Report Basket Analysis">
+                <sheet>
+                    <group string="Report Basket Analysis">
+                        <field name="vit_date_from" style="width: 80px;"/>
+                        <field name="vit_date_to" style="width: 80px;"/>
+                        <field name="vit_pos_config_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_generate_sales_report_basket_analysis" string="Print" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
     <!-- actions -->
+    <record id="action_generate_sales_report_basket_analysis" model="ir.actions.act_window">
+        <field name="name">Generate Sales Report Basket Analysis</field>
+        <field name="res_model">sales.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_sales_report_basket_analysis_form"/>
+        <field name="target">new</field>
+    </record>
+
     <record id="action_generate_sales_report_detail" model="ir.actions.act_window">
         <field name="name">Generate Sales Report Detail</field>
         <field name="res_model">sales.report</field>
