@@ -10,4 +10,115 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </template>
 
+    <!-- Preview generik: table = {title, subtitle, header, rows} -->
+    <template id="report_table_preview" name="Report POS Preview">
+        <t t-set="o_portal_fullwidth_alert">
+            <t t-call="report_pos.portal_back_in_edit_mode"/>
+        </t>
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="1"/>
+            <div class="o_portal_my_doc_table table-responsive">
+                <div class="o_portal_content table-responsive border-0 d-flex justify-content-center my-3">
+                    <div class="o_portal_html_view position-relative bg-white shadow overflow-hidden p-3">
+                        <h4 class="text-center"><b t-esc="res_company.name"/></h4>
+                        <h5 class="text-center" t-esc="table['title']"/>
+                        <p class="text-center" t-esc="table['subtitle']"/>
+                        <table class="table table-bordered table-sm">
+                            <thead class="table-secondary">
+                                <tr>
+                                    <th>No</th>
+                                    <th t-foreach="table['header']" t-as="col" t-esc="col"/>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-if="not table['rows']">
+                                    <td t-att-colspan="len(table['header']) + 1" class="text-center">Tidak ada data.</td>
+                                </tr>
+                                <tr t-foreach="table['rows']" t-as="row">
+                                    <td t-esc="row_index + 1"/>
+                                    <td t-foreach="row" t-as="cell" t-esc="cell"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Preview Basket Analysis: report = hasil sales.report._basket_collect() -->
+    <template id="report_basket_analysis_preview" name="Report Basket Analysis Preview">
+        <t t-set="o_portal_fullwidth_alert">
+            <t t-call="report_pos.portal_back_in_edit_mode"/>
+        </t>
+        <t t-call="portal.portal_layout">
+            <t t-set="no_breadcrumbs" t-value="1"/>
+            <div class="o_portal_my_doc_table table-responsive">
+                <div class="o_portal_content table-responsive border-0 d-flex justify-content-center my-3">
+                    <div class="o_portal_html_view position-relative bg-white shadow overflow-hidden p-3">
+                        <h5><b t-esc="report['title']"/></h5>
+                        <div t-esc="report['city']"/>
+                        <div t-esc="report['country']"/>
+                        <hr class="border-dark border-2 opacity-100"/>
+                        <h3 class="mb-0"><b>Basket Analysis</b></h3>
+                        <p>Period <span class="ms-5" t-esc="report['period']"/></p>
+                        <table class="table table-sm text-end">
+                            <thead class="border-dark border-2">
+                                <tr>
+                                    <th class="text-start">Date</th>
+                                    <th>Gross</th><th>Disc</th><th>Qty</th><th>Net</th>
+                                    <th>Basket</th><th>Basket Size</th><th>Ratio</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="report['stores']" t-as="store">
+                                    <tr>
+                                        <td colspan="8" class="text-start fw-bold" style="background-color: #FFFFCC;" t-esc="store['label']"/>
+                                    </tr>
+                                    <tr t-foreach="store['days']" t-as="d">
+                                        <td class="text-start" t-esc="d['date']"/>
+                                        <td t-esc="fmt(d['gross'])"/>
+                                        <td t-esc="fmt(d['disc'])"/>
+                                        <td t-esc="fmt(d['qty'])"/>
+                                        <td t-esc="fmt(d['net'])"/>
+                                        <td t-esc="fmt(d['basket'])"/>
+                                        <td t-esc="fmt(d['size'])"/>
+                                        <td t-esc="fmt2(d['ratio'])"/>
+                                    </tr>
+                                    <tr class="fw-bold border-dark border-bottom border-2">
+                                        <td class="text-start">Total <t t-esc="store['code']"/></td>
+                                        <td t-esc="fmt(store['total']['gross'])"/>
+                                        <td t-esc="fmt(store['total']['disc'])"/>
+                                        <td t-esc="fmt(store['total']['qty'])"/>
+                                        <td t-esc="fmt(store['total']['net'])"/>
+                                        <td t-esc="fmt(store['total']['basket'])"/>
+                                        <td t-esc="fmt(store['total']['size'])"/>
+                                        <td/>
+                                    </tr>
+                                    <tr class="fw-bold">
+                                        <td class="text-start" colspan="2">Daily AVG Ratio <t t-esc="store['code']"/></td>
+                                        <td t-esc="fmt2(store['avg_ratio'])"/>
+                                        <td colspan="5"/>
+                                    </tr>
+                                </t>
+                                <tr class="fw-bold border-dark border-top border-2">
+                                    <td class="text-center">Grand Total</td>
+                                    <td t-esc="fmt(report['grand']['gross'])"/>
+                                    <td t-esc="fmt(report['grand']['disc'])"/>
+                                    <td t-esc="fmt(report['grand']['qty'])"/>
+                                    <td t-esc="fmt(report['grand']['net'])"/>
+                                    <td t-esc="fmt(report['grand']['basket'])"/>
+                                    <td t-esc="fmt(report['grand']['size'])"/>
+                                    <td/>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="mt-4 small">Printed By : <t t-esc="report['printed_by']"/>
+                            <span class="ms-5" t-esc="report['printed_at']"/></p>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
 </odoo>

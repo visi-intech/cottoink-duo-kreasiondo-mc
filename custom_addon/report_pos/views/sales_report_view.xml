@@ -101,7 +101,7 @@
                 </sheet>
                 <footer>
                     <button name="action_generate_sales_report_loyalty_customer" string="Print" type="object" class="btn-primary"/>
-                    <!-- <button name="action_preview_report_loyalty_customer" string="Preview" type="object" class="btn-secondary"/> -->
+                    <button name="action_preview_report_table" string="Preview" type="object" class="btn-secondary" context="{'report_preview_key': 'loyalty_customer'}"/>
                     <button string="Cancel" class="btn-secondary" special="cancel" />
                 </footer>
             </form>
@@ -120,7 +120,7 @@
                 </sheet>
                 <footer>
                     <button name="action_generate_sales_report_history_loyalty_customer" string="Print" type="object" class="btn-primary"/>
-                    <!-- <button name="action_preview_report_history_loyalty_customer" string="Preview" type="object" class="btn-secondary"/> -->
+                    <button name="action_preview_report_table" string="Preview" type="object" class="btn-secondary" context="{'report_preview_key': 'history_loyalty_customer'}"/>
                     <button string="Cancel" class="btn-secondary" special="cancel" />
                 </footer>
             </form>
@@ -226,7 +226,7 @@
                 </sheet>
                 <footer>
                     <button name="action_generate_sales_report_cashier_transaction" string="Print" type="object" class="btn-primary"/>
-                    <!-- <button name="action_preview_report_cashier_transaction" string="Preview" type="object" class="btn-secondary"/> -->
+                    <button name="action_preview_report_table" string="Preview" type="object" class="btn-secondary" context="{'report_preview_key': 'cashier_transaction'}"/>
                     <button string="Cancel" class="btn-secondary" special="cancel" />
                 </footer>
             </form>
@@ -266,7 +266,7 @@
                 </sheet>
                 <footer>
                     <button name="action_generate_sales_report_settlement_end_of_day" string="Print" type="object" class="btn-primary"/>
-                    <!-- <button name="action_preview_report_settlement_end_of_day" string="Preview" type="object" class="btn-secondary"/> -->
+                    <button name="action_preview_report_table" string="Preview" type="object" class="btn-secondary" context="{'report_preview_key': 'settlement_end_of_day'}"/>
                     <button string="Cancel" class="btn-secondary" special="cancel" />
                 </footer>
             </form>
@@ -287,7 +287,7 @@
                 </sheet>
                 <footer>
                     <button name="action_generate_sales_report_stock_counting" string="Print" type="object" class="btn-primary"/>
-                    <!-- <button name="action_preview_report_stock_counting" string="Preview" type="object" class="btn-secondary"/> -->
+                    <button name="action_preview_report_table" string="Preview" type="object" class="btn-secondary" context="{'report_preview_key': 'stock_counting'}"/>
                     <button string="Cancel" class="btn-secondary" special="cancel" />
                 </footer>
             </form>
@@ -308,6 +308,7 @@
                 </sheet>
                 <footer>
                     <button name="action_generate_sales_report_basket_analysis" string="Print" type="object" class="btn-primary"/>
+                    <button name="action_preview_report_table" string="Preview" type="object" class="btn-secondary" context="{'report_preview_key': 'basket_analysis'}"/>
                     <button string="Cancel" class="btn-secondary" special="cancel" />
                 </footer>
             </form>

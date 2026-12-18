@@ -24,6 +24,21 @@ class SalesReportDetailController(http.Controller):
     def format_number(self, number):
         return f"{number:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
+    @http.route('/sales/report/preview/<string:key>/<int:wizard_id>', type='http', auth='user', website=True)
+    def portal_sales_report_preview(self, key, wizard_id, **kw):
+        """Preview generik: data diambil dari builder yang sama dengan Excel."""
+        wizard = request.env['sales.report'].browse(wizard_id).exists()
+        if not wizard:
+            return request.not_found()
+        values = {'backend_url': self.back_to_pos_view()}
+        if key == 'basket_analysis':
+            values['report'] = wizard._basket_collect()
+            values['fmt'] = lambda v: '{:,.0f}'.format(v or 0)
+            values['fmt2'] = lambda v: '{:,.2f}'.format(v or 0)
+            return request.render('report_pos.report_basket_analysis_preview', values)
+        values['table'] = wizard._get_report_table(key)
+        return request.render('report_pos.report_table_preview', values)
+
     @http.route('/my/sales/report/detail', type='http', auth='user', website=True)
     def portal_sales_report_detail(self, **kw):
         date_from = kw.get('date_from')

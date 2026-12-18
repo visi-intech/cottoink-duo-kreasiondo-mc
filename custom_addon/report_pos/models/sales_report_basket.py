@@ -31,7 +31,8 @@ class SalesReportBasket(models.TransientModel):
         # Location = kode gudang (warehouse) dari Operation Type POS
         return config.name, (warehouse.code or '')
 
-    def action_generate_sales_report_basket_analysis(self):
+    def _basket_collect(self):
+        """Data Basket Analysis, dipakai Excel (Print) dan Preview."""
         self.ensure_one()
         if not self.vit_date_from or not self.vit_date_to:
             raise UserError("Tidak dapat menampilkan report. Mohon pilih Date From dan Date To")
@@ -64,6 +65,56 @@ class SalesReportBasket(models.TransientModel):
             if not order.lines.filtered('refunded_orderline_id') and net >= 0:
                 row['basket'] += 1
 
+        def with_ratio(vals):
+            vals = dict(vals)
+            basket = vals.get('basket', 0)
+            vals['size'] = vals.get('net', 0) / basket if basket else 0.0
+            vals['ratio'] = vals.get('qty', 0) / basket if basket else 0.0
+            return vals
+
+        configs = sorted(data.keys(), key=lambda c: c.name or '')
+        stores = []
+        grand = defaultdict(float)
+        for config in configs:
+            store, location = self._basket_store_label(config)
+            days, total = [], defaultdict(float)
+            for day in sorted(data[config]):
+                vals = with_ratio(data[config][day])
+                vals['date'] = day.strftime('%d/%m/%Y')
+                days.append(vals)
+                for key in ('gross', 'disc', 'qty', 'net', 'basket'):
+                    total[key] += vals[key]
+                    grand[key] += vals[key]
+            stores.append({
+                'label': f"Store : {store},  - Location : {location}",
+                'code': location or config.name,
+                'days': days,
+                'total': with_ratio(total),
+                'avg_ratio': sum(d['ratio'] for d in days) / len(days) if days else 0.0,
+            })
+
+        if len(configs) == 1:
+            store, location = self._basket_store_label(configs[0])
+            title = f"{configs[0].name}({location})" if location else configs[0].name
+        else:
+            title = self.env.company.name
+        partner = self.env.company.partner_id
+        return {
+            'title': title,
+            'city': partner.city or '',
+            'country': partner.country_id.code or '',
+            'period': '%s  -  %s' % (self.vit_date_from.strftime('%d-%b-%Y'),
+                                     self.vit_date_to.strftime('%d-%b-%Y')),
+            'stores': stores,
+            'grand': with_ratio(grand),
+            'printed_by': self.env.user.name,
+            'printed_at': fields.Datetime.context_timestamp(
+                self, fields.Datetime.now()).strftime('%d/%m/%Y %I:%M %p'),
+        }
+
+    def action_generate_sales_report_basket_analysis(self):
+        report = self._basket_collect()
+
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output)
         ws = workbook.add_worksheet('Basket Analysis')
@@ -72,79 +123,55 @@ class SalesReportBasket(models.TransientModel):
         ws.set_column(0, 0, 22)
         ws.set_column(1, 7, 15)
 
-        configs = sorted(data.keys(), key=lambda c: c.name or '')
-        if len(configs) == 1:
-            store, location = self._basket_store_label(configs[0])
-            title = f"{configs[0].name}({location})" if location else configs[0].name
-        else:
-            title = self.env.company.name
-        partner = self.env.company.partner_id
-        ws.write(0, 0, title, f['title'])
-        ws.write(2, 0, partner.city or '')
-        ws.write(3, 0, partner.country_id.code or '')
+        ws.write(0, 0, report['title'], f['title'])
+        ws.write(2, 0, report['city'])
+        ws.write(3, 0, report['country'])
         ws.set_row(4, 6)
         for col in range(8):
             ws.write_blank(4, col, None, f['line'])
 
         ws.write(6, 0, 'Basket Analysis', f['report_title'])
         ws.write(7, 0, 'Period', f['period'])
-        ws.write(7, 1, '%s  -  %s' % (self.vit_date_from.strftime('%d-%b-%Y'),
-                                      self.vit_date_to.strftime('%d-%b-%Y')), f['period'])
+        ws.write(7, 1, report['period'], f['period'])
 
         headers = ['Date', 'Gross', 'Disc', 'Qty', 'Net', 'Basket', 'Basket Size', 'Ratio']
         for col, title_col in enumerate(headers):
             ws.write(9, col, title_col, f['header_left'] if col == 0 else f['header'])
 
         row = 11
-        grand = defaultdict(float)
-        for config in configs:
-            store, location = self._basket_store_label(config)
-            ws.merge_range(row, 0, row, 7, f"Store : {store},  - Location : {location}", f['store'])
+        for store in report['stores']:
+            ws.merge_range(row, 0, row, 7, store['label'], f['store'])
             row += 2
-
-            total = defaultdict(float)
-            daily_ratios = []
-            for day in sorted(data[config]):
-                vals = data[config][day]
-                basket = vals['basket']
-                ratio = vals['qty'] / basket if basket else 0.0
-                daily_ratios.append(ratio)
-                ws.write(row, 0, day.strftime('%d/%m/%Y'), f['text'])
+            for vals in store['days']:
+                ws.write(row, 0, vals['date'], f['text'])
                 ws.write(row, 1, vals['gross'], f['num'])
                 ws.write(row, 2, vals['disc'], f['num'])
                 ws.write(row, 3, vals['qty'], f['num'])
                 ws.write(row, 4, vals['net'], f['num'])
-                ws.write(row, 5, basket, f['num'])
-                ws.write(row, 6, vals['net'] / basket if basket else 0.0, f['num'])
-                ws.write(row, 7, ratio, f['dec'])
-                for key in ('gross', 'disc', 'qty', 'net', 'basket'):
-                    total[key] += vals[key]
+                ws.write(row, 5, vals['basket'], f['num'])
+                ws.write(row, 6, vals['size'], f['num'])
+                ws.write(row, 7, vals['ratio'], f['dec'])
                 row += 1
 
             row += 1
-            code = location or config.name
-            ws.write(row, 0, f"Total {code}", f['total_label'])
-            self._basket_write_totals(ws, row, total, f['total'])
+            ws.write(row, 0, f"Total {store['code']}", f['total_label'])
+            self._basket_write_totals(ws, row, store['total'], f['total'])
             row += 1
             for col in range(8):
                 ws.write_blank(row, col, None, f['line'])
             row += 2
-            avg_ratio = sum(daily_ratios) / len(daily_ratios) if daily_ratios else 0.0
-            ws.write(row, 0, f"Daily AVG Ratio {code}", f['total_label'])
-            ws.write(row, 2, avg_ratio, f['dec_bold'])
+            ws.write(row, 0, f"Daily AVG Ratio {store['code']}", f['total_label'])
+            ws.write(row, 2, store['avg_ratio'], f['dec_bold'])
             row += 2
-            for key in total:
-                grand[key] += total[key]
 
         for col in range(8):
             ws.write_blank(row, col, None, f['line'])
         row += 2
         ws.write(row, 0, 'Grand Total', f['grand_label'])
-        self._basket_write_totals(ws, row, grand, f['grand'])
+        self._basket_write_totals(ws, row, report['grand'], f['grand'])
         row += 3
-        now_local = fields.Datetime.context_timestamp(self, fields.Datetime.now())
-        ws.write(row, 0, f"Printed By : {self.env.user.name}")
-        ws.write(row, 3, now_local.strftime('%d/%m/%Y %I:%M %p'))
+        ws.write(row, 0, f"Printed By : {report['printed_by']}")
+        ws.write(row, 3, report['printed_at'])
 
         workbook.close()
         attachment = self.env['ir.attachment'].create({
