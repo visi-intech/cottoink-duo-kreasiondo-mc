@@ -70,8 +70,7 @@ class SalesReportDetail(models.TransientModel):
         header = [
             'User', 'Kasir', 'Customer Code', 'Customer Name', 'Kode Currency', 'Kode Store', 'Nama Store',
             'Invoice No.', 'Order No.', 'Session', 'No Retur', 'No HP', 'Tanggal', 'Tanggal Jatuh Tempo',
-            'Sub Divisi', 'Item Kelas', 'Item Tipe',
-            'Item Code', 'Nama Item', 'POS Category', 'Satuan', 'Quantity',
+            'Item Code', 'Nama Item', 'Category Name', 'Sub Category Name', 'Color Name', 'Satuan', 'Quantity',
             'Harga', 'Disc', 'Taxes', 'Sub Total', 'Sub Total Nett',
         ]
 
@@ -97,20 +96,20 @@ class SalesReportDetail(models.TransientModel):
                 worksheet.write(row, 12, local_date_order.strftime('%d/%m/%Y %H:%M:%S'))
                 worksheet.write(row, 13, local_date_order.strftime('%d/%m/%Y %H:%M:%S'))
 
-                worksheet.write(row, 14, order_line.product_id.vit_sub_div or '')
-                worksheet.write(row, 15, order_line.product_id.vit_item_kel or '')
-                worksheet.write(row, 16, order_line.product_id.vit_item_type or '')
-
-                worksheet.write(row, 17, order_line.product_id.default_code or '')
-                worksheet.write(row, 18, order_line.product_id.name or '')
-                worksheet.write(row, 19, order_line.product_id.product_tmpl_id.pos_categ_ids[0].name if order_line.product_id.product_tmpl_id.pos_categ_ids else '')
-                worksheet.write(row, 20, order_line.product_uom_id.name or '')
-                worksheet.write(row, 21, order_line.qty)
-                worksheet.write(row, 22, self.format_number(order_line.price_unit) if order_line.price_unit else '')
-                worksheet.write(row, 23, order_line.discount or 0)
-                worksheet.write(row, 24, ", ".join(order_line.tax_ids_after_fiscal_position.mapped('name')) or '')
-                worksheet.write(row, 25, self.format_number(order_line.price_subtotal) if order_line.price_subtotal else '')
-                worksheet.write(row, 26, self.format_number(order_line.price_subtotal_incl) if order_line.price_subtotal_incl else '')
+                product = order_line.product_id
+                worksheet.write(row, 14, product.default_code or '')
+                worksheet.write(row, 15, product.name or '')
+                # Category Name, Sub Category Name, Color Name dari master produk (Merchandise Category)
+                worksheet.write(row, 16, product.vit_category or '')
+                worksheet.write(row, 17, product.vit_sub_category or '')
+                worksheet.write(row, 18, product.vit_color or '')
+                worksheet.write(row, 19, order_line.product_uom_id.name or '')
+                worksheet.write(row, 20, order_line.qty)
+                worksheet.write(row, 21, self.format_number(order_line.price_unit) if order_line.price_unit else '')
+                worksheet.write(row, 22, order_line.discount or 0)
+                worksheet.write(row, 23, ", ".join(order_line.tax_ids_after_fiscal_position.mapped('name')) or '')
+                worksheet.write(row, 24, self.format_number(order_line.price_subtotal) if order_line.price_subtotal else '')
+                worksheet.write(row, 25, self.format_number(order_line.price_subtotal_incl) if order_line.price_subtotal_incl else '')
                 row += 1
 
         workbook.close()
