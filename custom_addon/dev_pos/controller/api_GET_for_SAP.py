@@ -545,6 +545,11 @@ class PaymentAPI(http.Controller):
             jakarta_tz = pytz.timezone('Asia/Jakarta')
             data_payment_invoice = []
 
+            # Parse filter is_integrated sekali saja
+            is_integrated_bool = None
+            if is_integrated is not None:
+                is_integrated_bool = str(is_integrated).lower() == 'true'
+
             for payment in payment_invoices:
                 reference = payment.ref
                 if not reference:
@@ -565,23 +570,43 @@ class PaymentAPI(http.Controller):
                 location_id = picking.location_id.id if picking else False
                 location = picking.location_id.complete_name if picking else ''
 
-                # Filter pos.payment sesuai is_integrated parameter
-                payment_domain = [('pos_order_id', '=', order_pos.id)]
-                if is_integrated is not None:
-                    is_integrated_bool = str(is_integrated).lower() == 'true'
-                    payment_domain += [('is_integrated', '=', is_integrated_bool)]
+                # Ambil SEMUA payment order ini (tanpa filter is_integrated dulu),
+                # supaya baris kembalian (negatif) ikut dihitung.
+                pos_payments = request.env['pos.payment'].sudo().search([
+                    ('pos_order_id', '=', order_pos.id),
+                ])
 
-                pos_payments = request.env['pos.payment'].sudo().search(payment_domain)
+                # Net per payment method: gabungkan pembayaran + kembalian
+                grouped = {}
+                for line in pos_payments:
+                    if not line.payment_date:
+                        continue
+                    key = line.payment_method_id.id
+                    g = grouped.get(key)
+                    if not g:
+                        grouped[key] = {
+                            'main': line,  # baris acuan (positif)
+                            'amount': line.amount,
+                        }
+                    else:
+                        g['amount'] += line.amount
+                        # baris acuan = baris dengan amount terbesar
+                        if line.amount > g['main'].amount:
+                            g['main'] = line
 
-                for payment_line in pos_payments:
-                    payment_date_utc = payment_line.payment_date
-                    if not payment_date_utc:
+                for g in grouped.values():
+                    payment_line = g['main']
+
+                    # Filter is_integrated berdasarkan baris acuan (pembayaran utama)
+                    if is_integrated_bool is not None and payment_line.is_integrated != is_integrated_bool:
                         continue
 
-                    payment_date_jakarta = pytz.utc.localize(payment_date_utc).astimezone(jakarta_tz)
+                    payment_date_jakarta = pytz.utc.localize(
+                        payment_line.payment_date
+                    ).astimezone(jakarta_tz)
 
                     payments_data = {
-                        'id': payment_line.id,  # ambil dari pos.payment
+                        'id': payment_line.id,
                         'doc_num': order_pos.name,
                         'is_integrated': payment_line.is_integrated,
                         'invoice': payment.name,
@@ -592,7 +617,7 @@ class PaymentAPI(http.Controller):
                         'customer_name': payment.partner_id.name,
                         'customer_code': payment.partner_id.customer_code,
                         'payment_date': str(payment_date_jakarta),
-                        'amount': payment_line.amount,
+                        'amount': g['amount'],  # net: 350.000 - 30.800 = 319.200
                         'create_date': str(payment_date_jakarta),
                         'payment_method_pos_id': payment_line.payment_method_id.id,
                         'payment_method_pos': payment_line.payment_method_id.name,
