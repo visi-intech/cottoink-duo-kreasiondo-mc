@@ -7,12 +7,14 @@ from odoo.http import request
 class SalesReportDetailController(http.Controller):
 
     def back_to_pos_view(self):
-        # cari action untuk POS Config
-        action = request.env.ref("point_of_sale.action_pos_config_kanban").read()[0]
-        menu = request.env.ref("point_of_sale.menu_point_root")
+        # cari action untuk POS Config.
+        # sudo: model ir.actions.act_window hanya boleh dibaca grup Administration/Settings,
+        # tanpa sudo user biasa (mis. kasir/SPV) kena AccessError saat membuka Preview.
+        action = request.env.ref("point_of_sale.action_pos_config_kanban").sudo()
+        menu = request.env.ref("point_of_sale.menu_point_root").sudo()
         # susun URL backend
         backend_url = "/web#action={}&model={}&view_type={}&menu_id={}".format(
-            action["id"], action["res_model"], action.get("view_mode", "kanban"), menu.id,
+            action.id, action.res_model, (action.view_mode or 'kanban').split(',')[0], menu.id,
         )
         return backend_url
 

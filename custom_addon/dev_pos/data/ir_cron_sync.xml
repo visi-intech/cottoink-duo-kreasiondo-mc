@@ -2,280 +2,279 @@
 <odoo>
     <!--
         Scheduled action sync MC <-> Store (dijalankan OdooBot, ke semua store Linked Server).
-        Jadwal di komentar dalam WIB; nextcall disimpan Odoo dalam UTC (WIB - 7 jam).
+        SEMUA job: interval tiap 10 menit, nextcall pertama = kelipatan 10 menit berikutnya
+        (:00, :10, :20, :30, :40, :50), jadi semua job jatuh tempo bersamaan.
 
-        Slot tiap jam (jarak 10 menit, urut sesuai alur data):
-          :00 Customer -> MC   :10 Session & PoS Order   :20 Shift
-          :30 TS Out -> MC     :40 TS In -> Store        :50 Validate TS In
-          :05 Goods Receipts   :15 Goods Issue
-          :25 / :35 master per 2 jam bergiliran:
-                jam genap  : Master Item -> Master Pricelist
-                jam ganjil : Voucher & Loyalty -> Discount & Promo
-          :45 / :55 kosong (buffer), dipakai master harian pagi:
-                04:45 Warehouse & Location, 04:55 PoS Config, 05:45 Employee
-          00:45 hapus log note yang sudah ter-sync
+        Urutan eksekusi ditentukan priority (angka kecil didahulukan), mengikuti alur data:
+           1 Master Warehouse & Location    9 Session & PoS Order
+           2 Master PoS Config             10 Shift
+           3 Master Employee               11 TS Out -> MC
+           4 Master Item                   12 TS In -> Store
+           5 Master Pricelist              13 Validate TS In -> MC
+           6 Discount & Promo              14 Goods Receipts
+           7 Voucher & Loyalty             15 Goods Issue
+           8 Customer Store -> MC          16 Hapus log note yang sudah ter-sync
 
         Semua job memakai satu kunci global (controller/sync_scheduler.py), jadi tidak pernah
         berjalan bersamaan; job yang bertemu sync lain dicoba lagi 2 menit kemudian.
-        Priority: angka kecil = didahulukan saat beberapa job jatuh tempo bersamaan.
         Default TIDAK AKTIF: aktifkan per job dari Settings > Technical > Scheduled Actions (cari "POS Sync").
-        noupdate: perubahan jadwal / aktif-nonaktif dari menu Scheduled Actions tidak tertimpa upgrade.
+        noupdate="0": setiap upgrade dev_pos, jadwal & status aktif dikembalikan ke nilai di file ini (semua nonaktif).
     -->
-    <data noupdate="1">
+    <data noupdate="0">
 
-        <!-- Store to MC: Master Customer: tiap jam menit :00 | priority 1 -->
-        <record id="ir_cron_sync_customer_to_mc" model="ir.cron">
-            <field name="name">POS Sync - Store to MC: Master Customer</field>
-            <field name="model_id" ref="model_setting_config"/>
-            <field name="state">code</field>
-            <field name="code">model.cron_sync('customer_to_mc')</field>
-            <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">1</field>
-            <field name="interval_type">hours</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False"/>
-            <field name="priority">1</field>
-            <field name="nextcall" eval="(DateTime.now().replace(minute=0, second=0, microsecond=0) + relativedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
-            <field name="active" eval="False"/>
-        </record>
-
-        <!-- Store to MC: Session &amp; PoS Order: tiap jam menit :10 | priority 2 -->
-        <record id="ir_cron_sync_session_pos_order" model="ir.cron">
-            <field name="name">POS Sync - Store to MC: Session &amp; PoS Order</field>
-            <field name="model_id" ref="model_setting_config"/>
-            <field name="state">code</field>
-            <field name="code">model.cron_sync('session_pos_order')</field>
-            <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">1</field>
-            <field name="interval_type">hours</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False"/>
-            <field name="priority">2</field>
-            <field name="nextcall" eval="(DateTime.now().replace(minute=10, second=0, microsecond=0) + relativedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
-            <field name="active" eval="False"/>
-        </record>
-
-        <!-- Store to MC: Shift: tiap jam menit :20 | priority 3 -->
-        <record id="ir_cron_sync_shift" model="ir.cron">
-            <field name="name">POS Sync - Store to MC: Shift</field>
-            <field name="model_id" ref="model_setting_config"/>
-            <field name="state">code</field>
-            <field name="code">model.cron_sync('shift')</field>
-            <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">1</field>
-            <field name="interval_type">hours</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False"/>
-            <field name="priority">3</field>
-            <field name="nextcall" eval="(DateTime.now().replace(minute=20, second=0, microsecond=0) + relativedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
-            <field name="active" eval="False"/>
-        </record>
-
-        <!-- Store to MC: TS Out: tiap jam menit :30 | priority 4 -->
-        <record id="ir_cron_sync_ts_out" model="ir.cron">
-            <field name="name">POS Sync - Store to MC: TS Out</field>
-            <field name="model_id" ref="model_setting_config"/>
-            <field name="state">code</field>
-            <field name="code">model.cron_sync('ts_out')</field>
-            <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">1</field>
-            <field name="interval_type">hours</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False"/>
-            <field name="priority">4</field>
-            <field name="nextcall" eval="(DateTime.now().replace(minute=30, second=0, microsecond=0) + relativedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
-            <field name="active" eval="False"/>
-        </record>
-
-        <!-- MC to Store: TS In: tiap jam menit :40 | priority 5 -->
-        <record id="ir_cron_sync_ts_in" model="ir.cron">
-            <field name="name">POS Sync - MC to Store: TS In</field>
-            <field name="model_id" ref="model_setting_config"/>
-            <field name="state">code</field>
-            <field name="code">model.cron_sync('ts_in')</field>
-            <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">1</field>
-            <field name="interval_type">hours</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False"/>
-            <field name="priority">5</field>
-            <field name="nextcall" eval="(DateTime.now().replace(minute=40, second=0, microsecond=0) + relativedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
-            <field name="active" eval="False"/>
-        </record>
-
-        <!-- Store to MC: Validate TS In: tiap jam menit :50 | priority 6 -->
-        <record id="ir_cron_sync_validate_ts_in" model="ir.cron">
-            <field name="name">POS Sync - Store to MC: Validate TS In</field>
-            <field name="model_id" ref="model_setting_config"/>
-            <field name="state">code</field>
-            <field name="code">model.cron_sync('validate_ts_in')</field>
-            <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">1</field>
-            <field name="interval_type">hours</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False"/>
-            <field name="priority">6</field>
-            <field name="nextcall" eval="(DateTime.now().replace(minute=50, second=0, microsecond=0) + relativedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
-            <field name="active" eval="False"/>
-        </record>
-
-        <!-- MC to Store: Goods Receipts: tiap jam menit :05 | priority 7 -->
-        <record id="ir_cron_sync_goods_receipts" model="ir.cron">
-            <field name="name">POS Sync - MC to Store: Goods Receipts</field>
-            <field name="model_id" ref="model_setting_config"/>
-            <field name="state">code</field>
-            <field name="code">model.cron_sync('goods_receipts')</field>
-            <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">1</field>
-            <field name="interval_type">hours</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False"/>
-            <field name="priority">7</field>
-            <field name="nextcall" eval="(DateTime.now().replace(minute=5, second=0, microsecond=0) + relativedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
-            <field name="active" eval="False"/>
-        </record>
-
-        <!-- MC to Store: Goods Issue: tiap jam menit :15 | priority 8 -->
-        <record id="ir_cron_sync_goods_issue" model="ir.cron">
-            <field name="name">POS Sync - MC to Store: Goods Issue</field>
-            <field name="model_id" ref="model_setting_config"/>
-            <field name="state">code</field>
-            <field name="code">model.cron_sync('goods_issue')</field>
-            <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">1</field>
-            <field name="interval_type">hours</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False"/>
-            <field name="priority">8</field>
-            <field name="nextcall" eval="(DateTime.now().replace(minute=15, second=0, microsecond=0) + relativedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
-            <field name="active" eval="False"/>
-        </record>
-
-        <!-- MC to Store: Master Item: tiap 2 jam menit :25 (jam genap WIB) | priority 10 -->
-        <record id="ir_cron_sync_master_item" model="ir.cron">
-            <field name="name">POS Sync - MC to Store: Master Item</field>
-            <field name="model_id" ref="model_setting_config"/>
-            <field name="state">code</field>
-            <field name="code">model.cron_sync('master_item')</field>
-            <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">2</field>
-            <field name="interval_type">hours</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False"/>
-            <field name="priority">10</field>
-            <field name="nextcall" eval="(DateTime.now().replace(minute=25, second=0, microsecond=0) + relativedelta(hours=1 if (DateTime.now().hour + 1) % 2 == 1 else 2)).strftime('%Y-%m-%d %H:%M:%S')"/>
-            <field name="active" eval="False"/>
-        </record>
-
-        <!-- MC to Store: Master Pricelist: tiap 2 jam menit :35 (jam genap WIB) | priority 11 -->
-        <record id="ir_cron_sync_master_pricelist" model="ir.cron">
-            <field name="name">POS Sync - MC to Store: Master Pricelist</field>
-            <field name="model_id" ref="model_setting_config"/>
-            <field name="state">code</field>
-            <field name="code">model.cron_sync('master_pricelist')</field>
-            <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">2</field>
-            <field name="interval_type">hours</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False"/>
-            <field name="priority">11</field>
-            <field name="nextcall" eval="(DateTime.now().replace(minute=35, second=0, microsecond=0) + relativedelta(hours=1 if (DateTime.now().hour + 1) % 2 == 1 else 2)).strftime('%Y-%m-%d %H:%M:%S')"/>
-            <field name="active" eval="False"/>
-        </record>
-
-        <!-- MC to Store: Voucher &amp; Loyalty: tiap 2 jam menit :25 (jam ganjil WIB) | priority 12 -->
-        <record id="ir_cron_sync_voucher_loyalty" model="ir.cron">
-            <field name="name">POS Sync - MC to Store: Voucher &amp; Loyalty</field>
-            <field name="model_id" ref="model_setting_config"/>
-            <field name="state">code</field>
-            <field name="code">model.cron_sync('voucher_loyalty')</field>
-            <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">2</field>
-            <field name="interval_type">hours</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False"/>
-            <field name="priority">12</field>
-            <field name="nextcall" eval="(DateTime.now().replace(minute=25, second=0, microsecond=0) + relativedelta(hours=1 if (DateTime.now().hour + 1) % 2 == 0 else 2)).strftime('%Y-%m-%d %H:%M:%S')"/>
-            <field name="active" eval="False"/>
-        </record>
-
-        <!-- MC to Store: Discount &amp; Promo: tiap 2 jam menit :35 (jam ganjil WIB) | priority 13 -->
-        <record id="ir_cron_sync_discount_promo" model="ir.cron">
-            <field name="name">POS Sync - MC to Store: Discount &amp; Promo</field>
-            <field name="model_id" ref="model_setting_config"/>
-            <field name="state">code</field>
-            <field name="code">model.cron_sync('discount_promo')</field>
-            <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">2</field>
-            <field name="interval_type">hours</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False"/>
-            <field name="priority">13</field>
-            <field name="nextcall" eval="(DateTime.now().replace(minute=35, second=0, microsecond=0) + relativedelta(hours=1 if (DateTime.now().hour + 1) % 2 == 0 else 2)).strftime('%Y-%m-%d %H:%M:%S')"/>
-            <field name="active" eval="False"/>
-        </record>
-
-        <!-- MC to Store: Master Warehouse &amp; Location: tiap hari 04:45 WIB | priority 20 -->
+        <!-- 01. MC to Store: Master Warehouse &amp; Location -->
         <record id="ir_cron_sync_master_warehouse_location" model="ir.cron">
             <field name="name">POS Sync - MC to Store: Master Warehouse &amp; Location</field>
             <field name="model_id" ref="model_setting_config"/>
             <field name="state">code</field>
             <field name="code">model.cron_sync('master_warehouse_location')</field>
             <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">1</field>
-            <field name="interval_type">days</field>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
             <field name="numbercall">-1</field>
             <field name="doall" eval="False"/>
-            <field name="priority">20</field>
-            <field name="nextcall" eval="(DateTime.now().replace(hour=21, minute=45, second=0, microsecond=0) + relativedelta(days=1 if DateTime.now().replace(hour=21, minute=45, second=0, microsecond=0) &lt;= DateTime.now() else 0)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="priority">1</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
             <field name="active" eval="False"/>
         </record>
 
-        <!-- MC to Store: Master PoS Config: tiap hari 04:55 WIB | priority 21 -->
+        <!-- 02. MC to Store: Master PoS Config -->
         <record id="ir_cron_sync_master_pos_config" model="ir.cron">
             <field name="name">POS Sync - MC to Store: Master PoS Config</field>
             <field name="model_id" ref="model_setting_config"/>
             <field name="state">code</field>
             <field name="code">model.cron_sync('master_pos_config')</field>
             <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">1</field>
-            <field name="interval_type">days</field>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
             <field name="numbercall">-1</field>
             <field name="doall" eval="False"/>
-            <field name="priority">21</field>
-            <field name="nextcall" eval="(DateTime.now().replace(hour=21, minute=55, second=0, microsecond=0) + relativedelta(days=1 if DateTime.now().replace(hour=21, minute=55, second=0, microsecond=0) &lt;= DateTime.now() else 0)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="priority">2</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
             <field name="active" eval="False"/>
         </record>
 
-        <!-- MC to Store: Master Employee: tiap hari 05:45 WIB | priority 22 -->
+        <!-- 03. MC to Store: Master Employee -->
         <record id="ir_cron_sync_master_employee" model="ir.cron">
             <field name="name">POS Sync - MC to Store: Master Employee</field>
             <field name="model_id" ref="model_setting_config"/>
             <field name="state">code</field>
             <field name="code">model.cron_sync('master_employee')</field>
             <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">1</field>
-            <field name="interval_type">days</field>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
             <field name="numbercall">-1</field>
             <field name="doall" eval="False"/>
-            <field name="priority">22</field>
-            <field name="nextcall" eval="(DateTime.now().replace(hour=22, minute=45, second=0, microsecond=0) + relativedelta(days=1 if DateTime.now().replace(hour=22, minute=45, second=0, microsecond=0) &lt;= DateTime.now() else 0)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="priority">3</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
             <field name="active" eval="False"/>
         </record>
 
-        <!-- Hapus log note yang sudah berhasil ter-sync: tiap hari 00:45 WIB | priority 30 -->
+        <!-- 04. MC to Store: Master Item -->
+        <record id="ir_cron_sync_master_item" model="ir.cron">
+            <field name="name">POS Sync - MC to Store: Master Item</field>
+            <field name="model_id" ref="model_setting_config"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync('master_item')</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="priority">4</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- 05. MC to Store: Master Pricelist -->
+        <record id="ir_cron_sync_master_pricelist" model="ir.cron">
+            <field name="name">POS Sync - MC to Store: Master Pricelist</field>
+            <field name="model_id" ref="model_setting_config"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync('master_pricelist')</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="priority">5</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- 06. MC to Store: Discount &amp; Promo -->
+        <record id="ir_cron_sync_discount_promo" model="ir.cron">
+            <field name="name">POS Sync - MC to Store: Discount &amp; Promo</field>
+            <field name="model_id" ref="model_setting_config"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync('discount_promo')</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="priority">6</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- 07. MC to Store: Voucher &amp; Loyalty -->
+        <record id="ir_cron_sync_voucher_loyalty" model="ir.cron">
+            <field name="name">POS Sync - MC to Store: Voucher &amp; Loyalty</field>
+            <field name="model_id" ref="model_setting_config"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync('voucher_loyalty')</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="priority">7</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- 08. Store to MC: Master Customer -->
+        <record id="ir_cron_sync_customer_to_mc" model="ir.cron">
+            <field name="name">POS Sync - Store to MC: Master Customer</field>
+            <field name="model_id" ref="model_setting_config"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync('customer_to_mc')</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="priority">8</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- 09. Store to MC: Session &amp; PoS Order -->
+        <record id="ir_cron_sync_session_pos_order" model="ir.cron">
+            <field name="name">POS Sync - Store to MC: Session &amp; PoS Order</field>
+            <field name="model_id" ref="model_setting_config"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync('session_pos_order')</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="priority">9</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- 10. Store to MC: Shift -->
+        <record id="ir_cron_sync_shift" model="ir.cron">
+            <field name="name">POS Sync - Store to MC: Shift</field>
+            <field name="model_id" ref="model_setting_config"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync('shift')</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="priority">10</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- 11. Store to MC: TS Out -->
+        <record id="ir_cron_sync_ts_out" model="ir.cron">
+            <field name="name">POS Sync - Store to MC: TS Out</field>
+            <field name="model_id" ref="model_setting_config"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync('ts_out')</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="priority">11</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- 12. MC to Store: TS In -->
+        <record id="ir_cron_sync_ts_in" model="ir.cron">
+            <field name="name">POS Sync - MC to Store: TS In</field>
+            <field name="model_id" ref="model_setting_config"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync('ts_in')</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="priority">12</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- 13. Store to MC: Validate TS In -->
+        <record id="ir_cron_sync_validate_ts_in" model="ir.cron">
+            <field name="name">POS Sync - Store to MC: Validate TS In</field>
+            <field name="model_id" ref="model_setting_config"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync('validate_ts_in')</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="priority">13</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- 14. MC to Store: Goods Receipts -->
+        <record id="ir_cron_sync_goods_receipts" model="ir.cron">
+            <field name="name">POS Sync - MC to Store: Goods Receipts</field>
+            <field name="model_id" ref="model_setting_config"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync('goods_receipts')</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="priority">14</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- 15. MC to Store: Goods Issue -->
+        <record id="ir_cron_sync_goods_issue" model="ir.cron">
+            <field name="name">POS Sync - MC to Store: Goods Issue</field>
+            <field name="model_id" ref="model_setting_config"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync('goods_issue')</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="priority">15</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- 16. Hapus Log Note yang Sudah Ter-sync -->
         <record id="ir_cron_delete_synced_log_note" model="ir.cron">
             <field name="name">POS Sync - Hapus Log Note yang Sudah Ter-sync</field>
             <field name="model_id" ref="model_log_note"/>
             <field name="state">code</field>
             <field name="code">model._cron_delete_synced_log_notes()</field>
             <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">1</field>
-            <field name="interval_type">days</field>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
             <field name="numbercall">-1</field>
             <field name="doall" eval="False"/>
-            <field name="priority">30</field>
-            <field name="nextcall" eval="(DateTime.now().replace(hour=17, minute=45, second=0, microsecond=0) + relativedelta(days=1 if DateTime.now().replace(hour=17, minute=45, second=0, microsecond=0) &lt;= DateTime.now() else 0)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="priority">16</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
             <field name="active" eval="False"/>
         </record>
     </data>
