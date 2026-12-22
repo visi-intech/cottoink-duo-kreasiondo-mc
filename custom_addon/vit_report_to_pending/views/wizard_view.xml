@@ -11,6 +11,10 @@
                         <field name="date_to"/>
                         <field name="status_ids" widget="many2many_tags"
                                options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                        <!-- Bisa dicari pakai nama atau kode gudang; tampil "KODE - Nama" -->
+                        <field name="warehouse_ids" widget="many2many_tags"
+                               context="{'vit_show_warehouse_code': True}"
+                               options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
                     </group>
                 </group>
                 <footer>

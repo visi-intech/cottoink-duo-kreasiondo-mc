@@ -14,6 +14,12 @@ class VitReportToPendingWizard(models.TransientModel):
         string='Status', default=lambda self: self._default_status_ids(),
         help='Bisa pilih lebih dari satu. ALL (atau dikosongkan) = semua status tanpa filter.')
 
+    warehouse_ids = fields.Many2many(
+        'stock.warehouse', 'vit_to_pending_wiz_wh_rel', 'wizard_id', 'warehouse_id',
+        string='Store',
+        help='Bisa pilih lebih dari satu. Kosongkan = semua store. TO ditampilkan kalau '
+             'store pengirim atau penerimanya termasuk store yang dipilih.')
+
     @api.model
     def _default_status_ids(self):
         return self.env['vit.report.to.pending.status'].search([('code', '=', 'all')], limit=1)
@@ -45,5 +51,7 @@ class VitReportToPendingWizard(models.TransientModel):
             'date_to': fields.Date.to_string(self.date_to),
             # kosong atau ALL = semua status
             'status': self.status_ids.mapped('code') or ['all'],
+            # kosong = semua store
+            'warehouse_ids': self.warehouse_ids.ids,
         }
         return self.env.ref('vit_report_to_pending.action_report_to_pending_xlsx').report_action(self, data=data)

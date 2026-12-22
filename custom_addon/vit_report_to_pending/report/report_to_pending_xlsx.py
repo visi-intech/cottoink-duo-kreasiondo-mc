@@ -88,8 +88,9 @@ class ReportToPendingXlsx(models.AbstractModel):
         wanted = {STATUS_FILTER[c] for c in codes if c in STATUS_FILTER}
         return wanted or None  # semua kode tidak dikenal -> jangan menghasilkan laporan kosong
 
-    def _get_rows(self, date_from, date_to, status='all'):
+    def _get_rows(self, date_from, date_to, status='all', warehouse_ids=None):
         wanted = self._wanted_statuses(status)  # None = semua status
+        stores = set(warehouse_ids or [])      # kosong = semua store
         rows = []
         for out in self._get_ts_out_pickings(date_from, date_to):
             # TS In dianggap diterima hanya kalau sudah di-validate (state done).
@@ -99,6 +100,9 @@ class ReportToPendingXlsx(models.AbstractModel):
                 continue
             sender_wh = out.vit_warehouse_id or out.location_id.warehouse_id
             receiver_wh = out.vit_warehouse_dest_id or out.location_dest_id.warehouse_id
+            # Filter Store: tampilkan kalau store pengirim ATAU penerima termasuk yang dipilih
+            if stores and sender_wh.id not in stores and receiver_wh.id not in stores:
+                continue
             moves = out.move_ids_without_package
             # Qty TS In = total qty semua TS In (bukan cancel) dari TS Out ini. Yang sudah done memakai
             # quantity yang diterima; yang belum done (Draft / Ready) memakai Demand, karena quantity
@@ -134,7 +138,7 @@ class ReportToPendingXlsx(models.AbstractModel):
         data = data or {}
         date_from = fields.Date.to_date(data.get('date_from'))
         date_to = fields.Date.to_date(data.get('date_to'))
-        rows = self._get_rows(date_from, date_to, data.get('status') or ['all'])
+        rows = self._get_rows(date_from, date_to, data.get('status') or ['all'], data.get('warehouse_ids'))
 
         sheet = workbook.add_worksheet('TOPending')
         font = {'font_name': 'Calibri', 'font_size': 11}
