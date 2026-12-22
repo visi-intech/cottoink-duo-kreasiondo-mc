@@ -20,6 +20,15 @@
           <attribute name="force_save">1</attribute>
           <attribute name="readonly">True</attribute>
         </xpath>
+        <!-- Field untuk setting promo yang di Odoo bawaan hanya muncul di debug mode (grup "Technical Features",
+             base.group_no_one). Dibuka tanpa debug mode untuk Manajer POS (point_of_sale.group_pos_manager).
+             Isinya tetap field yang sama, hanya grup tampilannya yang diganti. -->
+        <xpath expr="//field[@name='discount_product_domain']" position="attributes">
+          <attribute name="groups">point_of_sale.group_pos_manager</attribute>
+        </xpath>
+        <xpath expr="//field[@name='discount_line_product_id']" position="attributes">
+          <attribute name="groups">point_of_sale.group_pos_manager</attribute>
+        </xpath>
       </field>
     </record>
 
