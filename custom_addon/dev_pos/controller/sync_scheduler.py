@@ -22,8 +22,6 @@ SYNC_JOBS = {
     'master_employee': ('Master Employee', ['create_master_employee']),
     'master_item': ('Master Item', ['create_master_item_utility', 'create_master_items']),
     'master_pricelist': ('Master Pricelist', ['create_master_pricelist']),
-    'master_customer_tag': ('Master Customer & Tag',
-                            ['create_master_tags', 'create_master_customers_from_mc_to_store']),
     'master_warehouse_location': ('Master Warehouse & Location',
                                   ['create_location', 'create_master_operation_type', 'create_list_warehouse']),
     'discount_promo': ('Discount & Promo', ['create_master_discount', 'update_master_discount']),

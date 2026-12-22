@@ -202,21 +202,6 @@
             <field name="active" eval="True"/>
         </record>
 
-        <!-- MC to Store: Master Customer &amp; Tag: tiap jam, menit :48 | priority 14 -->
-        <record id="ir_cron_sync_master_customer_tag" model="ir.cron">
-            <field name="name">POS Sync - MC to Store: Master Customer &amp; Tag</field>
-            <field name="model_id" ref="model_setting_config"/>
-            <field name="state">code</field>
-            <field name="code">model.cron_sync('master_customer_tag')</field>
-            <field name="user_id" ref="base.user_root"/>
-            <field name="interval_number">1</field>
-            <field name="interval_type">hours</field>
-            <field name="numbercall">-1</field>
-            <field name="doall" eval="False"/>
-            <field name="priority">14</field>
-            <field name="nextcall" eval="(DateTime.now().replace(minute=48, second=0, microsecond=0) + relativedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
-            <field name="active" eval="True"/>
-        </record>
 
         <!-- MC to Store: Master Warehouse &amp; Location: tiap hari 05:05 WIB | priority 20 -->
         <record id="ir_cron_sync_master_warehouse_location" model="ir.cron">
