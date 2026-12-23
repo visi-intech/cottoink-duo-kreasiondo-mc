@@ -998,12 +998,15 @@ class DataTransaksiMCtoSS:
             pos_config_dict = {p['name']: p['id'] for p in stage3.get('pos_configs', []) if p.get('name')}
             member_category_dict = {c['name']: c['id'] for c in stage3.get('member_categories', []) if c.get('name')}
 
-            def map_products(source_ids):
+            def map_products(source_ids, missing=None):
                 result = []
                 for pid in source_ids or []:
-                    target_id = product_dict.get(src_product_code.get(pid))
+                    code = src_product_code.get(pid)
+                    target_id = product_dict.get(code)
                     if target_id:
                         result.append(target_id)
+                    elif missing is not None:
+                        missing.append(code or f"ID MC {pid} (tanpa Internal Reference / tidak aktif)")
                 return result
 
             def process_create_discount(record):
@@ -1020,13 +1023,15 @@ class DataTransaksiMCtoSS:
                         if code:
                             source_discount_product_codes[line['description']] = code
 
+                # Satu produk saja tidak ada di Store -> program tidak dibuat (dicoba lagi sync berikutnya)
+                missing_products = []
                 discount_loyalty_line_ids = []
                 for line in current_reward_lines:
-                    reward_target_product_ids = map_products(line.get('discount_product_ids'))
+                    reward_target_product_ids = map_products(line.get('discount_product_ids'), missing_products)
 
                     reward_product_id_id = None
                     if line.get('reward_product_id'):
-                        reward_product_id_id = product_dict.get(src_product_code.get(m2o_id(line['reward_product_id'])))
+                        reward_product_id_id = (map_products([m2o_id(line['reward_product_id'])], missing_products) or [None])[0]
 
                     category_name = m2o_name(line.get('discount_product_category_id'), src_category_name)
                     reward_target_category_id = category_dict.get(category_name) if category_name else None
@@ -1059,7 +1064,7 @@ class DataTransaksiMCtoSS:
 
                 rule_ids = []
                 for rule in current_rule_lines:
-                    rule_target_product_ids = map_products(rule.get('product_ids'))
+                    rule_target_product_ids = map_products(rule.get('product_ids'), missing_products)
 
                     category_name = m2o_name(rule.get('product_category_id'), src_category_name)
                     rule_target_category_id = category_dict.get(category_name) if category_name else None
@@ -1085,6 +1090,15 @@ class DataTransaksiMCtoSS:
                         rule_data['product_tag_id'] = rule_target_product_tag_id
 
                     rule_ids.append((0, 0, rule_data))
+
+                if missing_products:
+                    missing_str = ", ".join(dict.fromkeys(map(str, missing_products)))
+                    message = f"Terdapat produk tidak ditemukan di Store, discount tidak dibuat: {missing_str}"
+                    print(message)
+                    write_date = self.get_write_date(model_name, record['id'])
+                    self.set_log_mc.create_log_note_failed(record, 'Discount/Loyalty', message, write_date)
+                    self.set_log_ss.create_log_note_failed(record, 'Discount/Loyalty', message, write_date)
+                    return
 
                 schedule_vals = [(0, 0, {
                     'days': schedule.get('days'),
@@ -1587,6 +1601,32 @@ class DataTransaksiMCtoSS:
                 current_rule_lines = [line for line in rule_ids_lines if line['program_id'][0] == record['id']]
                 current_schedule_lines = [line for line in schedule_ids_lines if line['program_id'][0] == record['id']]
                 current_member_lines = [line for line in member_ids_lines if line['member_program_id'][0] == record['id']]
+
+                # Satu produk saja tidak ada di Store -> program tidak di-update (dicoba lagi sync berikutnya)
+                missing_products = []
+
+                def check_products(source_ids, source_products, target_dict):
+                    codes = {p['id']: p.get('default_code') for p in source_products}
+                    for pid in source_ids or []:
+                        code = codes.get(pid)
+                        if not code or not target_dict.get(code):
+                            missing_products.append(code or f"ID MC {pid} (tanpa Internal Reference / tidak aktif)")
+
+                for line in current_reward_lines:
+                    check_products(line.get('discount_product_ids'), products_source_reward, product_dict_reward)
+                    if line.get('reward_product_id'):
+                        rp = line['reward_product_id']
+                        check_products([rp[0] if isinstance(rp, list) else rp], reward_product_id_source, reward_product_id_dict)
+                for rule in current_rule_lines:
+                    check_products(rule.get('product_ids'), products_source_rule, product_dict_rule)
+                if missing_products:
+                    missing_str = ", ".join(dict.fromkeys(map(str, missing_products)))
+                    message = f"Terdapat produk tidak ditemukan di Store, discount tidak di-update: {missing_str}"
+                    print(message)
+                    write_date = self.get_write_date(model_name, record['id'])
+                    self.set_log_mc.create_log_note_failed(record, 'Discount/Loyalty', message, write_date)
+                    self.set_log_ss.create_log_note_failed(record, 'Discount/Loyalty', message, write_date)
+                    return
 
                 # === SIMPAN MAPPING default_code ===
                 source_discount_product_codes = {}

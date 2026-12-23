@@ -703,6 +703,8 @@ class SettingConfig(models.Model):
             integrator_transaksiMCtoSS = DataTransaksiMCtoSS(mc_client, ss_client)
             integrator_transaksi.transfer_pos_order_invoice_ss_to_mc('pos.order', ['id', 'name', 'vit_pos_store', 'date_order', 'session_id', 'user_id', 'partner_id', 'pos_reference', 'vit_trxid', 'tracking_number', 'pricelist_id', 'employee_id', 'margin', 'amount_tax', 'amount_total', 'amount_paid', 'amount_return', 'state', 'lines', 'payment_ids'], 'Transaksi PoS Order Invoice', date_from, date_to)
             integrator_transaksiMCtoSS.validate_invoice('pos.order', ['id'], 'Validate PoS Order Invoice', date_from, date_to)
+            # Tutup session MC setelah order masuk & di-invoice (lihat create_update_session_pos)
+            integrator_transaksi.update_session_status('pos.session', ['name', 'state', 'start_at', 'stop_at', 'config_id'], 'Update Session PoS Order', date_from, date_to)
 
     def transfer_pos_order_invoice_rescue(self, mc, ss, datefrom, dateto):
         if mc and ss:
@@ -768,9 +770,11 @@ class SettingConfig(models.Model):
 
         for ss_client in ss_clients:
             integrator_transaksi = DataTransaksi(ss_client, mc_client)
-            integrator_transaksi.transfer_pos_order_invoice_ss_to_mc_session_closed_before_inv('pos.order', ['id', 'name', 'date_order', 'session_id', 'user_id', 'partner_id', 'pos_reference', 'vit_trxid', 'tracking_number', 'pricelist_id', 'employee_id', 'margin', 'amount_tax', 'amount_total', 'amount_paid', 'amount_return', 'state', 'lines', 'payment_ids'], 'Transaksi PoS Order Invoice', date_from, date_to)
-            integrator_transaksi.update_session_status('pos.session', ['name', 'state', 'start_at', 'stop_at', 'config_id'], 'Update Session PoS Order', date_from, date_to)
+            # Session dulu dibuat di MC (selalu 'opened'), lalu order. Session MC baru di-close
+            # di akhir transfer_pos_order_invoice, setelah order masuk & di-invoice, supaya Odoo
+            # membuat delivery order (DO hanya dibuat bila session masih terbuka).
             integrator_transaksi.transfer_pos_order_session('pos.session', ['name', 'config_id', 'user_id', 'start_at', 'stop_at', 'state'], 'Master Session PoS Order Invoice', date_from, date_to)
+            integrator_transaksi.transfer_pos_order_invoice_ss_to_mc_session_closed_before_inv('pos.order', ['id', 'name', 'date_order', 'session_id', 'user_id', 'partner_id', 'pos_reference', 'vit_trxid', 'tracking_number', 'pricelist_id', 'employee_id', 'margin', 'amount_tax', 'amount_total', 'amount_paid', 'amount_return', 'state', 'lines', 'payment_ids'], 'Transaksi PoS Order Invoice', date_from, date_to)
 
     def create_pos_order_utility(self, mc, ss, datefrom, dateto):
         if mc and ss:

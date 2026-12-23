@@ -1393,16 +1393,36 @@ class DataTransaksi:
                                                         self.source_client.uid, self.source_client.password,
                                                         'product.product', 'search_read',
                                                         [[['id', 'in', product_ids]]],
-                                                        {'fields': ['id', 'default_code']})
-            product_source_dict = {product['id']: product['default_code'] for product in product_source}
+                                                        {'fields': ['id', 'default_code', 'name', 'detailed_type']})
+            # Produk biasa dicocokkan lewat default_code, produk service lewat nama (sama dengan
+            # transfer_pos_order_invoice_ss_to_mc). Produk tanpa padanan di MC -> order tidak dibuat.
+            product_source_dict = {}
+            regular_codes, service_names = set(), set()
+            for product in product_source:
+                if product.get('detailed_type') == 'service':
+                    product_source_dict[product['id']] = product.get('name') or False
+                    if product.get('name'):
+                        service_names.add(product['name'])
+                else:
+                    product_source_dict[product['id']] = product.get('default_code') or False
+                    if product.get('default_code'):
+                        regular_codes.add(product['default_code'])
 
-            # Pemetaan ke target_client berdasarkan default_code
-            product_target = self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
-                                                        self.target_client.uid, self.target_client.password,
-                                                        'product.product', 'search_read',
-                                                        [[['default_code', 'in', list(product_source_dict.values())]]],
-                                                        {'fields': ['id', 'default_code']})
-            product_target_dict = {prod['default_code']: prod['id'] for prod in product_target}
+            product_target_dict = {}
+            if regular_codes:
+                for prod in self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                         self.target_client.uid, self.target_client.password,
+                                                         'product.product', 'search_read',
+                                                         [[['default_code', 'in', list(regular_codes)]]],
+                                                         {'fields': ['id', 'default_code']}):
+                    product_target_dict[prod['default_code']] = prod['id']
+            if service_names:
+                for prod in self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                         self.target_client.uid, self.target_client.password,
+                                                         'product.product', 'search_read',
+                                                         [[['name', 'in', list(service_names)], ['detailed_type', '=', 'service']]],
+                                                         {'fields': ['id', 'name']}):
+                    product_target_dict[prod['name']] = prod['id']
 
             tax_ids = [tax_id for product in pos_order_lines for tax_id in product.get('tax_ids', [])]
             source_taxes = self.source_client.call_odoo('object', 'execute_kw', self.source_client.db,
@@ -1439,17 +1459,9 @@ class DataTransaksi:
                     target_product_id = product_target_dict.get(source_product_code)
 
                     if not target_product_id:
-                        missing_products.append(source_product_code)
+                        missing_products.append(source_product_code or line.get('product_id')[1])
                         continue
 
-                    if missing_products:
-                        missing_products_str = ", ".join(map(str, missing_products))
-                        message = f"Terdapat produk tidak aktif dalam invoice: {missing_products_str}"
-                        print(message)
-                        write_date = self.get_write_date(model_name, record['id'])
-                        self.set_log_mc.create_log_note_failed(record, 'Invoice', message, write_date)
-                        self.set_log_ss.create_log_note_failed(record, 'Invoice', message, write_date)
-                        return
 
                     tax_ids_mc = [source_taxes_dict.get(tax_id) for tax_id in line.get('tax_ids', []) if tax_id in source_taxes_dict]
                     pos_order_line_data = {
@@ -1468,14 +1480,16 @@ class DataTransaksi:
 
                     # print(pos_order_invoice_line_ids)
 
-                    if missing_products:
-                        missing_products_str = ", ".join(map(str, missing_products))
-                        message = f"Terdapat produk tidak aktif dalam invoice: {missing_products_str}"
-                        print(message)
-                        write_date = self.get_write_date(model_name, record['id'])
-                        self.set_log_mc.create_log_note_failed(record, 'Invoice', message, write_date)
-                        self.set_log_ss.create_log_note_failed(record, 'Invoice', message, write_date)
-                        return
+
+                # Satu produk saja tidak ada di MC -> seluruh order tidak dibuat (dicek setelah semua line).
+                if missing_products:
+                    missing_products_str = ", ".join(map(str, missing_products))
+                    message = f"Terdapat produk tidak ditemukan di MC, order tidak dibuat: {missing_products_str}"
+                    print(message)
+                    write_date = self.get_write_date(model_name, record['id'])
+                    self.set_log_mc.create_log_note_failed(record, 'Invoice', message, write_date)
+                    self.set_log_ss.create_log_note_failed(record, 'Invoice', message, write_date)
+                    return
 
                 # # # Fetch and process payments
                 pos_order_payments = pos_payments_dict.get(record['id'], [])
@@ -1660,16 +1674,36 @@ class DataTransaksi:
                                                         self.source_client.uid, self.source_client.password,
                                                         'product.product', 'search_read',
                                                         [[['id', 'in', product_ids]]],
-                                                        {'fields': ['id', 'default_code']})
-            product_source_dict = {product['id']: product['default_code'] for product in product_source}
+                                                        {'fields': ['id', 'default_code', 'name', 'detailed_type']})
+            # Produk biasa dicocokkan lewat default_code, produk service lewat nama (sama dengan
+            # transfer_pos_order_invoice_ss_to_mc). Produk tanpa padanan di MC -> order tidak dibuat.
+            product_source_dict = {}
+            regular_codes, service_names = set(), set()
+            for product in product_source:
+                if product.get('detailed_type') == 'service':
+                    product_source_dict[product['id']] = product.get('name') or False
+                    if product.get('name'):
+                        service_names.add(product['name'])
+                else:
+                    product_source_dict[product['id']] = product.get('default_code') or False
+                    if product.get('default_code'):
+                        regular_codes.add(product['default_code'])
 
-            # Pemetaan ke target_client berdasarkan default_code
-            product_target = self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
-                                                        self.target_client.uid, self.target_client.password,
-                                                        'product.product', 'search_read',
-                                                        [[['default_code', 'in', list(product_source_dict.values())]]],
-                                                        {'fields': ['id', 'default_code']})
-            product_target_dict = {prod['default_code']: prod['id'] for prod in product_target}
+            product_target_dict = {}
+            if regular_codes:
+                for prod in self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                         self.target_client.uid, self.target_client.password,
+                                                         'product.product', 'search_read',
+                                                         [[['default_code', 'in', list(regular_codes)]]],
+                                                         {'fields': ['id', 'default_code']}):
+                    product_target_dict[prod['default_code']] = prod['id']
+            if service_names:
+                for prod in self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                         self.target_client.uid, self.target_client.password,
+                                                         'product.product', 'search_read',
+                                                         [[['name', 'in', list(service_names)], ['detailed_type', '=', 'service']]],
+                                                         {'fields': ['id', 'name']}):
+                    product_target_dict[prod['name']] = prod['id']
 
             tax_ids = [tax_id for product in pos_order_lines for tax_id in product.get('tax_ids', [])]
             source_taxes = self.source_client.call_odoo('object', 'execute_kw', self.source_client.db,
@@ -1706,17 +1740,9 @@ class DataTransaksi:
                     target_product_id = product_target_dict.get(source_product_code)
 
                     if not target_product_id:
-                        missing_products.append(source_product_code)
+                        missing_products.append(source_product_code or line.get('product_id')[1])
                         continue
 
-                    if missing_products:
-                        missing_products_str = ", ".join(map(str, missing_products))
-                        message = f"Terdapat produk tidak aktif dalam invoice: {missing_products_str}"
-                        print(message)
-                        write_date = self.get_write_date(model_name, record['id'])
-                        self.set_log_mc.create_log_note_failed(record, 'Invoice', message, write_date)
-                        self.set_log_ss.create_log_note_failed(record, 'Invoice', message, write_date)
-                        return
 
                     tax_ids_mc = [source_taxes_dict.get(tax_id) for tax_id in line.get('tax_ids', []) if tax_id in source_taxes_dict]
                     pos_order_line_data = {
@@ -1735,14 +1761,16 @@ class DataTransaksi:
 
                     # print(pos_order_invoice_line_ids)
 
-                    if missing_products:
-                        missing_products_str = ", ".join(map(str, missing_products))
-                        message = f"Terdapat produk tidak aktif dalam invoice: {missing_products_str}"
-                        print(message)
-                        write_date = self.get_write_date(model_name, record['id'])
-                        self.set_log_mc.create_log_note_failed(record, 'Invoice', message, write_date)
-                        self.set_log_ss.create_log_note_failed(record, 'Invoice', message, write_date)
-                        return
+
+                # Satu produk saja tidak ada di MC -> seluruh order tidak dibuat (dicek setelah semua line).
+                if missing_products:
+                    missing_products_str = ", ".join(map(str, missing_products))
+                    message = f"Terdapat produk tidak ditemukan di MC, order tidak dibuat: {missing_products_str}"
+                    print(message)
+                    write_date = self.get_write_date(model_name, record['id'])
+                    self.set_log_mc.create_log_note_failed(record, 'Invoice', message, write_date)
+                    self.set_log_ss.create_log_note_failed(record, 'Invoice', message, write_date)
+                    return
 
                 # # # Fetch and process payments
                 pos_order_payments = pos_payments_dict.get(record['id'], [])
@@ -1903,15 +1931,21 @@ class DataTransaksi:
                     'user_id': 2,
                     'start_at': record.get('start_at'),
                     'stop_at': record.get('stop_at'),
-                    'state': record.get('state'),
+                    # Selalu dibuat 'opened' walau di store sudah closed: order yang masuk ke session
+                    # terbuka otomatis dibuatkan delivery order oleh Odoo. Status closed ditulis oleh
+                    # update_session_status setelah order di-sync (akhir transfer_pos_order_invoice).
+                    'state': 'opened',
                 }
 
                 try:
                     start_time = time.time()
+                    # onboarding_creation: lewati constraint 1 session terbuka per PoS Config, karena session
+                    # lama di MC baru di-close setelah order-nya masuk.
                     new_session_pos_order_id = self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
                                                                             self.target_client.uid, self.target_client.password,
                                                                             'pos.session', 'create',
-                                                                            [pos_session_data])
+                                                                            [pos_session_data],
+                                                                            {'context': {'onboarding_creation': True}})
                     print(f"Pos Order Session baru telah dibuat dengan ID: {new_session_pos_order_id}")
 
                     self.source_client.call_odoo(
