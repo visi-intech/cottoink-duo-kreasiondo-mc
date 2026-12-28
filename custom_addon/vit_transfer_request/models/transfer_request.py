@@ -115,17 +115,28 @@ class TransferRequest(models.Model):
     PENDING_MOVE_EXCLUDED_STATES = ('done', 'cancel')
 
     @api.model
-    def _get_reserved_qty(self, location, products, exclude_ids=()):
+    def _vit_lock_locations(self, location_ids):
+        """Kunci stock per source location untuk TR & TS Out yang disimpan bersamaan.
+        Odoo memakai isolasi REPEATABLE READ: advisory lock saja membuat B menunggu A, tapi B
+        tetap membaca snapshot lama (tanpa simpanan A). UPDATE kosong pada baris lokasi membuat
+        transaksi B gagal 'serialization failure' kalau A sudah commit lebih dulu; Odoo lalu
+        mengulang request B dengan snapshot baru, sehingga stock available B dihitung ulang."""
+        for location_id in sorted(set(location_ids)):
+            self.env.cr.execute("UPDATE stock_location SET id = id WHERE id = %s", (location_id,))
+
+    @api.model
+    def _get_reserved_qty(self, location, products, exclude_ids=(), exclude_picking_ids=()):
         """Qty (UoM produk) yang sudah 'dipakai' di source location, per produk:
         1. TS Out yang belum Done/Cancel dari lokasi ini (termasuk Draft). Qty = Quantity yang
            sudah diisi user kalau ada, kalau belum pakai Demand. TS Out milik TR yang sedang
-           dibuka (exclude_ids) tidak dihitung.
+           dibuka (exclude_ids) dan TS Out yang sedang dibuka (exclude_picking_ids) tidak dihitung.
         2. Sisa qty TR lain yang masih Draft dikurangi qty TS Out-nya yang sudah dihitung
            di poin 1, supaya tidak terhitung dua kali.
         Return {product_id: qty}."""
         if not products:
             return {}
         exclude_ids = set(exclude_ids or ())
+        exclude_picking_ids = set(exclude_picking_ids or ())
         reserved = {}
 
         def add(product_id, qty):
@@ -138,6 +149,7 @@ class TransferRequest(models.Model):
             ('picking_id', '!=', False),
             ('location_id', 'child_of', location.id),
         ]).filtered(lambda m: m.picking_id.vit_is_ts_out
+                    and m.picking_id.id not in exclude_picking_ids
                     and m.vit_transfer_request_line_id.request_id.id not in exclude_ids)
         pending_by_line = {}
         for move in moves:
@@ -168,10 +180,9 @@ class TransferRequest(models.Model):
         records = self.filtered(lambda r: r.state in self.BLOCKING_STATES and r.location_id and r.line_ids)
         if not records:
             return
-        # Kunci per source location supaya 2 ITR yang dibuat bersamaan tidak sama-sama lolos
-        for location_id in sorted(set(records.mapped('location_id').ids)):
-            self.env.cr.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",
-                                (f"transfer.request.location:{location_id}",))
+        # Kunci per source location supaya 2 TR / TS Out yang disimpan bersamaan tidak sama-sama lolos:
+        # yang menyimpan belakangan dihitung ulang dengan data simpanan yang pertama.
+        self._vit_lock_locations(records.mapped('location_id').ids)
 
         for record in records:
             errors = []

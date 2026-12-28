@@ -475,8 +475,9 @@ class POSTEmployee(http.Controller):
                             vals.pop('vit_employee_code', None)  # kunci pencocokan, tidak diubah
                             # Nilai kosong ("" / null) tidak menimpa data yang sudah ada
                             vals = {k: v for k, v in vals.items() if v not in (None, '')}
-                            if vals:
-                                employee.write(vals)
+                            # Ada update dari SAP: reset status integrasi supaya dikirim ulang ke Store
+                            vals.update({'is_integrated': False, 'index_store': [(5, 0, 0)]})
+                            employee.write(vals)
                             updated.append({
                                 'id': employee.id,
                                 'employee_code': employee.vit_employee_code,

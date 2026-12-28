@@ -141,6 +141,11 @@
         <xpath expr="//field[@name='move_ids_without_package']/tree/field[@name='product_id']" position="after">
           <field name="vit_product_name" string="Product Name" readonly="1"/>
         </xpath>
+        <!-- TS Out: Stock Available per baris (rumus sama dengan Transfer Request), dihitung ulang tiap dibuka -->
+        <xpath expr="//field[@name='move_ids_without_package']/tree/field[@name='product_uom_qty']" position="before">
+          <field name="vit_qty_available" string="Stock Available" readonly="1" optional="show"
+                 column_invisible="not parent.vit_is_ts_out" invisible="state in ('done', 'cancel')"/>
+        </xpath>
       </field>
     </record>
   </data>
