@@ -103,6 +103,10 @@ class DataTransaksiMCtoSS:
                     continue
                 best = [c for c in cands if c[0] == cands[0][0]]
                 if len(best) > 1:
+                    # Nama ganda di MC: kalau id_mc di store sudah menunjuk salah satu kandidat,
+                    # anggap sudah benar (tidak diubah, tidak dilog). Hanya yang kosong / salah dilog.
+                    if str(rec.get('id_mc') or '') in {str(c[1]) for c in cands}:
+                        continue
                     ambiguous.append(rec.get(match_field))
                     continue
                 mc_id = best[0][1]
@@ -4372,6 +4376,19 @@ class DataTransaksiMCtoSS:
         try:
             # Fetch POS Config data from source client
             target_client_server_name = self.target_client.server_name
+            # Employee PoS (pos_hr): hanya dikirim kalau field-nya ada di MC dan di store
+            emp_fields = ['basic_employee_ids', 'advanced_employee_ids']
+            src_fields_meta = self.source_client.call_odoo(
+                'object', 'execute_kw', self.source_client.db,
+                self.source_client.uid, self.source_client.password,
+                model_name, 'fields_get', [emp_fields], {'attributes': ['type']}) or {}
+            tgt_fields_meta = self.target_client.call_odoo(
+                'object', 'execute_kw', self.target_client.db,
+                self.target_client.uid, self.target_client.password,
+                model_name, 'fields_get', [emp_fields], {'attributes': ['type']}) or {}
+            emp_fields = [f for f in emp_fields if f in src_fields_meta and f in tgt_fields_meta]
+            fields = list(dict.fromkeys(list(fields) + ['vit_trxid'] + emp_fields))
+
             pos_config = self.source_client.call_odoo(
                 'object', 'execute_kw', self.source_client.db,
                 self.source_client.uid, self.source_client.password,
@@ -4401,20 +4418,67 @@ class DataTransaksiMCtoSS:
 
             existing_pos_config_dict = {}
             for record in pos_config:
-                existing_pos_config = self.target_client.call_odoo(
-                    'object', 'execute_kw',
-                    self.target_client.db,
-                    self.target_client.uid,
-                    self.target_client.password,
-                    'pos.config', 'search_read',
-                    [[['name', '=', record.get('vit_trxid')]]],
-                    {'fields': ['id'], 'limit': 1},
-                )
-                if existing_pos_config:
-                    existing_pos_config_dict[record['id']] = existing_pos_config[0]['id']
+                # Cari config di store: lewat id_mc dulu, kalau belum ada lewat nama
+                # (vit_trxid = nama saat pertama dikirim, atau nama sekarang).
+                names = [n for n in (record.get('vit_trxid'), record.get('name')) if n]
+                domains = [[['id_mc', '=', str(record['id'])]]] + [[['name', '=', n]] for n in names]
+                for domain in domains:
+                    existing_pos_config = self.target_client.call_odoo(
+                        'object', 'execute_kw',
+                        self.target_client.db,
+                        self.target_client.uid,
+                        self.target_client.password,
+                        'pos.config', 'search_read',
+                        [domain],
+                        {'fields': ['id'], 'limit': 1, 'context': {'active_test': False}},
+                    )
+                    if existing_pos_config:
+                        existing_pos_config_dict[record['id']] = existing_pos_config[0]['id']
+                        break
+
+            # Mapping employee MC -> store lewat hr.employee.id_mc di store
+            mc_emp_ids = sorted({eid for record in pos_config for f in emp_fields for eid in (record.get(f) or [])})
+            emp_map = {}
+            if mc_emp_ids:
+                target_emps = self.target_client.call_odoo(
+                    'object', 'execute_kw', self.target_client.db,
+                    self.target_client.uid, self.target_client.password,
+                    'hr.employee', 'search_read',
+                    [[['id_mc', 'in', [str(i) for i in mc_emp_ids]]]],
+                    {'fields': ['id', 'id_mc'], 'context': {'active_test': False}})
+                for emp in target_emps:
+                    try:
+                        emp_map.setdefault(int(emp['id_mc']), emp['id'])
+                    except (TypeError, ValueError):
+                        continue
+                missing_ids = [i for i in mc_emp_ids if i not in emp_map]
+                mc_emp_names = {}
+                if missing_ids:
+                    mc_emp_names = {e['id']: e['name'] for e in self.source_client.call_odoo(
+                        'object', 'execute_kw', self.source_client.db,
+                        self.source_client.uid, self.source_client.password,
+                        'hr.employee', 'read', [missing_ids, ['name']],
+                        {'context': {'active_test': False}})}
+
+            def employee_vals(record):
+                """vals basic/advanced_employee_ids untuk store + daftar employee yang belum ada di store."""
+                vals, missing = {}, []
+                for f in emp_fields:
+                    ids = record.get(f) or []
+                    vals[f] = [(6, 0, [emp_map[i] for i in ids if i in emp_map])]
+                    missing += [mc_emp_names.get(i, f'ID MC {i}') for i in ids if i not in emp_map]
+                return vals, sorted(set(missing))
+
+            def log_missing_employee(record, missing):
+                self._log_sync_failed(
+                    'PoS Config',
+                    f"Employee PoS Config {record.get('name')} belum ada di store (sync Master Employee dulu), "
+                    f"belum diisi: {', '.join(missing)}. Akan dicoba lagi di sync berikutnya.",
+                    record, model_name)
 
             def process_pos_config_record_from_mc(record):
                 try:
+                    emp_vals, missing_emps = employee_vals(record)
                     if record['id'] in existing_pos_config_dict:
                         # Update id_mc on target_client if payment method exists
                         try:
@@ -4422,16 +4486,21 @@ class DataTransaksiMCtoSS:
                                                         self.target_client.uid, self.target_client.password,
                                                         'pos.config', 'write',
                                                         [[existing_pos_config_dict[record['id']]],
-                                                        {'name': record.get('name', False),
+                                                        dict({'name': record.get('name', False),
                                                         'id_mc': record.get('id', False),
-                                                        'module_pos_hr': record.get('module_pos_hr', False)}])
+                                                        'module_pos_hr': record.get('module_pos_hr', False)},
+                                                        **emp_vals)])
 
-                            if updated:
+                            if missing_emps:
+                                # is_integrated tetap False -> dicoba lagi setelah employee masuk store
+                                log_missing_employee(record, missing_emps)
+                            elif updated:
                                 self.source_client.call_odoo(
                                     'object', 'execute_kw', self.source_client.db,
                                     self.source_client.uid, self.source_client.password,
                                     'pos.config', 'write',
-                                    [[record['id']], {'is_integrated': True, 'is_updated': True}],  #
+                                    [[record['id']], {'is_integrated': True, 'is_updated': True,
+                                                      'vit_trxid': record.get('vit_trxid') or record['name']}],
                                 )
                                 print(f"id_mc and is_integrated updated for existing PoS Config with ID: {existing_pos_config_dict[record['id']]}")
                         except Exception as e:
@@ -4450,6 +4519,7 @@ class DataTransaksiMCtoSS:
                             'id_mc': record.get('id', False),
                             'module_pos_hr': record.get('module_pos_hr', False),
                         }
+                        pos_config_data.update(emp_vals)
                         start_time = time.time()
 
                         # Create new POS Config in target client
@@ -4467,12 +4537,18 @@ class DataTransaksiMCtoSS:
                         self.set_log_mc.create_log_note_success(record, start_time, end_time, duration, 'TS Out/TS In', write_date)
                         self.set_log_ss.create_log_note_success(record, start_time, end_time, duration, 'TS Out/TS In', write_date)
 
-                        # Fixed: Corrected the write method call - removed extra list nesting
+                        # Employee belum lengkap di store: is_integrated tetap False supaya di sync
+                        # berikutnya config ini di-update (ketemu lewat id_mc) dan employee dilengkapi.
+                        source_vals = {'vit_trxid': record['name']}
+                        if missing_emps:
+                            log_missing_employee(record, missing_emps)
+                        else:
+                            source_vals['is_integrated'] = True
                         self.source_client.call_odoo(
                                 'object', 'execute_kw', self.source_client.db,
                                 self.source_client.uid, self.source_client.password,
                                 'pos.config', 'write',
-                                [[record['id']], {'is_integrated': True, 'vit_trxid': record['name']}],  # Fixed here
+                                [[record['id']], source_vals],
                         )
                         # print(f"Record dengan ID {record['id']} tidak cocok dengan setting_config_id")
                 except Exception as e:
