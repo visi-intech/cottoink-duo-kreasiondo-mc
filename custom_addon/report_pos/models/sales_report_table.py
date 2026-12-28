@@ -9,6 +9,11 @@ import xlsxwriter
 from odoo import fields, models
 from odoo.exceptions import UserError
 
+class Money(float):
+    """Penanda nilai nominal di data tabel: Excel menulisnya sebagai angka berformat
+    #,##0.00, Preview menampilkannya 1.234.567,00. Angka biasa (int/float) = qty/jumlah."""
+
+
 # key preview -> (method builder, nama file Excel)
 REPORT_TABLES = {
     'hourly': ('_table_hourly', 'Sales_Report_Hourly.xlsx'),
@@ -71,6 +76,7 @@ class SalesReportTable(models.TransientModel):
         workbook = xlsxwriter.Workbook(output)
         worksheet = workbook.add_worksheet()
         header_format = self.get_header_format(workbook)
+        num_format = self.get_number_format(workbook)
 
         worksheet.write(0, 0, table['title'])
         worksheet.write(1, 0, table['subtitle'])
@@ -79,7 +85,13 @@ class SalesReportTable(models.TransientModel):
             worksheet.write(4, col, title, header_format)
         for row, values in enumerate(table['rows'], start=5):
             for col, value in enumerate(values):
-                worksheet.write(row, col, value)
+                # angka/nominal ditulis sebagai Value (bukan teks) supaya bisa diolah di Excel
+                if isinstance(value, Money):
+                    worksheet.write_number(row, col, value, num_format)
+                elif isinstance(value, (int, float)) and not isinstance(value, bool):
+                    worksheet.write_number(row, col, value)
+                else:
+                    worksheet.write(row, col, value)
 
         workbook.close()
         xlsx_data = output.getvalue()
@@ -97,6 +109,19 @@ class SalesReportTable(models.TransientModel):
             'url': '/web/content/%s?download=true' % attachment.id,
             'target': 'new',
         }
+
+    def _get_report_table_preview(self, key):
+        """Data tabel untuk Preview: angka diformat jadi teks (tampilan sama seperti sebelumnya)."""
+        table = dict(self._get_report_table(key))
+
+        def cell(value):
+            if isinstance(value, Money):
+                return self.format_number(value)
+            if isinstance(value, float) and not isinstance(value, bool):
+                return ('%f' % value).rstrip('0').rstrip('.')
+            return value
+        table['rows'] = [[cell(v) for v in row] for row in table['rows']]
+        return table
 
     def action_preview_report_table(self):
         """Tombol Preview generik; key report dari context 'report_preview_key'."""
@@ -136,8 +161,7 @@ class SalesReportTable(models.TransientModel):
                 total_qty = sum(order_filtered.mapped(lambda o: sum(o.lines.mapped('qty'))))
                 total_trx = len(order_filtered)
                 total_sales = sum(order_filtered.mapped('amount_total'))
-                values += [total_qty or '0', total_trx or '0',
-                           self.format_number(total_sales) if total_sales else '0']
+                values += [total_qty or 0, total_trx, Money(total_sales or 0)]
             rows.append(values)
         return {'title': "Laporan History Penjualan", 'subtitle': self._period_text("[{} - {}]"),
                 'header': header, 'rows': rows}
@@ -157,7 +181,7 @@ class SalesReportTable(models.TransientModel):
             card.partner_id.name or '',
             card.partner_id.mobile or '',
             card.partner_id.name or '',
-            self.format_number(card.points) if card.points else '0',
+            Money(card.points or 0),
         ] for card in loyalty_card]
         subtitle = f"[{customer.customer_code} - {customer.name}]" if customer else 'All'
         return {'title': "Laporan Loyalty Customer", 'subtitle': subtitle,
@@ -198,9 +222,9 @@ class SalesReportTable(models.TransientModel):
                 history.pos_order_id.name or '',
                 history.pos_order_id.session_id.name or '',
                 history.pos_order_id.config_id.name or '',
-                self.format_number(points_in) if points_in else '0',
-                self.format_number(points_out) if points_out else '0',
-                self.format_number(points_after) if points_after else '0',
+                Money(points_in or 0),
+                Money(points_out or 0),
+                Money(points_after or 0),
             ])
         subtitle = f"[{customer.customer_code or ''} - {customer.name or ''} - {customer.mobile or ''}]"
         return {'title': "Laporan History Loyalty Customer", 'subtitle': subtitle,
@@ -229,7 +253,7 @@ class SalesReportTable(models.TransientModel):
                     order.config_id.name or '',
                     order.config_id.name or '',
                     payment.payment_method_id.name or '',
-                    self.format_number(payment.amount) if payment.amount else '',
+                    Money(payment.amount or 0),
                     payment.payment_date.strftime('%Y-%m-%d %H:%M:%S') if payment.payment_date else '',
                 ])
         return {'title': "Laporan Transaksi Kasir", 'subtitle': self._period_text(),
@@ -259,9 +283,9 @@ class SalesReportTable(models.TransientModel):
                     shift.session_id.config_id.name or '',
                     shift.session_id.config_id.name or '',
                     line.payment_method_id.name or '',
-                    self.format_number(line.amount) if line.amount else '',
-                    self.format_number(line.expected_amount) if line.expected_amount else '',
-                    self.format_number(line.amount_difference) if line.amount_difference else '',
+                    Money(line.amount or 0),
+                    Money(line.expected_amount or 0),
+                    Money(line.amount_difference or 0),
                     shift.doc_num or '',
                     shift.session_id.name or '',
                 ])
@@ -298,9 +322,9 @@ class SalesReportTable(models.TransientModel):
                     local_inventory_date.strftime('%Y-%m-%d %H:%M:%S') if local_inventory_date else '',
                     line.product_id.name or '',
                     line.lot_id.name or '',
-                    line.qty_hand or '0',
-                    line.counted_qty or '0',
-                    line.difference_qty or '0',
+                    line.qty_hand or 0,
+                    line.counted_qty or 0,
+                    line.difference_qty or 0,
                     line.uom_id.name or '',
                 ])
         return {'title': "Laporan Stock Counting", 'subtitle': self._period_text(),

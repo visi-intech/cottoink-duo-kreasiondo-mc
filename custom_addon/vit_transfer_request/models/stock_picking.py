@@ -1,9 +1,10 @@
 import logging
+from collections import defaultdict
 import re
 
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.tools import float_compare
+from odoo.tools import float_compare, float_is_zero
 
 _logger = logging.getLogger(__name__)
 
@@ -372,9 +373,40 @@ class StockPicking(models.Model):
                     dict(picking._fields['state'].selection).get(picking.state, picking.state),
                     picking.location_id.display_name))
 
+    def _vit_check_ts_out_stock(self):
+        """TS Out tidak bisa divalidasi kalau stok on-hand di Source Location (termasuk
+        sub-lokasinya) tidak cukup, apa pun setting Allow Negative Stock lokasi/produk.
+        Berlaku juga untuk TS Out yang divalidasi lewat sync."""
+        pickings = self.filtered(lambda p: p.vit_is_ts_out and p.state not in ('done', 'cancel'))
+        if not pickings:
+            return
+        Quant = self.env['stock.quant'].sudo()
+        for picking in pickings:
+            needed = defaultdict(float)  # (product, lokasi sumber) -> qty (UoM produk)
+            for move in picking.move_ids.filtered(
+                    lambda m: m.state not in ('done', 'cancel') and m.product_id.type == 'product'):
+                qty = move.quantity or move.product_uom_qty
+                if float_is_zero(qty, precision_rounding=move.product_uom.rounding):
+                    continue
+                needed[(move.product_id, move.location_id)] += move.product_uom._compute_quantity(
+                    qty, move.product_id.uom_id)
+            problems = []
+            for (product, location), qty in needed.items():
+                on_hand = sum(Quant.search([('product_id', '=', product.id),
+                                            ('location_id', 'child_of', location.id)]).mapped('quantity'))
+                if float_compare(on_hand, qty, precision_rounding=product.uom_id.rounding) < 0:
+                    problems.append(_("- [%(code)s] %(name)s: dibutuhkan %(qty)s, stok %(loc)s %(stock)s",
+                                      code=product.default_code or '-', name=product.name,
+                                      qty=qty, loc=location.complete_name, stock=on_hand))
+            if problems:
+                raise UserError(_("Tidak dapat memvalidasi %(doc)s.\n\nStok di Source Location tidak cukup "
+                                  "(stok tidak boleh minus):\n%(lines)s",
+                                  doc=picking.name, lines='\n'.join(problems)))
+
     def _action_done(self):
         """Hook di picking (bukan button_validate) supaya TS In tetap terbentuk lewat
         wizard backorder / immediate transfer maupun validasi dari kode."""
+        self._vit_check_ts_out_stock()
         res = super()._action_done()
         for picking in self.filtered(lambda p: p.state == 'done' and p.vit_is_ts_out):
             try:

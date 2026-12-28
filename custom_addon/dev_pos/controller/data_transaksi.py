@@ -2362,9 +2362,20 @@ class DataTransaksi:
                         self.target_client.uid, self.target_client.password,
                         'stock.picking', 'search_read',
                         [[['name', '=', record.get('name')]]],
-                        {'fields': ['id', 'vit_trxid'], 'limit': 1})
+                        {'fields': ['id', 'vit_trxid', 'state'], 'limit': 1})
+                    if same_name and same_name[0].get('vit_trxid') == record.get('name') and same_name[0].get('state') != 'done':
+                        # Sisa sync lama: TS Out sudah dibuat di MC tapi belum Done (mis. gagal validasi stok).
+                        # Hapus supaya dibuat & divalidasi ulang di bawah (TS In otomatis ikut terbentuk).
+                        step = f"menghapus TS Out lama yang belum Done di MC (ID {same_name[0]['id']})"
+                        self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                     self.target_client.uid, self.target_client.password,
+                                                     'stock.picking', 'action_cancel', [[same_name[0]['id']]])
+                        self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                     self.target_client.uid, self.target_client.password,
+                                                     'stock.picking', 'unlink', [[same_name[0]['id']]])
+                        same_name = []
                     if same_name and same_name[0].get('vit_trxid') == record.get('name'):
-                        # TS Out ini sudah pernah masuk MC -> cukup tandai di Store
+                        # TS Out ini sudah pernah masuk MC (Done) -> cukup tandai di Store
                         step = 'menandai TS Out di Store sebagai integrated'
                         self.source_client.call_odoo(
                             'object', 'execute_kw', self.source_client.db,
@@ -2394,10 +2405,26 @@ class DataTransaksi:
                     print(f"TS Out baru telah dibuat di target dengan ID: {new_tsout_id}")
 
                     step = f'validate TS Out di MC (ID {new_tsout_id})'
-                    self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
-                                                self.target_client.uid, self.target_client.password,
-                                                'stock.picking', 'button_validate',
-                                                [[new_tsout_id]])
+                    try:
+                        self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                    self.target_client.uid, self.target_client.password,
+                                                    'stock.picking', 'button_validate',
+                                                    [[new_tsout_id]])
+                    except Exception as validate_err:
+                        # Gagal validasi (mis. stok Source Location di MC tidak cukup): hapus lagi TS Out di MC
+                        # supaya tidak tertinggal setengah jadi; Store tetap belum integrated -> dicoba ulang.
+                        try:
+                            self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                         self.target_client.uid, self.target_client.password,
+                                                         'stock.picking', 'action_cancel', [[new_tsout_id]])
+                            self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                         self.target_client.uid, self.target_client.password,
+                                                         'stock.picking', 'unlink', [[new_tsout_id]])
+                            cleanup = 'TS Out di MC dihapus lagi, dicoba ulang pada sync berikutnya'
+                        except Exception as cleanup_err:
+                            cleanup = f'TS Out di MC (ID {new_tsout_id}) gagal dihapus: {error_text(cleanup_err)}'
+                        log_failed(record, f"Gagal validate TS Out di MC: {error_text(validate_err)} ({cleanup})")
+                        return
                     print(f"TS Out dengan ID {new_tsout_id} telah divalidasi.")
 
                     step = 'menandai TS Out di Store sebagai integrated'

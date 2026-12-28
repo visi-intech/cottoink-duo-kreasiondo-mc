@@ -43,7 +43,7 @@ class SalesReportDetailController(http.Controller):
             values['fmt'] = lambda v: '{:,.0f}'.format(v or 0)
             values['fmt2'] = lambda v: '{:,.2f}'.format(v or 0)
             return request.render('report_pos.report_basket_analysis_preview', values)
-        values['table'] = wizard._get_report_table(key)
+        values['table'] = wizard._get_report_table_preview(key)
         return request.render('report_pos.report_table_preview', values)
 
     @http.route('/my/sales/report/detail', type='http', auth='user', website=True)
