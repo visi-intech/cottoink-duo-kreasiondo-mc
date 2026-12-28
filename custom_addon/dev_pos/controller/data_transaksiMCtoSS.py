@@ -103,6 +103,10 @@ class DataTransaksiMCtoSS:
                     continue
                 best = [c for c in cands if c[0] == cands[0][0]]
                 if len(best) > 1:
+                    # Nama ganda di MC: kalau id_mc di store sudah menunjuk salah satu kandidat,
+                    # anggap sudah benar (tidak diubah, tidak dilog). Hanya yang kosong / salah dilog.
+                    if str(rec.get('id_mc') or '') in {str(c[1]) for c in cands}:
+                        continue
                     ambiguous.append(rec.get(match_field))
                     continue
                 mc_id = best[0][1]
