@@ -3,7 +3,7 @@
     <!-- Menu Apps: modul terinstall + modul yang diizinkan (POSVIT_ALLOWED_MODULES di
          models/posvit_apps_menu.py). Kalau daftar diubah, ubah juga domain di sini. -->
     <record id="base.open_module_tree" model="ir.actions.act_window">
-        <field name="domain">['|', ('state', 'in', ['installed', 'to upgrade', 'to remove']), ('name', 'in', ['sale', 'point_of_sale', 'stock', 'purchase', 'account', 'mrp', 'hr', 'loyalty', 'l10n_id_efaktur', 'dev_pos', 'vit_transfer_request', 'report_pos', 'pos_session_sequence', 'query_deluxe', 'report_xlsx', 'stock_no_negative', 'vit_report_to_pending', 'web_responsive'])]</field>
+        <field name="domain">['|', ('state', 'in', ['installed', 'to upgrade', 'to remove']), ('name', 'in', ['sale', 'point_of_sale', 'stock', 'purchase', 'account', 'mrp', 'hr', 'loyalty', 'l10n_id_efaktur', 'dev_pos', 'vit_transfer_request', 'report_pos', 'auto_database_backup', 'pos_session_sequence', 'query_deluxe', 'report_xlsx', 'stock_no_negative', 'vit_report_to_pending', 'web_responsive'])]</field>
     </record>
 
     <!-- Search panel: "Status" (All / Installed / Available) menggantikan "Apps"
