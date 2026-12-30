@@ -23,11 +23,14 @@ jobs:
       ODOO_SERVICE: 'odoo-server-17.0'
       ODOO_DB: 'cdk_testing_2026'
       # Odoo hanya meng-upgrade modul yang sudah ter-install, yang belum di-skip
-      MODULES: 'dev_pos,report_pos,vit_transfer_request,stock_no_negative,pos_session_sequence,web_responsive,report_xlsx,vit_report_to_pending,vit_pos_shipping_label,vit_backdate'
+      MODULES: 'dev_pos,report_pos,vit_transfer_request,stock_no_negative,pos_session_sequence,web_responsive,report_xlsx,vit_report_to_pending,vit_pos_shipping_label,vit_backdate,auto_database_backup'
       # Modul baru yang harus di-install (-i). Yang sudah ter-install tidak di-install ulang.
       # vit_pos_shipping_label wajib di-install bersamaan dengan upgrade dev_pos supaya tabel
       # Label Pengiriman (dipindah dari dev_pos) tidak terhapus.
-      INSTALL_MODULES: 'vit_pos_shipping_label'
+      # auto_database_backup: backup database otomatis (butuh library di PYTHON_DEPS).
+      INSTALL_MODULES: 'vit_pos_shipping_label,auto_database_backup'
+      # Library Python yang dibutuhkan modul (external_dependencies), di-install ke Python Odoo
+      PYTHON_DEPS: 'dropbox pyncclient boto3 nextcloud-api-wrapper paramiko'
 
     steps:
       - name: Checkout
@@ -39,6 +42,14 @@ jobs:
           robocopy "$env:GITHUB_WORKSPACE\custom_addon" "$env:ADDONS_TARGET" /MIR /XD __pycache__ /XF *.pyc /NFL /NDL /NP
           if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }   # robocopy: 0-7 = sukses
           exit 0
+
+      - name: Install library Python modul
+        shell: powershell
+        run: |
+          # Hanya meng-install yang belum ada; yang sudah ter-install dilewati pip
+          $deps = $env:PYTHON_DEPS -split ' '
+          & "$env:ODOO_DIR\python\python.exe" -m pip install --disable-pip-version-check @deps
+          exit $LASTEXITCODE
 
       - name: Stop Odoo
         shell: powershell
