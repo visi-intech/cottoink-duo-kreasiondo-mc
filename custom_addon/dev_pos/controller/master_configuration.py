@@ -218,6 +218,8 @@ class SettingConfig(models.Model):
             integrator_master.transfer_data('hr.employee', ['name', 'mobile_phone', 'work_phone', 'work_email', 'is_sales', 'is_cashier', 'create_date', 'write_date'], 'Sales Employee', date_from, date_to)
             # Betulkan id_mc employee yang sudah terlanjur ada di store (setiap store)
             DataTransaksiMCtoSS(mc_client, ss_client).reconcile_id_mc('hr.employee')
+            # User tidak disync, hanya id_mc user store diisi / dibetulkan (dicocokkan lewat login)
+            DataTransaksiMCtoSS(mc_client, ss_client).reconcile_id_mc('res.users', match_field='login')
 
     def create_master_item_utility(self, mc, ss, datefrom, dateto):
         if mc and ss:
@@ -359,6 +361,9 @@ class SettingConfig(models.Model):
             integrator_transaksiMCtoSS.account_account_from_mc('account.account', ['id', 'name', 'code', 'account_type', 'reconcile'], 'Transaksi COA', datefrom, dateto)
             integrator_transaksiMCtoSS.journal_account_from_mc('account.journal', ['id', 'name', 'type', 'refund_sequence', 'is_store', 'code', 'account_control_ids', 'invoice_reference_type', 'invoice_reference_model'], 'Transaksi Journal', datefrom, dateto)
             integrator_transaksiMCtoSS.pos_config_from_mc('pos.config', ['id', 'name', 'module_pos_hr', 'is_store', 'is_posbox', 'other_devices'], 'Transaksi PoS Config', datefrom, dateto)
+            # Isi / betulkan id_mc PoS Config yang sudah ada di store (dicocokkan lewat nama,
+            # PoS Config MC milik store lain diabaikan)
+            integrator_transaksiMCtoSS.reconcile_id_mc('pos.config', store_field='is_store')
             # id_mc journal harus benar SEBELUM payment method di-sync (journal dicari lewat id_mc)
             integrator_transaksiMCtoSS.reconcile_id_mc('account.journal', match_field='code', store_field='is_store')
             integrator_transaksiMCtoSS.payment_method_from_mc('pos.payment.method', ['id', 'name', 'is_online_payment', 'is_store', 'split_transactions', 'journal_id', 'config_ids', 'is_card', 'is_voucher'], 'Transaksi PoS Payment Method', datefrom, dateto)
