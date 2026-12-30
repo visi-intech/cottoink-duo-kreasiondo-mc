@@ -21,6 +21,9 @@ jobs:
       ODOO_DIR: 'C:\Program Files\Odoo 17.0.20250624'
       ADDONS_TARGET: 'C:\Program Files\Odoo 17.0.20250624\server\POSVIT\cottoink-duo-kreasiondo-mc\custom_addon'
       ODOO_SERVICE: 'odoo-server-17.0'
+      # Instance ke-3 (odoo3.conf, port 8090) memakai folder addons yang sama -> ikut di-restart
+      ODOO_SERVICE_3: 'odoo-server-17.0-3'
+      ODOO_PORT_3: '8090'
       ODOO_DB: 'cdk_testing_2026'
       # Odoo hanya meng-upgrade modul yang sudah ter-install, yang belum di-skip
       MODULES: 'dev_pos,report_pos,vit_transfer_request,stock_no_negative,pos_session_sequence,web_responsive,report_xlsx,vit_report_to_pending,vit_pos_shipping_label,vit_backdate,auto_database_backup'
@@ -68,6 +71,11 @@ jobs:
         shell: powershell
         run: Start-Service -Name $env:ODOO_SERVICE
 
+      - name: Restart Odoo instance 3
+        if: always()                     # supaya instance 3 memuat kode terbaru
+        shell: powershell
+        run: Restart-Service -Name $env:ODOO_SERVICE_3 -Force
+
       - name: Health check
         shell: powershell
         run: |
@@ -75,3 +83,6 @@ jobs:
           $r = Invoke-WebRequest -Uri "http://localhost:8069/web/login" -UseBasicParsing -TimeoutSec 60
           if ($r.StatusCode -ne 200) { exit 1 }
           Write-Output "Odoo MC up"
+          $r3 = Invoke-WebRequest -Uri "http://localhost:$env:ODOO_PORT_3/web/login" -UseBasicParsing -TimeoutSec 60
+          if ($r3.StatusCode -ne 200) { exit 1 }
+          Write-Output "Odoo instance 3 up"
