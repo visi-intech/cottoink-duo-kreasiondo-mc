@@ -86,12 +86,7 @@
       <field name="view_mode">tree,form</field>
     </record>
 
-    <!-- Child Menu -->
-    <menuitem
-      id="end_shift_menu"
-      name="Shift"
-      action="action_end_shift_session"
-      parent="point_of_sale.menu_point_of_sale"
-      sequence="10"/>
+    <!-- Menu Shift di Point of Sale > Orders dihapus (data end.shift tetap tersimpan
+         dan tetap ikut sync; action di atas masih ada kalau perlu dibuka lagi). -->
   </data>
 </odoo>
