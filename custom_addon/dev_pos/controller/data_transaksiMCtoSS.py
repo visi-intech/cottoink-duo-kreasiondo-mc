@@ -86,7 +86,7 @@ class DataTransaksiMCtoSS:
                 self.target_client.uid, self.target_client.password,
                 model, 'fields_get', [['id_mc']], {'attributes': ['type']}) or {}
             if 'id_mc' not in target_fields:
-                print(f"⚠️ {model} di store tidak punya field id_mc, rekonsiliasi dilewati.")
+                print(f"{model} di store tidak punya field id_mc, rekonsiliasi dilewati.")
                 return
             id_mc_is_int = target_fields['id_mc'].get('type') == 'integer'
 
@@ -118,11 +118,11 @@ class DataTransaksiMCtoSS:
                     model, 'write', [[rec['id']], {'id_mc': mc_id if id_mc_is_int else str(mc_id)}])
                 updated += 1
 
-            print(f"🔗 Rekonsiliasi id_mc {model} ke {self.target_client.server_name}: {updated} diperbarui")
+            print(f"Rekonsiliasi id_mc {model} ke {self.target_client.server_name}: {updated} diperbarui")
             if ambiguous:
                 message = (f"id_mc tidak diisi karena nama ganda di MC ({model}): "
                            f"{', '.join(sorted(set(map(str, ambiguous))))}")
-                print(f"⚠️ {message}")
+                print(f"{message}")
                 self.set_log_mc.create_log_note_failed(
                     {'name': model}, f'Rekonsiliasi id_mc {model}', message, None)
         except Exception as e:
@@ -143,7 +143,7 @@ class DataTransaksiMCtoSS:
         """Catat error sync ke Log Note MC dan Store. Tidak pernah melempar error."""
         record = record or {'name': modul}
         message = str(message)
-        print(f"❌ [{modul}] {message}")
+        print(f"[{modul}] {message}")
         write_date = None
         if model_name and record.get('id'):
             write_date = self.get_write_date(model_name, record['id'])
@@ -198,7 +198,7 @@ class DataTransaksiMCtoSS:
                 model, 'write', [[rec_id], vals])
             return complete
         except Exception as e:
-            print(f"⚠️ Gagal update index_store {model} ID {rec_id}: {e}")
+            print(f"Gagal update index_store {model} ID {rec_id}: {e}")
             return False
 
     def transfer_customer_group(self, model_name, fields, description, date_from, date_to):
@@ -288,7 +288,7 @@ class DataTransaksiMCtoSS:
                                 'index_store': [(4, setting_config_ids[0])] if setting_config_ids else [(5, 0, 0)],
                             }],
                         )
-                        print(f"📌 Field index_store diperbarui untuk Customer Group ID {record['id']}.")
+                        print(f"Field index_store diperbarui untuk Customer Group ID {record['id']}.")
 
                         # Periksa apakah semua setting config sudah tercakup di index_store
                         if len(index_store_ids) + 1 >= len(setting_config_ids):
@@ -301,7 +301,7 @@ class DataTransaksiMCtoSS:
                                     'index_store': [(5, 0, 0)],  # clear
                                 }],
                             )
-                            print(f"✅ Customer Group ID {record['id']} telah diintegrasi ke semua target.")
+                            print(f"Customer Group ID {record['id']} telah diintegrasi ke semua target.")
                         else:
                             self.source_client.call_odoo(
                                 'object', 'execute_kw', self.source_client.db,
@@ -311,9 +311,9 @@ class DataTransaksiMCtoSS:
                                     'is_integrated': False,
                                 }],
                             )
-                            print(f"⌛ Customer Group ID {record['id']} belum terintegrasi ke semua target.")
+                            print(f"Customer Group ID {record['id']} belum terintegrasi ke semua target.")
                     except Exception as e:
-                        print(f"⚠️ Gagal update index_store/is_integrated untuk Customer Group {record['id']}: {e}")
+                        print(f"Gagal update index_store/is_integrated untuk Customer Group {record['id']}: {e}")
 
                 except Exception as e:
                     message_exception = f"An error occurred while creating customer group: {e}"
@@ -431,9 +431,9 @@ class DataTransaksiMCtoSS:
                 product_variant_id = default_code_to_target_product_id.get(src_variant_code) if src_variant_code else False
 
                 if not src_variant_code:
-                    print(f"⚠️ BoM:{record['id']} tidak punya default_code variant → lanjut tanpa variant_id")
+                    print(f"BoM:{record['id']} tidak punya default_code variant lanjut tanpa variant_id")
 
-                print(f"[BoM:{record['id']}] → product_id={product_id}, variant_id={product_variant_id}")
+                print(f"[BoM:{record['id']}] product_id={product_id}, variant_id={product_variant_id}")
 
                 # Fetch component lines for this BoM
                 bom_line_items = [line for line in bom_lines if line.get('bom_id') and line['bom_id'][0] == record['id']]
@@ -455,7 +455,7 @@ class DataTransaksiMCtoSS:
                     }))
 
                 if missing_products:
-                    print(f"⚠️ Produk tidak ditemukan di target: {missing_products}")
+                    print(f"Produk tidak ditemukan di target: {missing_products}")
 
                 bom_data = {
                     'product_tmpl_id': product_id,
@@ -482,7 +482,7 @@ class DataTransaksiMCtoSS:
                             'mrp.bom', 'write',
                             [[existing_bom_id], bom_data])
 
-                        print(f"🔄 BoM {record['id']} → updated in target (ID {existing_bom_id})")
+                        print(f"BoM {record['id']} updated in target (ID {existing_bom_id})")
                     else:
                         # CREATE: Buat baru
                         bom_data['bom_line_ids'] = bom_line_vals
@@ -491,10 +491,10 @@ class DataTransaksiMCtoSS:
                             self.target_client.uid, self.target_client.password,
                             'mrp.bom', 'create', [bom_data])
 
-                        print(f"✅ BoM {record['id']} → created in target with ID {new_bom_id}")
+                        print(f"BoM {record['id']} created in target with ID {new_bom_id}")
 
                 except Exception as e:
-                    print(f"💥 Gagal create/update BoM ID {record['id']}: {e}")
+                    print(f"Gagal create/update BoM ID {record['id']}: {e}")
                     return
 
                 # Tandai BoM sudah ada di store ini
@@ -507,7 +507,7 @@ class DataTransaksiMCtoSS:
                 concurrent.futures.wait(futures)
 
         except Exception as e:
-            print(f"💣 ERROR di transfer_bom_master: {e}")
+            print(f"ERROR di transfer_bom_master: {e}")
 
     def config_timbangan(self, model_name, fields, description, date_from, date_to):
         config_timbangan = self.source_client.call_odoo(
@@ -573,7 +573,7 @@ class DataTransaksiMCtoSS:
                         'index_store': [(6, 0, setting_config_ids)],
                     }],
                 )
-                print(f"📌 index_store diperbarui untuk {model_name} ID {rec_id}")
+                print(f"index_store diperbarui untuk {model_name} ID {rec_id}")
 
                 # Cek apakah semua setting.config sudah tercakup
                 if len(index_store_ids) + 1 >= len(setting_config_ids):  # `+1` karena yang sekarang baru diproses
@@ -586,7 +586,7 @@ class DataTransaksiMCtoSS:
                             'index_store': [(5, 0, 0)],  # Clear
                         }],
                     )
-                    print(f"✅ {model_name} ID {rec_id} telah berhasil diintegrasi ke semua target.")
+                    print(f"{model_name} ID {rec_id} telah berhasil diintegrasi ke semua target.")
                 else:
                     self.source_client.call_odoo(
                         'object', 'execute_kw', self.source_client.db,
@@ -596,7 +596,7 @@ class DataTransaksiMCtoSS:
                             'is_integrated': False,
                         }],
                     )
-                    print(f"⌛ {model_name} ID {rec_id} belum terintegrasi ke semua target.")
+                    print(f"{model_name} ID {rec_id} belum terintegrasi ke semua target.")
 
                 end_time = time.time()
                 duration = end_time - start_time
@@ -1180,7 +1180,7 @@ class DataTransaksiMCtoSS:
                                 'loyalty.reward', 'write',
                                 [[reward['id']], {'vit_reward_trxid': trxid}],
                             )
-                            print(f"→ Synced description reward ID {reward['id']} to {trxid}")
+                            print(f"Synced description reward ID {reward['id']} to {trxid}")
 
                     # === UPDATE DEFAULT_CODE di discount_line_product_id target ===
                     if source_discount_product_codes:
@@ -1201,11 +1201,11 @@ class DataTransaksiMCtoSS:
                                             'vit_is_discount': True,
                                         }],
                                     )
-                                    print(f"✓ Updated target discount product ID {discount_product_id} with default_code: {default_code_from_source} (reward: {reward_vit_trxid})")
+                                    print(f"Updated target discount product ID {discount_product_id} with default_code: {default_code_from_source} (reward: {reward_vit_trxid})")
                                 else:
-                                    print(f"⚠ No matching default_code found for reward: {reward_vit_trxid}")
+                                    print(f"No matching default_code found for reward: {reward_vit_trxid}")
                         except Exception as e:
-                            print(f"✗ Failed to update default_code in target discount products: {e}")
+                            print(f"Failed to update default_code in target discount products: {e}")
 
                     # === UPDATE vit_reward_trxid, vit_trxid & status integrasi di SOURCE ===
                     try:
@@ -1221,7 +1221,7 @@ class DataTransaksiMCtoSS:
                                         [[line['id']], {'vit_reward_trxid': reward_description}],
                                     )
                                 except Exception as e:
-                                    print(f"✗ Failed to update vit_reward_trxid for reward ID {line['id']}: {e}")
+                                    print(f"Failed to update vit_reward_trxid for reward ID {line['id']}: {e}")
 
                         # Rule: nilai sama untuk semua rule -> 1 write untuk semua ID
                         rule_ids_to_update = [rule['id'] for rule in current_rule_lines
@@ -1235,7 +1235,7 @@ class DataTransaksiMCtoSS:
                                     [rule_ids_to_update, {'vit_trxid': record['name']}],
                                 )
                             except Exception as e:
-                                print(f"✗ Failed to update vit_trxid for rules {rule_ids_to_update}: {e}")
+                                print(f"Failed to update vit_trxid for rules {rule_ids_to_update}: {e}")
 
                         # Program: tandai store ini + status integrasi (1 write)
                         self._mark_store_synced('loyalty.program', record['id'],
@@ -1243,9 +1243,9 @@ class DataTransaksiMCtoSS:
                                                 done_vals={'is_integrated': True, 'is_updated': False},
                                                 keep_vals={'is_integrated': False,
                                                            'is_updated': bool(record.get('is_updated'))})
-                        print(f"✓ Updated source program ID {record['id']}")
+                        print(f"Updated source program ID {record['id']}")
                     except Exception as e:
-                        print(f"✗ Failed to update source program data: {e}")
+                        print(f"Failed to update source program data: {e}")
 
                     end_time = time.time()
                     duration = end_time - start_time
@@ -1253,14 +1253,14 @@ class DataTransaksiMCtoSS:
 
                     self.set_log_mc.create_log_note_success(record, start_time, end_time, duration, 'Discount/Loyalty', write_date)
                     self.set_log_ss.create_log_note_success(record, start_time, end_time, duration, 'Discount/Loyalty', write_date)
-                    print(f"✓ Successfully created discount: {record['name']}")
+                    print(f"Successfully created discount: {record['name']}")
 
                 except Exception as e:
                     write_date = self.get_write_date(model_name, record['id'])
                     message_exception = f"Terjadi kesalahan saat membuat discount baru: {e}"
                     self.set_log_ss.create_log_note_failed(record, 'Discount/Loyalty', message_exception, write_date)
                     self.set_log_mc.create_log_note_failed(record, 'Discount/Loyalty', message_exception, write_date)
-                    print(f"✗ Failed to create discount {record['name']}: {e}")
+                    print(f"Failed to create discount {record['name']}: {e}")
 
             with concurrent.futures.ThreadPoolExecutor(max_workers=20) as executor:
                 list(executor.map(process_create_discount, discount_loyalty))
@@ -1543,7 +1543,7 @@ class DataTransaksiMCtoSS:
                     )
 
                     if not source_active_status:
-                        print(f"✓ Program {record.get('name')} archived in target (following source)")
+                        print(f"Program {record.get('name')} archived in target (following source)")
 
                         # Update status di source: tandai store ini
                         self._mark_store_synced('loyalty.program', record['id'],
@@ -1562,7 +1562,7 @@ class DataTransaksiMCtoSS:
                         return  # Skip update detail jika sudah archived
 
                 except Exception as e:
-                    print(f"✗ Failed to sync active status for {record.get('name')}: {e}")
+                    print(f"Failed to sync active status for {record.get('name')}: {e}")
                     write_date = self.get_write_date(model_name, record['id'])
                     message_exception = f"Terjadi kesalahan saat archive discount: {e}"
                     self.set_log_ss.create_log_note_failed(record, 'Discount/Loyalty', message_exception, write_date)
@@ -1725,7 +1725,7 @@ class DataTransaksiMCtoSS:
                                 None,
                             )
                             if existing_line:
-                                print(f"✓ Match found by vit_reward_trxid: {existing_line['id']}")
+                                print(f"Match found by vit_reward_trxid: {existing_line['id']}")
 
                         # Prioritas 2: Cocokkan dengan description
                         if not existing_line and source_description:
@@ -1735,7 +1735,7 @@ class DataTransaksiMCtoSS:
                                 None,
                             )
                             if existing_line:
-                                print(f"✓ Match found by description: {existing_line['id']}")
+                                print(f"Match found by description: {existing_line['id']}")
 
                         # Prioritas 3: Fallback - cocokkan dengan karakteristik reward
                         # (untuk data lama yang belum punya identifier)
@@ -1749,7 +1749,7 @@ class DataTransaksiMCtoSS:
                                 None,
                             )
                             if existing_line:
-                                print(f"✓ Match found by characteristics: {existing_line['id']}")
+                                print(f"Match found by characteristics: {existing_line['id']}")
 
                         # Tentukan identifier yang akan digunakan
                         # Prioritas: vit_reward_trxid > description > generated ID
@@ -1787,10 +1787,10 @@ class DataTransaksiMCtoSS:
 
                         if existing_line:
                             discount_loyalty_line_ids.append((1, existing_line['id'], discount_line_data))
-                            print(f"✓ Updating reward ID {existing_line['id']} in target with identifier='{final_identifier}'")
+                            print(f"Updating reward ID {existing_line['id']} in target with identifier='{final_identifier}'")
                         else:
                             discount_loyalty_line_ids.append((0, 0, discount_line_data))
-                            print(f"✓ Creating new reward with identifier='{final_identifier}'")
+                            print(f"Creating new reward with identifier='{final_identifier}'")
 
                 rule_ids = []
                 for rule in current_rule_lines:
@@ -2000,9 +2000,9 @@ class DataTransaksiMCtoSS:
                                         'loyalty.reward', 'write',
                                         [[target_reward['id']], {'description': source_description}],
                                     )
-                                    print(f"✓ Updated description reward ID {target_reward['id']}: '{target_description}' -> '{source_description}'")
+                                    print(f"Updated description reward ID {target_reward['id']}: '{target_description}' -> '{source_description}'")
                     except Exception as e:
-                        print(f"⚠ Gagal update description di loyalty.reward: {e}")
+                        print(f"Gagal update description di loyalty.reward: {e}")
                     # === AKHIR UPDATE DESCRIPTION ===
 
                     # === UPDATE DEFAULT_CODE di discount_line_product_id target ===
@@ -2036,12 +2036,12 @@ class DataTransaksiMCtoSS:
                                             'vit_is_discount': True,
                                         }],
                                     )
-                                    print(f"✓ Updated target discount product ID {discount_product_id} with default_code: {default_code_from_source} (reward: {reward_vit_trxid})")
+                                    print(f"Updated target discount product ID {discount_product_id} with default_code: {default_code_from_source} (reward: {reward_vit_trxid})")
                                 else:
-                                    print(f"⚠ No matching default_code found for reward: {reward_vit_trxid}")
+                                    print(f"No matching default_code found for reward: {reward_vit_trxid}")
 
                         except Exception as e:
-                            print(f"✗ Failed to update default_code in target discount products: {e}")
+                            print(f"Failed to update default_code in target discount products: {e}")
                     # === AKHIR UPDATE DEFAULT_CODE ===
 
                     # === UPDATE vit_reward_trxid di SOURCE ===
@@ -2086,7 +2086,7 @@ class DataTransaksiMCtoSS:
                             'rule_ids': [(1, rule['id'], {'vit_trxid': record['name']}) for rule in current_rule_lines],
                         }],
                     )
-                    print(f"✓ Updated vit_reward_trxid in source for program ID {record['id']}")
+                    print(f"Updated vit_reward_trxid in source for program ID {record['id']}")
                     # === AKHIR UPDATE SOURCE ===
 
                     # Tandai store ini; selesai kalau semua store ss sudah menerima update
@@ -2100,14 +2100,14 @@ class DataTransaksiMCtoSS:
 
                     self.set_log_mc.create_log_note_success(record, start_time, end_time, duration, 'Discount/Loyalty', write_date)
                     self.set_log_ss.create_log_note_success(record, start_time, end_time, duration, 'Discount/Loyalty', write_date)
-                    print(f"✓ Discount telah diupdate: {record['name']}")
+                    print(f"Discount telah diupdate: {record['name']}")
 
                 except Exception as e:
                     write_date = self.get_write_date(model_name, record['id'])
                     message_exception = f"Terjadi kesalahan saat update discount: {e}"
                     self.set_log_ss.create_log_note_failed(record, 'Discount/Loyalty', message_exception, write_date)
                     self.set_log_mc.create_log_note_failed(record, 'Discount/Loyalty', message_exception, write_date)
-                    print(f"✗ Failed to update discount {record['name']}: {e}")
+                    print(f"Failed to update discount {record['name']}: {e}")
 
             batch_size = 100
             for i in range(0, len(discount_loyalty), batch_size):

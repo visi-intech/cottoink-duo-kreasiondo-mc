@@ -271,23 +271,23 @@ class DataTransaksi:
                                                 self.target_client.uid, self.target_client.password,
                                                 'mrp.unbuild', 'action_validate',
                                                 [[new_unbuild_id]])
-                    print(f"✅ Unbuild Order dengan ID {new_unbuild_id} telah divalidasi.")
+                    print(f"Unbuild Order dengan ID {new_unbuild_id} telah divalidasi.")
 
                     self.source_client.call_odoo('object', 'execute_kw', self.source_client.db,
                         self.source_client.uid, self.source_client.password,
                         'mrp.unbuild', 'write', [[record['id']], {'is_integrated': True}])
 
-                    print(f"✅ Unbuild Order dengan ID {new_unbuild_id} berhasil dibuat dan ditandai integrated.")
+                    print(f"Unbuild Order dengan ID {new_unbuild_id} berhasil dibuat dan ditandai integrated.")
 
                 except Exception as e:
-                    print(f"💥 Gagal proses MO ID {record.get('id')}: {e}")
+                    print(f"Gagal proses MO ID {record.get('id')}: {e}")
 
             with concurrent.futures.ThreadPoolExecutor(max_workers=20) as executor:
                 futures = [executor.submit(process_unbuild_order, record) for record in transaksi_unbuild_order]
                 concurrent.futures.wait(futures)
 
         except Exception as e:
-            print(f"💣 ERROR di transfer_unbiild_order: {e}")
+            print(f"ERROR di transfer_unbiild_order: {e}")
 
     def transfer_manufacture_order(self, model_name, fields, description, date_from, date_to):
         try:
@@ -527,10 +527,10 @@ class DataTransaksi:
                         self.source_client.uid, self.source_client.password,
                         'mrp.production', 'write', [[record['id']], {'is_integrated': True}])
 
-                    print(f"✅ MRP ID {new_mrp_id} berhasil dibuat dan ditandai integrated.")
+                    print(f"MRP ID {new_mrp_id} berhasil dibuat dan ditandai integrated.")
 
                 except Exception as e:
-                    print(f"💥 Gagal proses MO ID {record.get('id')}: {e}")
+                    print(f"Gagal proses MO ID {record.get('id')}: {e}")
 
             import concurrent.futures
             with concurrent.futures.ThreadPoolExecutor(max_workers=20) as executor:
@@ -538,7 +538,7 @@ class DataTransaksi:
                 concurrent.futures.wait(futures)
 
         except Exception as e:
-            print(f"💣 ERROR di transfer_manufacture_order: {e}")
+            print(f"ERROR di transfer_manufacture_order: {e}")
 
     def transfer_inventory_stock(self, model_name, fields, description, date_from, date_to):
         try:
@@ -1181,7 +1181,7 @@ class DataTransaksi:
                     return
 
                 if missing_users:
-                    print(f"⚠️ Warning untuk order {record.get('name')}: {', '.join(missing_users)}")
+                    print(f"Warning untuk order {record.get('name')}: {', '.join(missing_users)}")
 
                 amount_paid = 0
                 missing_payment_methods = []
@@ -1250,7 +1250,7 @@ class DataTransaksi:
                         'object', 'execute_kw', self.target_client.db,
                         self.target_client.uid, self.target_client.password,
                         'pos.order', 'create', [pos_order_data])
-                    print(f"✅ Pos Order baru telah dibuat dengan ID: {new_pos_order_id}")
+                    print(f"Pos Order baru telah dibuat dengan ID: {new_pos_order_id}")
 
                     # Tandai di store dulu supaya order tidak terbuat dobel walaupun invoice gagal
                     self.source_client.call_odoo(
@@ -1268,7 +1268,7 @@ class DataTransaksi:
                         'object', 'execute_kw', self.target_client.db,
                         self.target_client.uid, self.target_client.password,
                         'pos.order', 'action_pos_order_invoice', [[new_pos_order_id]]))
-                    print(f"✅ Invoice dibuat untuk Pos Order MC ID {new_pos_order_id}")
+                    print(f"Invoice dibuat untuk Pos Order MC ID {new_pos_order_id}")
                 except Exception as e:
                     log_failed(record, f"Pos order {record.get('name')} berhasil dibuat di MC (ID {new_pos_order_id}) "
                                        f"tetapi gagal membuat invoice: {e}")
@@ -1279,7 +1279,7 @@ class DataTransaksi:
                 write_date = self.get_write_date(model_name, record['id'])
                 self.set_log_mc.create_log_note_success(record, start_time, end_time, duration, 'Invoice', write_date)
                 self.set_log_ss.create_log_note_success(record, start_time, end_time, duration, 'Invoice', write_date)
-                print(f"✅ Successfully created & invoiced POS Order {record.get('name')} (MC ID: {new_pos_order_id})")
+                print(f"Successfully created & invoiced POS Order {record.get('name')} (MC ID: {new_pos_order_id})")
 
             def safe_process(record):
                 try:
@@ -1290,7 +1290,7 @@ class DataTransaksi:
             print(f"Starting parallel processing of {len(to_process)} orders...")
             with concurrent.futures.ThreadPoolExecutor(max_workers=20) as executor:
                 list(executor.map(safe_process, to_process))
-            print(f"✅ Finished processing all {len(to_process)} orders")
+            print(f"Finished processing all {len(to_process)} orders")
 
         except Exception as e:
             import traceback
@@ -2083,7 +2083,7 @@ class DataTransaksi:
         def log_failed(record, message):
             """Catat error TS Out/TS In ke Log Note (Store & MC). Tidak pernah melempar error."""
             record = record or {'name': 'TS Out/TS In'}
-            print(f"❌ [TS Out/TS In] {record.get('name')}: {message}")
+            print(f"[TS Out/TS In] {record.get('name')}: {message}")
             write_date = None
             try:
                 if record.get('id'):
@@ -4360,7 +4360,7 @@ class DataTransaksi:
                     record.get('session_id')[0] if isinstance(record.get('session_id'), list) else record.get('session_id'))
 
                 if not cashier_id or not session_id:
-                    print(f"❌ Data tidak lengkap untuk shift ID {record.get('id')} – dilewati.")
+                    print(f"Data tidak lengkap untuk shift ID {record.get('id')} dilewati.")
                     return
 
                 end_shift_data = {
@@ -4377,7 +4377,7 @@ class DataTransaksi:
 
                 try:
                     start_time = time.time()
-                    print(f"🔧 Creating end.shift: {end_shift_data}")
+                    print(f"Creating end.shift: {end_shift_data}")
                     new_end_shift_id = self.target_client.call_odoo('object', 'execute_kw',
                         self.target_client.db, self.target_client.uid, self.target_client.password,
                         'end.shift', 'create', [end_shift_data])
@@ -4385,27 +4385,27 @@ class DataTransaksi:
                     if not new_end_shift_id:
                         raise Exception("End Shift gagal dibuat.")
 
-                    print(f"✅ Created end.shift ID {new_end_shift_id}")
+                    print(f"Created end.shift ID {new_end_shift_id}")
 
                     # 🔁 Call action_close
                     self.target_client.call_odoo('object', 'execute_kw',
                         self.target_client.db, self.target_client.uid, self.target_client.password,
                         'end.shift', 'action_close', [[new_end_shift_id]])
 
-                    print(f"📦 action_close executed for ID {new_end_shift_id}")
+                    print(f"action_close executed for ID {new_end_shift_id}")
 
                     # 🔁 Call action_finish
                     self.target_client.call_odoo('object', 'execute_kw',
                         self.target_client.db, self.target_client.uid, self.target_client.password,
                         'end.shift', 'action_finish', [[new_end_shift_id]])
 
-                    print(f"🎯 action_finish executed for ID {new_end_shift_id}")
+                    print(f"action_finish executed for ID {new_end_shift_id}")
 
                     self.source_client.call_odoo('object', 'execute_kw',
                         self.source_client.db, self.source_client.uid, self.source_client.password,
                         'end.shift', 'write', [[record['id']], {'is_integrated': True}])
 
-                    print(f"✅ Shift ID {record['id']} marked as integrated.")
+                    print(f"Shift ID {record['id']} marked as integrated.")
 
                     end_time = time.time()
                     duration = end_time - start_time
@@ -4415,7 +4415,7 @@ class DataTransaksi:
                     self.set_log_ss.create_log_note_success(record, start_time, end_time, duration, 'End Shift', write_date)
 
                 except Exception as e:
-                    print(f"💥 Error saat proses shift: {str(e)}")
+                    print(f"Error saat proses shift: {str(e)}")
                     write_date = self.get_write_date(model_name, record['id'])
                     self.set_log_mc.create_log_note_failed(record, 'End Shift', str(e), write_date)
                     self.set_log_ss.create_log_note_failed(record, 'End Shift', str(e), write_date)
