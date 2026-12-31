@@ -24,7 +24,9 @@ jobs:
       # Instance ke-3 (odoo3.conf, port 8090) memakai folder addons yang sama -> ikut di-restart
       ODOO_SERVICE_3: 'odoo-server-17.0-3'
       ODOO_PORT_3: '8090'
+      # DB yang di-upgrade = DB instance 3 (odoo3.conf). Instance 3 di-stop selama upgrade.
       ODOO_DB: 'cdk_live_2027'
+      ODOO_CONF_3: 'C:\Program Files\Odoo 17.0.20250624\server\odoo3.conf'
       # Odoo hanya meng-upgrade modul yang sudah ter-install, yang belum di-skip
       MODULES: 'dev_pos,report_pos,vit_transfer_request,stock_no_negative,pos_session_sequence,web_responsive,report_xlsx,vit_report_to_pending,vit_pos_shipping_label,vit_backdate,auto_database_backup'
       # Modul baru yang harus di-install (-i). Yang sudah ter-install tidak di-install ulang.
@@ -56,25 +58,36 @@ jobs:
 
       - name: Stop Odoo
         shell: powershell
-        run: Stop-Service -Name $env:ODOO_SERVICE -Force
+        run: |
+          # Instance 3 memakai DB yang di-upgrade: harus berhenti supaya tidak bentrok (lock tabel / cron)
+          Stop-Service -Name $env:ODOO_SERVICE_3 -Force
+          Stop-Service -Name $env:ODOO_SERVICE -Force
 
       - name: Upgrade modul
         shell: powershell
         run: |
+          # Log ditulis ke file sementara lalu ditampilkan di Actions (logfile di .conf tidak terlihat)
+          $log = "$env:RUNNER_TEMP\odoo-upgrade.log"
+          if (Test-Path $log) { Remove-Item $log -Force }
           & "$env:ODOO_DIR\python\python.exe" "$env:ODOO_DIR\server\odoo-bin" `
-            -c "$env:ODOO_DIR\server\odoo.conf" -d $env:ODOO_DB `
-            -i $env:INSTALL_MODULES -u $env:MODULES --stop-after-init
-          exit $LASTEXITCODE
+            -c "$env:ODOO_CONF_3" -d $env:ODOO_DB `
+            -i $env:INSTALL_MODULES -u $env:MODULES --stop-after-init `
+            --logfile "$log"
+          $code = $LASTEXITCODE
+          if (Test-Path $log) {
+            Write-Output "===== ERROR / WARNING upgrade ====="
+            Select-String -Path $log -Pattern ' (ERROR|CRITICAL|WARNING) ' | Select-Object -Last 40 | ForEach-Object { $_.Line }
+            Write-Output "===== 60 baris terakhir log ====="
+            Get-Content $log -Tail 60
+          }
+          exit $code
 
       - name: Start Odoo
         if: always()                     # tetap start walau upgrade gagal
         shell: powershell
-        run: Start-Service -Name $env:ODOO_SERVICE
-
-      - name: Restart Odoo instance 3
-        if: always()                     # supaya instance 3 memuat kode terbaru
-        shell: powershell
-        run: Restart-Service -Name $env:ODOO_SERVICE_3 -Force
+        run: |
+          Start-Service -Name $env:ODOO_SERVICE_3
+          Start-Service -Name $env:ODOO_SERVICE
 
       - name: Health check
         shell: powershell
