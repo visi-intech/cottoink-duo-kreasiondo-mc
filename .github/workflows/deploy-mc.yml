@@ -24,7 +24,7 @@ jobs:
       # Instance ke-3 (odoo3.conf, port 8090) memakai folder addons yang sama -> ikut di-restart
       ODOO_SERVICE_3: 'odoo-server-17.0-3'
       ODOO_PORT_3: '8090'
-      ODOO_DB: 'cdk_testing_2026'
+      ODOO_DB: 'cdk_live_2027'
       # Odoo hanya meng-upgrade modul yang sudah ter-install, yang belum di-skip
       MODULES: 'dev_pos,report_pos,vit_transfer_request,stock_no_negative,pos_session_sequence,web_responsive,report_xlsx,vit_report_to_pending,vit_pos_shipping_label,vit_backdate,auto_database_backup'
       # Modul baru yang harus di-install (-i). Yang sudah ter-install tidak di-install ulang.
