@@ -1,7 +1,20 @@
 import concurrent.futures
+import random
 import time
 from datetime import datetime, timedelta
 from threading import Lock
+
+# Lock pembuatan invoice PoS order di MC, per store (dipakai bersama oleh cron & Manual Sync
+# dalam proses Odoo yang sama). Nomor invoice Odoo dihitung dari invoice terakhir di journal;
+# kalau beberapa invoice dibuat bersamaan (terutama invoice pertama di tahun/journal baru),
+# semuanya dapat nomor yang sama -> account_move_unique_name.
+_INVOICE_LOCKS = {}
+_INVOICE_LOCKS_GUARD = Lock()
+
+
+def _get_invoice_lock(key):
+    with _INVOICE_LOCKS_GUARD:
+        return _INVOICE_LOCKS.setdefault(key, Lock())
 
 
 # (dulu ada 'import datetime' di sini: menimpa class datetime di atas sehingga
@@ -807,20 +820,26 @@ class DataTransaksi:
             for i in range(0, len(items), size):
                 yield items[i:i + size]
 
-        def call_with_retry(fn, attempts=3):
-            """Ulangi RPC jika gagal karena konflik konkurensi (lock / serialization) di server."""
+        def call_with_retry(fn, attempts=5):
+            """Ulangi RPC jika gagal karena konflik konkurensi di server: lock / serialization,
+            atau nomor invoice bentrok (account_move_unique_name) karena invoice lain dibuat
+            bersamaan. Aman diulang: order yang sudah punya invoice tidak di-invoice dua kali."""
             for attempt in range(attempts):
                 try:
                     return fn()
                 except Exception as e:
                     msg = str(e).lower()
-                    is_concurrency = any(k in msg for k in ('serializ', 'concurren', 'could not obtain lock', 'deadlock', 'lock'))
+                    is_concurrency = any(k in msg for k in (
+                        'serializ', 'concurren', 'could not obtain lock', 'deadlock', 'lock',
+                        'account_move_unique_name', 'another entry with the same name already exists'))
                     if attempt < attempts - 1 and is_concurrency:
-                        time.sleep(1 + attempt * 2)
+                        time.sleep(1 + attempt * 2 + random.uniform(0, 1.5))
                         continue
                     raise
 
         store_name = getattr(self.source_client, 'server_name', 'Store')
+        # Invoice dibuat bergiliran per store (lihat _INVOICE_LOCKS)
+        invoice_lock = _get_invoice_lock((self.target_client.db, store_name))
 
         def log_note_mc(trx_key, message, status):
             """Tulis langsung ke Log Note MC (target). Pesan yang sama persis (key + isi +
@@ -1263,11 +1282,14 @@ class DataTransaksi:
                     return
 
                 # === Langsung buat invoice di MC (menggantikan Validate Invoice manual / vit_val_inv) ===
+                # Pembuatan pos.order tetap paralel; invoice dibuat bergiliran supaya nomor
+                # invoice tidak bentrok (invoice sebelumnya sudah ter-commit di MC).
                 try:
-                    call_with_retry(lambda: self.target_client.call_odoo(
-                        'object', 'execute_kw', self.target_client.db,
-                        self.target_client.uid, self.target_client.password,
-                        'pos.order', 'action_pos_order_invoice', [[new_pos_order_id]]))
+                    with invoice_lock:
+                        call_with_retry(lambda: self.target_client.call_odoo(
+                            'object', 'execute_kw', self.target_client.db,
+                            self.target_client.uid, self.target_client.password,
+                            'pos.order', 'action_pos_order_invoice', [[new_pos_order_id]]))
                     print(f"Invoice dibuat untuk Pos Order MC ID {new_pos_order_id}")
                 except Exception as e:
                     log_failed(record, f"Pos order {record.get('name')} berhasil dibuat di MC (ID {new_pos_order_id}) "
