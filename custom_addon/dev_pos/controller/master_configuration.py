@@ -215,7 +215,7 @@ class SettingConfig(models.Model):
 
         for ss_client in ss_clients:
             integrator_master = DataIntegrator(mc_client, ss_client)  # belum ditambahkan is_store dan is_cashier
-            integrator_master.transfer_data('hr.employee', ['name', 'mobile_phone', 'work_phone', 'work_email', 'is_sales', 'is_cashier', 'create_date', 'write_date'], 'Sales Employee', date_from, date_to)
+            integrator_master.transfer_data('hr.employee', ['name', 'mobile_phone', 'work_phone', 'work_email', 'is_sales', 'is_cashier', 'is_pic', 'pin', 'create_date', 'write_date'], 'Sales Employee', date_from, date_to)
             # Betulkan id_mc employee yang sudah terlanjur ada di store (setiap store)
             DataTransaksiMCtoSS(mc_client, ss_client).reconcile_id_mc('hr.employee')
             # User tidak disync, hanya id_mc user store diisi / dibetulkan (dicocokkan lewat login)
