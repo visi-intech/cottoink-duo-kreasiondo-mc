@@ -4,8 +4,9 @@
         Scheduled action sync MC <-> Store (dijalankan OdooBot, ke semua store Linked Server).
         SEMUA job: interval tiap 10 menit. Jadwal disebar dalam 10 menit (offset menit dari
         kelipatan 10 menit berikutnya = (priority - 1) x 10 / 16), supaya tidak jatuh tempo bersamaan:
-           +0: 1, 2   +1: 3, 4   +2: 5   +3: 6, 7   +4: 8
+           +0: 1, 2   +1: 3, 4   +2: 5   +3: 6, 7   +4: 8, 17
            +5: 9, 10  +6: 11, 12 +7: 13  +8: 14, 15 +9: 16
+           17 MC to Store: Master Customer & Tag (setelah 8 Store to MC: Master Customer)
 
         Urutan eksekusi ditentukan priority (angka kecil didahulukan), mengikuti alur data:
            1 Master Warehouse & Location    9 Session & PoS Order
@@ -277,6 +278,22 @@
             <field name="doall" eval="False"/>
             <field name="priority">16</field>
             <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10 + 9)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- 17. MC to Store: Master Customer &amp; Tag (menit +4, setelah Store to MC: Master Customer) -->
+        <record id="ir_cron_sync_customer_mc_to_store" model="ir.cron">
+            <field name="name">POS Sync - MC to Store: Master Customer &amp; Tag</field>
+            <field name="model_id" ref="model_setting_config"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_sync('customer_mc_to_store')</field>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="priority">17</field>
+            <field name="nextcall" eval="(DateTime.now().replace(minute=(DateTime.now().minute // 10) * 10, second=0, microsecond=0) + relativedelta(minutes=10 + 4)).strftime('%Y-%m-%d %H:%M:%S')"/>
             <field name="active" eval="False"/>
         </record>
     </data>

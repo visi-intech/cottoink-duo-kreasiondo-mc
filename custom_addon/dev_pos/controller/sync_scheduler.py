@@ -33,6 +33,9 @@ SYNC_JOBS = {
     'goods_issue': ('Goods Issue', ['transfer_goods_issue_from_mc_to_store']),
     'goods_receipts': ('Goods Receipts', ['transfer_goods_receipt_from_mc_to_store']),
     'ts_in': ('TS In', ['transfer_ts_in']),
+    # Customer: tag dulu, lalu customer (sama dengan Manual Sync 'Master Customer & Tag')
+    'customer_mc_to_store': ('Master Customer & Tag (MC to Store)',
+                             ['create_master_tags', 'create_master_customers_from_mc_to_store']),
     # ---------------- Store Server -> Master Console ----------------
     'customer_to_mc': ('Master Customer (Store to MC)', ['create_master_customers_from_ss_to_mc']),
     'shift': ('Shift', ['create_end_of_shift']),
