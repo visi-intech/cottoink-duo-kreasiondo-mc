@@ -18,6 +18,7 @@
                     </group>
                     <group string="Master Console To Store Server">
                         <field name="master_employee"/>
+                        <field name="master_customer"/>
                         <field name="master_item"/>
                         <field name="master_pricelist"/>
                         <field name="master_pos_utility"/>

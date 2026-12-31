@@ -4204,11 +4204,39 @@ class DataTransaksiMCtoSS:
             # Sebelumnya: hanya is_integrated=False -> setelah terkirim ke store pertama,
             # store lain tidak pernah menerima / ter-update.
             current_store_id = self._current_store_id()
-            payment_method = [
-                record for record in (payment_method or [])
-                if not record.get('is_store')
-                or (record['is_store'][0] if isinstance(record['is_store'], list) else record['is_store']) == current_store_id
-            ]
+            # PoS Config MC milik store ini: Send Store (is_store) = store ini, atau tanpa
+            # Send Store tapi PoS Config dengan nama yang sama ada di store tujuan.
+            mc_configs = self.source_client.call_odoo(
+                'object', 'execute_kw', self.source_client.db,
+                self.source_client.uid, self.source_client.password,
+                'pos.config', 'search_read', [[]],
+                {'fields': ['id', 'name', 'is_store'], 'context': {'active_test': False}})
+            target_config_names = {c['name'] for c in self.target_client.call_odoo(
+                'object', 'execute_kw', self.target_client.db,
+                self.target_client.uid, self.target_client.password,
+                'pos.config', 'search_read', [[]],
+                {'fields': ['name'], 'context': {'active_test': False}})}
+            store_config_ids = set()
+            for c in mc_configs:
+                owner = c.get('is_store')
+                owner = owner[0] if isinstance(owner, list) else owner
+                if (owner and owner == current_store_id) or (not owner and c.get('name') in target_config_names):
+                    store_config_ids.add(c['id'])
+
+            def belongs_to_store(record):
+                """1. Send Store (is_store) diisi store lain -> tidak dikirim.
+                   2. Punya PoS Config (config_ids) -> hanya ke store pemilik PoS Config tsb.
+                   3. Tanpa PoS Config & tanpa Send Store -> ke semua store."""
+                is_store = record.get('is_store')
+                is_store_id = is_store[0] if isinstance(is_store, list) else is_store
+                if is_store_id and is_store_id != current_store_id:
+                    return False
+                config_ids = record.get('config_ids') or []
+                if config_ids:
+                    return bool(store_config_ids.intersection(config_ids))
+                return True
+
+            payment_method = [record for record in (payment_method or []) if belongs_to_store(record)]
 
             if not payment_method:
                 print("Tidak ada method yang ditemukan untuk ditransfer")

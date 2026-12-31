@@ -13,7 +13,6 @@
             <field name="is_voucher"/>
             <field name="is_integrated" readonly="1"/>
             <field name="is_updated" readonly="1"/>
-            <field name="is_store" readonly="1"/>
             <field name="vit_trxid" readonly="1"/>
         </xpath>
       </field>
