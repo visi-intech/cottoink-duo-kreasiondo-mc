@@ -4236,7 +4236,8 @@ class DataTransaksiMCtoSS:
                     return bool(store_config_ids.intersection(config_ids))
                 return True
 
-            payment_method = [record for record in (payment_method or []) if belongs_to_store(record)]
+            all_mc_payment_methods = payment_method or []
+            payment_method = [record for record in all_mc_payment_methods if belongs_to_store(record)]
 
             if not payment_method:
                 print("Tidak ada method yang ditemukan untuk ditransfer")
@@ -4273,15 +4274,43 @@ class DataTransaksiMCtoSS:
 
             pos_config_dict = {pos_config['name']: pos_config['id'] for pos_config in pos_configs_target}
 
-            existing_payment_method_dict = {}
+            # Payment method yang sudah ada di store (termasuk arsip) dicocokkan lewat id_mc dulu,
+            # baru lewat nama yang di-trim. Dulu hanya nama persis: beda 1 spasi di belakang nama
+            # saja sudah membuat payment method dobel di store.
+            #   keeper = payment method store yang dipakai (aktif & id terkecil / paling lama)
+            #   dups   = payment method store lain dengan id_mc yang sama (duplikat) -> dilepas dari
+            #            PoS Config & diarsipkan. Transaksinya tidak diubah; sync penjualan tetap
+            #            membaca payment method arsip lewat id_mc.
+            target_pms = self.target_client.call_odoo(
+                'object', 'execute_kw', self.target_client.db,
+                self.target_client.uid, self.target_client.password,
+                'pos.payment.method', 'search_read', [[]],
+                {'fields': ['id', 'name', 'id_mc', 'active', 'open_session_ids'],
+                 'context': {'active_test': False}})
+            all_mc_pm_ids = {str(pm['id']) for pm in (all_mc_payment_methods or [])}
+            pms_by_id_mc, pms_by_name = {}, {}
+            for pm in sorted(target_pms or [], key=lambda p: p['id']):
+                id_mc = str(pm.get('id_mc') or '').strip()
+                if id_mc:
+                    pms_by_id_mc.setdefault(id_mc, []).append(pm)
+                pms_by_name.setdefault((pm.get('name') or '').strip().lower(), []).append(pm)
+
+            def pick_keeper(cands):
+                return sorted(cands, key=lambda p: (not p.get('active'), p['id']))[0]
+
+            payment_method_match = {}   # id MC -> (keeper, [duplikat])
             for record in payment_method:
-                existing_payment = self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
-                                                                self.target_client.uid, self.target_client.password,
-                                                                'pos.payment.method', 'search_read',
-                                                                [[['name', '=', record.get('name')]]],
-                                                                {'fields': ['id']})
-                if existing_payment:
-                    existing_payment_method_dict[record['id']] = existing_payment[0]['id']
+                same_id_mc = pms_by_id_mc.get(str(record['id']), [])
+                if same_id_mc:
+                    keeper = pick_keeper(same_id_mc)
+                    payment_method_match[record['id']] = (keeper, [p for p in same_id_mc if p['id'] != keeper['id']])
+                    continue
+                # Fallback nama (di-trim, tanpa beda huruf besar/kecil): hanya payment method store
+                # yang id_mc-nya kosong / tidak menunjuk payment method MC lain.
+                by_name = [p for p in pms_by_name.get((record.get('name') or '').strip().lower(), [])
+                           if str(p.get('id_mc') or '').strip() not in all_mc_pm_ids]
+                if by_name:
+                    payment_method_match[record['id']] = (pick_keeper(by_name), [])
 
             setting_config_ids = self.source_client.call_odoo(
                 'object', 'execute_kw', self.source_client.db,
@@ -4324,10 +4353,26 @@ class DataTransaksiMCtoSS:
                     return
 
                 # No need to check if journal_id or config_ids_mc is None; just leave them empty if they are not found
-                if record['id'] in existing_payment_method_dict:
-                    # Update id_mc on target_client if payment method exists
+                if record['id'] in payment_method_match:
+                    keeper, dups = payment_method_match[record['id']]
+                    # Odoo menolak perubahan payment method selama session POS yang memakainya belum
+                    # closed -> lewati dulu, otomatis diulang di sync berikutnya setelah session ditutup.
+                    open_sessions = set(keeper.get('open_session_ids') or [])
+                    for dup in dups:
+                        open_sessions.update(dup.get('open_session_ids') or [])
+                    if open_sessions:
+                        dup_info = (f" Duplikat (ID store {', '.join(str(d['id']) for d in dups)}) akan dilepas dari "
+                                    f"PoS Config & diarsipkan saat itu juga.") if dups else ""
+                        self._log_sync_failed(
+                            'Payment Method',
+                            f"Payment Method '{record.get('name')}' belum di-update di store karena masih ada "
+                            f"session POS yang belum closed. Akan diperbarui otomatis di sync berikutnya setelah "
+                            f"session ditutup.{dup_info}",
+                            record, model_name)
+                        return
                     try:
                         update_vals = {
+                            'name': record.get('name'), 'active': True,
                             'id_mc': record.get('id'), 'is_updated': True,
                             'journal_id': int(journal_id) if journal_id else False, 'config_ids': target_pos_config_ids,
                             'is_online_payment': record.get('is_online_payment') if record.get('is_online_payment') else False,
@@ -4341,8 +4386,17 @@ class DataTransaksiMCtoSS:
                         self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
                                                     self.target_client.uid, self.target_client.password,
                                                     'pos.payment.method', 'write',
-                                                    [[existing_payment_method_dict[record['id']]], update_vals])
-                        print(f"id_mc updated for existing Payment Method with ID: {existing_payment_method_dict[record['id']]}")
+                                                    [[keeper['id']], update_vals])
+                        print(f"Payment Method store ID {keeper['id']} di-update dari MC ID {record['id']}")
+                        if dups:
+                            dup_ids = [d['id'] for d in dups]
+                            # Duplikat: lepas dari semua PoS Config & arsipkan (tidak dihapus, karena
+                            # bisa sudah dipakai transaksi)
+                            self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                        self.target_client.uid, self.target_client.password,
+                                                        'pos.payment.method', 'write',
+                                                        [dup_ids, {'active': False, 'config_ids': [(5, 0, 0)]}])
+                            print(f"Payment Method duplikat diarsipkan (ID store {dup_ids}), dipakai ID {keeper['id']}")
                         self._log_sync_update_success('Payment Method', record, model_name, pm_start)
                     except Exception as e:
                         self._log_sync_failed('Payment Method',

@@ -1074,15 +1074,59 @@ class DataTransaksi:
                 stage2_tasks['taxes'] = lambda: search_read(
                     self.source_client, 'account.tax', [['id', 'in', tax_ids]], ['id', 'id_mc'])
             if payment_method_ids:
-                stage2_tasks['payment_methods'] = lambda: search_read(
-                    self.source_client, 'pos.payment.method', [['id', 'in', payment_method_ids]], ['id', 'id_mc', 'name'])
+                # active_test=False: payment method yang sudah diarsipkan (mis. duplikat yang
+                # dibersihkan sync MC->Store) tetap terbaca, supaya transaksinya tetap masuk MC.
+                stage2_tasks['payment_methods'] = lambda: self.source_client.call_odoo(
+                    'object', 'execute_kw', self.source_client.db,
+                    self.source_client.uid, self.source_client.password,
+                    'pos.payment.method', 'search_read', [[['id', 'in', payment_method_ids]]],
+                    {'fields': ['id', 'id_mc', 'name'], 'context': {'active_test': False}})
             if salesperson_ids:
                 stage2_tasks['salespersons'] = lambda: search_read(
                     self.source_client, 'hr.employee', [['id', 'in', salesperson_ids]], ['id', 'name', 'id_mc'])
             stage2 = run_parallel(stage2_tasks)
 
             source_taxes_dict = {t['id']: t['id_mc'] for t in stage2.get('taxes', [])}
-            payment_method_source_dict = {p['id']: p['id_mc'] for p in stage2.get('payment_methods', [])}
+            # Payment method store -> payment method MC. Utama lewat id_mc; kalau id_mc kosong atau
+            # tidak ada di MC, cocokkan lewat nama (di-trim, tanpa beda huruf besar/kecil) supaya
+            # penjualan tetap masuk MC walaupun payment method store dobel / beda spasi / belum ter-mapping.
+            payment_method_source_dict = {}
+            source_pms = stage2.get('payment_methods', [])
+            if source_pms:
+                mc_pms = self.target_client.call_odoo(
+                    'object', 'execute_kw', self.target_client.db,
+                    self.target_client.uid, self.target_client.password,
+                    'pos.payment.method', 'search_read', [[]],
+                    {'fields': ['id', 'name', 'active', 'is_store'], 'context': {'active_test': False}}) or []
+                mc_store = self.target_client.call_odoo(
+                    'object', 'execute_kw', self.target_client.db,
+                    self.target_client.uid, self.target_client.password,
+                    'setting.config', 'search_read', [[['vit_config_server_name', '=', store_name]]],
+                    {'fields': ['id'], 'limit': 1}) or []
+                mc_store_id = mc_store[0]['id'] if mc_store else None
+                mc_pm_ids = {pm['id'] for pm in mc_pms}
+
+                def mc_pm_rank(pm):
+                    # prioritas: milik store ini > tanpa store > store lain; aktif; id terkecil
+                    owner = m2o_id(pm.get('is_store'))
+                    owner_rank = 0 if (mc_store_id and owner == mc_store_id) else (1 if not owner else 2)
+                    return (owner_rank, not pm.get('active'), pm['id'])
+
+                mc_pm_by_name = {}
+                for pm in sorted(mc_pms, key=mc_pm_rank):
+                    mc_pm_by_name.setdefault((pm.get('name') or '').strip().lower(), pm['id'])
+                for p in source_pms:
+                    try:
+                        id_mc = int(p.get('id_mc')) if p.get('id_mc') else None
+                    except (TypeError, ValueError):
+                        id_mc = None
+                    if id_mc not in mc_pm_ids:
+                        by_name = mc_pm_by_name.get((p.get('name') or '').strip().lower())
+                        if by_name:
+                            print(f"Payment method store '{p.get('name')}' (ID {p['id']}, id_mc {p.get('id_mc')}) "
+                                  f"dicocokkan lewat nama ke MC ID {by_name}")
+                        id_mc = by_name
+                    payment_method_source_dict[p['id']] = id_mc
 
             product_source_dict = {}
             service_products = set()
@@ -1460,7 +1504,7 @@ class DataTransaksi:
                                                                 self.source_client.uid, self.source_client.password,
                                                                 'pos.payment.method', 'search_read',
                                                                 [[['id', 'in', payment_method_ids]]],
-                                                                {'fields': ['id', 'id_mc', 'name']})
+                                                                {'fields': ['id', 'id_mc', 'name'], 'context': {'active_test': False}})
             payment_method_source_dict = {payment['id']: payment['id_mc'] for payment in payment_method_source}
             pos_order_ids = []
             # Function to process each record
@@ -1741,7 +1785,7 @@ class DataTransaksi:
                                                                 self.source_client.uid, self.source_client.password,
                                                                 'pos.payment.method', 'search_read',
                                                                 [[['id', 'in', payment_method_ids]]],
-                                                                {'fields': ['id', 'id_mc', 'name']})
+                                                                {'fields': ['id', 'id_mc', 'name'], 'context': {'active_test': False}})
             payment_method_source_dict = {payment['id']: payment['id_mc'] for payment in payment_method_source}
             pos_order_ids = []
             # Function to process each record
@@ -4335,7 +4379,7 @@ class DataTransaksi:
                                                                 self.source_client.uid, self.source_client.password,
                                                                 'pos.payment.method', 'search_read',
                                                                 [[['id', 'in', payment_method_ids]]],
-                                                                {'fields': ['id', 'id_mc', 'name']})
+                                                                {'fields': ['id', 'id_mc', 'name'], 'context': {'active_test': False}})
             payment_method_source_dict = {payment['id']: payment['id_mc'] for payment in payment_method_source}
 
             def process_record_endshift(record):
