@@ -21,9 +21,12 @@
         Semua job memakai satu kunci global (controller/sync_scheduler.py), jadi tidak pernah
         berjalan bersamaan; job yang bertemu sync lain dicoba lagi 2 menit kemudian.
         Default TIDAK AKTIF: aktifkan per job dari Settings > Technical > Scheduled Actions (cari "POS Sync").
-        noupdate="0": setiap upgrade dev_pos, jadwal & status aktif dikembalikan ke nilai di file ini (semua nonaktif).
+        noupdate="1": cron hanya dibuat saat pertama kali install. Upgrade dev_pos TIDAK mengubah
+        status aktif / jadwal yang sudah diatur di server (dulu noupdate="0" -> setiap deploy semua
+        cron sync kembali nonaktif). Perubahan jadwal/kode cron yang sudah ada dilakukan manual
+        di Settings > Technical > Scheduled Actions.
     -->
-    <data noupdate="0">
+    <data noupdate="1">
 
         <!-- 01. MC to Store: Master Warehouse &amp; Location -->
         <record id="ir_cron_sync_master_warehouse_location" model="ir.cron">
