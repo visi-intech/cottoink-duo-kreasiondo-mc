@@ -16,8 +16,8 @@ class SalesReportDetail(models.TransientModel):
     _name = 'sales.report'
     _description = 'Sales Report'
 
-    vit_date_from = fields.Date(string='Date From')
-    vit_date_to = fields.Date(string='Date To')
+    vit_date_from = fields.Date(string='Date From', default=fields.Date.context_today)
+    vit_date_to = fields.Date(string='Date To', default=fields.Date.context_today)
     vit_invoice_no = fields.Char(string='Invoice No.')
     vit_pos_order_ref = fields.Char(string='POS Order No.')
     vit_counting_no = fields.Char(string='Counting No.')
