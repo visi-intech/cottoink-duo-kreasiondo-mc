@@ -755,6 +755,9 @@ class POSTMasterItem(http.Controller):
             PosCateg = env['pos.category'].sudo()
             Tax = env['account.tax'].sudo()
             Merch = env['vit.merchandise.category'].sudo()
+            # Default Sales Tax perusahaan (Settings > Invoicing > Taxes > Default Taxes > Sales Tax),
+            # dipakai kalau taxes_names tidak dikirim / kosong
+            default_sale_tax_ids = env.company.sudo().account_sale_tax_id.ids
 
             json_data = request.get_json_data()
             items = json_data.get('items', [])
@@ -994,7 +997,8 @@ class POSTMasterItem(http.Controller):
                     if is_new or 'pos_categ_ids' in data or 'pos_categ_id' in data:
                         vals['pos_categ_ids'] = [(6, 0, pos_ids)]
                     if is_new or 'taxes_names' in data:
-                        vals['taxes_id'] = [(6, 0, tax_ids)]   # kosong = tanpa pajak
+                        # taxes_names kosong / tidak dikirim (produk baru) -> Default Sales Tax perusahaan
+                        vals['taxes_id'] = [(6, 0, tax_ids or default_sale_tax_ids)]
                     for payload_key, field_name in (
                         ('active', 'active'),         # false = ARCHIVE, true = unarchive
                         ('product_type', 'detailed_type'),

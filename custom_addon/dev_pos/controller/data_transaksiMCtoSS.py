@@ -128,6 +128,68 @@ class DataTransaksiMCtoSS:
         except Exception as e:
             self._log_sync_failed(f'Rekonsiliasi id_mc {model}', f"Gagal rekonsiliasi id_mc {model}: {e}")
 
+    SPV_USER_LOGIN = 'SPV'   # login user SPV di store (dicocokkan tanpa beda huruf besar/kecil)
+
+    def sync_employee_pic_user(self):
+        """Related User (user_id) employee di store mengikuti flag PIC (is_pic) di MC:
+        - is_pic tercentang          -> user_id = user SPV store
+        - is_pic tidak tercentang    -> user_id dikosongkan, HANYA kalau isinya user SPV
+        Employee store dicocokkan ke MC lewat id_mc. Satu user SPV dipakai banyak employee PIC,
+        jadi constraint Odoo 'user_uniq' (1 user = 1 employee per company) harus sudah
+        dimatikan di store (modul integrasi_pos); kalau belum, employee PIC ke-2 dst. gagal & dilog."""
+        modul = 'Employee PIC - User SPV'
+        try:
+            tgt = self.target_client
+            spv = tgt.call_odoo('object', 'execute_kw', tgt.db, tgt.uid, tgt.password,
+                                'res.users', 'search_read', [[['login', '=ilike', self.SPV_USER_LOGIN]]],
+                                {'fields': ['id', 'login'], 'limit': 1})
+            if not spv:
+                self._log_sync_failed(modul, f"User dengan login '{self.SPV_USER_LOGIN}' tidak ditemukan di "
+                                             f"{tgt.server_name}; Related User employee PIC tidak diisi.")
+                return
+            spv_id = spv[0]['id']
+
+            src = self.source_client
+            mc_pic = {e['id']: bool(e.get('is_pic')) for e in src.call_odoo(
+                'object', 'execute_kw', src.db, src.uid, src.password,
+                'hr.employee', 'search_read', [[]],
+                {'fields': ['id', 'is_pic'], 'context': {'active_test': False}})}
+
+            employees = tgt.call_odoo('object', 'execute_kw', tgt.db, tgt.uid, tgt.password,
+                                      'hr.employee', 'search_read', [[['id_mc', '!=', False]]],
+                                      {'fields': ['id', 'name', 'id_mc', 'user_id']})
+            set_ids, clear_ids = [], []
+            for emp in employees:
+                try:
+                    mc_id = int(emp['id_mc'])
+                except (TypeError, ValueError):
+                    continue
+                if mc_id not in mc_pic:
+                    continue
+                user = emp.get('user_id')
+                user = user[0] if isinstance(user, list) else user
+                if mc_pic[mc_id] and user != spv_id:
+                    set_ids.append(emp)
+                elif not mc_pic[mc_id] and user == spv_id:
+                    clear_ids.append(emp)
+
+            # Lepas dulu yang bukan PIC lagi, baru isi PIC
+            done, failed = 0, []
+            for emp, value in [(e, False) for e in clear_ids] + [(e, spv_id) for e in set_ids]:
+                try:
+                    tgt.call_odoo('object', 'execute_kw', tgt.db, tgt.uid, tgt.password,
+                                  'hr.employee', 'write', [[emp['id']], {'user_id': value}])
+                    done += 1
+                except Exception as e:
+                    failed.append(f"{emp.get('name')}: {e}")
+            print(f"[{modul}] {tgt.server_name}: {len(set_ids)} diisi user SPV, "
+                  f"{len(clear_ids)} dikosongkan, {len(failed)} gagal")
+            if failed:
+                self._log_sync_failed(modul, f"Gagal mengisi / mengosongkan Related User di {tgt.server_name}: "
+                                             + '; '.join(failed)[:2000])
+        except Exception as e:
+            self._log_sync_failed(modul, f"Gagal sinkron Related User employee PIC: {e}")
+
     def _log_sync_update_success(self, modul, record, model_name, start_time):
         """Catat log Success (MC & store) untuk record yang sudah ada di store dan berhasil di-update."""
         try:
