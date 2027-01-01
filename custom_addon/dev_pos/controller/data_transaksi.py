@@ -1961,6 +1961,29 @@ class DataTransaksi:
                                                         {'fields': ['id', 'id_mc']})
             user_source_dict = {user['id']: user['id_mc'] for user in user_source}
 
+            # Opened By (user_id) session MC = user MC sesuai id_mc user kasir di store.
+            # Dulu selalu diisi admin (id 2). Kalau id_mc kosong / user-nya tidak ada di MC,
+            # tetap pakai admin supaya session tetap terbentuk.
+            def to_int(value):
+                try:
+                    return int(value)
+                except (TypeError, ValueError):
+                    return None
+            mc_user_candidates = list({v for v in (to_int(x) for x in user_source_dict.values()) if v})
+            mc_existing_user_ids = set()
+            if mc_user_candidates:
+                mc_existing_user_ids = {u['id'] for u in self.target_client.call_odoo(
+                    'object', 'execute_kw', self.target_client.db,
+                    self.target_client.uid, self.target_client.password,
+                    'res.users', 'search_read', [[['id', 'in', mc_user_candidates]]],
+                    {'fields': ['id'], 'context': {'active_test': False}})}
+
+            def mc_user_of(record):
+                store_user = record.get('user_id')
+                store_user = store_user[0] if isinstance(store_user, list) else store_user
+                mc_user = to_int(user_source_dict.get(store_user))
+                return mc_user if mc_user in mc_existing_user_ids else None
+
             # Pre-fetch existing pos sessions in target
             existing_pos_order_session_dict = {}
             for record in transaksi_posorder_session:
@@ -1968,12 +1991,26 @@ class DataTransaksi:
                                                                         self.target_client.uid, self.target_client.password,
                                                                         'pos.session', 'search_read',
                                                                         [[['name_session_pos', '=', record.get('name')]]],
-                                                                        {'fields': ['id'], 'limit': 1})
+                                                                        {'fields': ['id', 'user_id'], 'limit': 1})
                 if existing_pos_order_session:
-                    existing_pos_order_session_dict[record['id']] = existing_pos_order_session[0]['id']
+                    existing_pos_order_session_dict[record['id']] = existing_pos_order_session[0]
 
             def process_record(record):
                 if record['id'] in existing_pos_order_session_dict:
+                    # Session sudah ada di MC: betulkan Opened By kalau belum sesuai kasir store
+                    existing = existing_pos_order_session_dict[record['id']]
+                    mc_user = mc_user_of(record)
+                    current = existing.get('user_id')
+                    current = current[0] if isinstance(current, list) else current
+                    if mc_user and current != mc_user:
+                        try:
+                            self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
+                                                         self.target_client.uid, self.target_client.password,
+                                                         'pos.session', 'write',
+                                                         [[existing['id']], {'user_id': mc_user}])
+                            print(f"Opened By session {record.get('name')} di MC diubah ke user ID {mc_user}")
+                        except Exception as e:
+                            print(f"Gagal mengubah Opened By session {record.get('name')}: {e}")
                     return
 
                 config_id = config_source_dict.get(record.get('config_id')[0] if isinstance(record.get('config_id'), list) else record.get('config_id'))
@@ -1994,7 +2031,7 @@ class DataTransaksi:
                 pos_session_data = {
                     'name_session_pos': record.get('name'),
                     'config_id': int(config_id),
-                    'user_id': 2,
+                    'user_id': mc_user_of(record) or 2,
                     'start_at': record.get('start_at'),
                     'stop_at': record.get('stop_at'),
                     # Selalu dibuat 'opened' walau di store sudah closed: order yang masuk ke session

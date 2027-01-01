@@ -2,6 +2,17 @@ import concurrent.futures
 import re
 import time
 from datetime import datetime, timedelta
+from threading import Lock
+
+# Lock per DB store untuk sync Payment Method: kalau 2 sync (scheduler + manual) jalan bersamaan
+# untuk store yang sama, yang kedua menunggu -> tidak sama-sama membuat payment method baru.
+_PAYMENT_METHOD_LOCKS = {}
+_PAYMENT_METHOD_LOCKS_GUARD = Lock()
+
+
+def _get_payment_method_lock(key):
+    with _PAYMENT_METHOD_LOCKS_GUARD:
+        return _PAYMENT_METHOD_LOCKS.setdefault(key, Lock())
 
 
 # kalau ada case store nya beda zona waktu gimana
@@ -130,14 +141,16 @@ class DataTransaksiMCtoSS:
 
     SPV_USER_LOGIN = 'SPV'   # login user SPV di store (dicocokkan tanpa beda huruf besar/kecil)
 
-    def sync_employee_pic_user(self):
-        """Related User (user_id) employee di store mengikuti flag PIC (is_pic) di MC:
-        - is_pic tercentang          -> user_id = user SPV store
-        - is_pic tidak tercentang    -> user_id dikosongkan, HANYA kalau isinya user SPV
-        Employee store dicocokkan ke MC lewat id_mc. Satu user SPV dipakai banyak employee PIC,
-        jadi constraint Odoo 'user_uniq' (1 user = 1 employee per company) harus sudah
-        dimatikan di store (modul integrasi_pos); kalau belum, employee PIC ke-2 dst. gagal & dilog."""
-        modul = 'Employee PIC - User SPV'
+    def sync_employee_spv_user(self):
+        """Related User (user_id) SPV employee di store mengikuti Related User employee di MC:
+        - Related User employee MC = user SPV   -> user_id store = user SPV store
+        - Related User employee MC bukan SPV    -> user_id store dikosongkan, HANYA kalau isinya SPV
+        Related User lain di store tidak disentuh. User SPV dicocokkan lewat login (tanpa beda
+        huruf besar/kecil), employee dicocokkan lewat id_mc. Satu user SPV dipakai banyak employee,
+        jadi constraint Odoo 'user_uniq' (1 user = 1 employee per company) harus sudah dimatikan
+        di store (modul integrasi_pos); kalau belum, employee ke-2 dst. gagal & dilog."""
+        modul = 'Employee - User SPV'
+        spv_login = self.SPV_USER_LOGIN.lower()
         try:
             tgt = self.target_client
             spv = tgt.call_odoo('object', 'execute_kw', tgt.db, tgt.uid, tgt.password,
@@ -145,15 +158,28 @@ class DataTransaksiMCtoSS:
                                 {'fields': ['id', 'login'], 'limit': 1})
             if not spv:
                 self._log_sync_failed(modul, f"User dengan login '{self.SPV_USER_LOGIN}' tidak ditemukan di "
-                                             f"{tgt.server_name}; Related User employee PIC tidak diisi.")
+                                             f"{tgt.server_name}; Related User SPV employee tidak diisi.")
                 return
             spv_id = spv[0]['id']
 
             src = self.source_client
-            mc_pic = {e['id']: bool(e.get('is_pic')) for e in src.call_odoo(
+            mc_employees = src.call_odoo(
                 'object', 'execute_kw', src.db, src.uid, src.password,
                 'hr.employee', 'search_read', [[]],
-                {'fields': ['id', 'is_pic'], 'context': {'active_test': False}})}
+                {'fields': ['id', 'user_id'], 'context': {'active_test': False}})
+            mc_user_ids = list({e['user_id'][0] for e in mc_employees
+                                if isinstance(e.get('user_id'), list) and e['user_id']})
+            mc_spv_user_ids = set()
+            if mc_user_ids:
+                mc_spv_user_ids = {u['id'] for u in src.call_odoo(
+                    'object', 'execute_kw', src.db, src.uid, src.password,
+                    'res.users', 'read', [mc_user_ids],
+                    {'fields': ['login'], 'context': {'active_test': False}})
+                    if (u.get('login') or '').strip().lower() == spv_login}
+            # mc_is_spv: employee MC -> True kalau Related User-nya SPV
+            mc_is_spv = {e['id']: (isinstance(e.get('user_id'), list) and bool(e['user_id'])
+                                and e['user_id'][0] in mc_spv_user_ids)
+                      for e in mc_employees}
 
             employees = tgt.call_odoo('object', 'execute_kw', tgt.db, tgt.uid, tgt.password,
                                       'hr.employee', 'search_read', [[['id_mc', '!=', False]]],
@@ -164,16 +190,16 @@ class DataTransaksiMCtoSS:
                     mc_id = int(emp['id_mc'])
                 except (TypeError, ValueError):
                     continue
-                if mc_id not in mc_pic:
+                if mc_id not in mc_is_spv:
                     continue
                 user = emp.get('user_id')
                 user = user[0] if isinstance(user, list) else user
-                if mc_pic[mc_id] and user != spv_id:
+                if mc_is_spv[mc_id] and user != spv_id:
                     set_ids.append(emp)
-                elif not mc_pic[mc_id] and user == spv_id:
+                elif not mc_is_spv[mc_id] and user == spv_id:
                     clear_ids.append(emp)
 
-            # Lepas dulu yang bukan PIC lagi, baru isi PIC
+            # Lepas dulu yang di MC sudah bukan SPV, baru isi yang SPV
             done, failed = 0, []
             for emp, value in [(e, False) for e in clear_ids] + [(e, spv_id) for e in set_ids]:
                 try:
@@ -188,7 +214,7 @@ class DataTransaksiMCtoSS:
                 self._log_sync_failed(modul, f"Gagal mengisi / mengosongkan Related User di {tgt.server_name}: "
                                              + '; '.join(failed)[:2000])
         except Exception as e:
-            self._log_sync_failed(modul, f"Gagal sinkron Related User employee PIC: {e}")
+            self._log_sync_failed(modul, f"Gagal sinkron Related User SPV employee: {e}")
 
     def _log_sync_update_success(self, modul, record, model_name, start_time):
         """Catat log Success (MC & store) untuk record yang sudah ada di store dan berhasil di-update."""
@@ -4255,6 +4281,12 @@ class DataTransaksiMCtoSS:
             print(f"Gagal membuat atau memposting Purchase Order di Source baru: {e}")
 
     def payment_method_from_mc(self, model_name, fields, description, date_from, date_to):
+        # Satu sync Payment Method per store pada satu waktu (lihat _PAYMENT_METHOD_LOCKS)
+        lock_key = (getattr(self.target_client, 'url', None), self.target_client.db)
+        with _get_payment_method_lock(lock_key):
+            return self._payment_method_from_mc(model_name, fields, description, date_from, date_to)
+
+    def _payment_method_from_mc(self, model_name, fields, description, date_from, date_to):
         try:
             payment_method = self.source_client.call_odoo('object', 'execute_kw', self.source_client.db,
                                                         self.source_client.uid, self.source_client.password,
@@ -4336,43 +4368,70 @@ class DataTransaksiMCtoSS:
 
             pos_config_dict = {pos_config['name']: pos_config['id'] for pos_config in pos_configs_target}
 
-            # Payment method yang sudah ada di store (termasuk arsip) dicocokkan lewat id_mc dulu,
-            # baru lewat nama yang di-trim. Dulu hanya nama persis: beda 1 spasi di belakang nama
-            # saja sudah membuat payment method dobel di store.
+            # ANTI DOBEL: di store hanya boleh ada 1 payment method per NAMA (di-trim, tanpa beda
+            # huruf besar/kecil).
+            #   - Payment method MC milik store ini dikelompokkan per nama. Kalau MC punya >1
+            #     dengan nama sama (mis. 'BCA QRIS' & 'BCA QRIS '), yang dikirim hanya 1 (primary).
+            #   - Payment method store (termasuk arsip) masuk ke kelompok lewat id_mc, atau lewat
+            #     nama kalau id_mc-nya kosong / menunjuk payment method MC dengan nama yang sama.
             #   keeper = payment method store yang dipakai (aktif & id terkecil / paling lama)
-            #   dups   = payment method store lain dengan id_mc yang sama (duplikat) -> dilepas dari
-            #            PoS Config & diarsipkan. Transaksinya tidak diubah; sync penjualan tetap
-            #            membaca payment method arsip lewat id_mc.
-            target_pms = self.target_client.call_odoo(
-                'object', 'execute_kw', self.target_client.db,
-                self.target_client.uid, self.target_client.password,
-                'pos.payment.method', 'search_read', [[]],
-                {'fields': ['id', 'name', 'id_mc', 'active', 'open_session_ids'],
-                 'context': {'active_test': False}})
-            all_mc_pm_ids = {str(pm['id']) for pm in (all_mc_payment_methods or [])}
-            pms_by_id_mc, pms_by_name = {}, {}
-            for pm in sorted(target_pms or [], key=lambda p: p['id']):
-                id_mc = str(pm.get('id_mc') or '').strip()
-                if id_mc:
-                    pms_by_id_mc.setdefault(id_mc, []).append(pm)
-                pms_by_name.setdefault((pm.get('name') or '').strip().lower(), []).append(pm)
+            #   dups   = payment method store lain di kelompok yang sama -> dilepas dari PoS Config &
+            #            diarsipkan. Transaksinya tidak diubah; sync penjualan tetap membaca payment
+            #            method arsip lewat id_mc.
+            def name_key(name):
+                return (name or '').strip().lower()
 
-            def pick_keeper(cands):
-                return sorted(cands, key=lambda p: (not p.get('active'), p['id']))[0]
+            def load_target_pms():
+                return self.target_client.call_odoo(
+                    'object', 'execute_kw', self.target_client.db,
+                    self.target_client.uid, self.target_client.password,
+                    'pos.payment.method', 'search_read', [[]],
+                    {'fields': ['id', 'name', 'id_mc', 'active', 'config_ids', 'open_session_ids'],
+                     'context': {'active_test': False}}) or []
 
-            payment_method_match = {}   # id MC -> (keeper, [duplikat])
-            for record in payment_method:
-                same_id_mc = pms_by_id_mc.get(str(record['id']), [])
-                if same_id_mc:
-                    keeper = pick_keeper(same_id_mc)
-                    payment_method_match[record['id']] = (keeper, [p for p in same_id_mc if p['id'] != keeper['id']])
-                    continue
-                # Fallback nama (di-trim, tanpa beda huruf besar/kecil): hanya payment method store
-                # yang id_mc-nya kosong / tidak menunjuk payment method MC lain.
-                by_name = [p for p in pms_by_name.get((record.get('name') or '').strip().lower(), [])
-                           if str(p.get('id_mc') or '').strip() not in all_mc_pm_ids]
-                if by_name:
-                    payment_method_match[record['id']] = (pick_keeper(by_name), [])
+            mc_name_by_id = {str(pm['id']): name_key(pm.get('name')) for pm in all_mc_payment_methods}
+            groups = {}   # nama -> [record MC]
+            for record in sorted(payment_method, key=lambda r: r['id']):
+                groups.setdefault(name_key(record.get('name')), []).append(record)
+            mc_group_of = {str(r['id']): key for key, recs in groups.items() for r in recs}
+
+            def group_candidates(target_pms):
+                cands = {key: [] for key in groups}
+                for pm in sorted(target_pms, key=lambda p: p['id']):
+                    id_mc = str(pm.get('id_mc') or '').strip()
+                    if id_mc in mc_group_of:
+                        cands[mc_group_of[id_mc]].append(pm)
+                        continue
+                    key = name_key(pm.get('name'))
+                    if key in cands and (id_mc not in mc_name_by_id or mc_name_by_id[id_mc] == key):
+                        cands[key].append(pm)
+                return cands
+
+            def own_store(record):
+                owner = record.get('is_store')
+                owner = owner[0] if isinstance(owner, list) else owner
+                return bool(owner) and owner == current_store_id
+
+            candidates = group_candidates(load_target_pms())
+            plans = []    # (record MC primary, keeper, dups, nama)
+            for key, recs in groups.items():
+                cands = candidates[key]
+                keeper = sorted(cands, key=lambda p: (not p.get('active'), p['id']))[0] if cands else None
+                primary = None
+                if keeper:
+                    keeper_id_mc = str(keeper.get('id_mc') or '').strip()
+                    primary = next((r for r in recs if str(r['id']) == keeper_id_mc), None)
+                if not primary:
+                    primary = sorted(recs, key=lambda r: (not own_store(r), r['id']))[0]
+                # duplikat yang sudah arsip & tanpa PoS Config tidak perlu ditulis ulang
+                dups = [p for p in cands if keeper and p['id'] != keeper['id']
+                        and (p.get('active') or p.get('config_ids'))]
+                others = [r for r in recs if r['id'] != primary['id']]
+                if others:
+                    print(f"Payment Method MC dengan nama sama '{primary.get('name')}' "
+                          f"(ID MC {', '.join(str(r['id']) for r in others)}) tidak dibuat terpisah di store; "
+                          f"dipakai ID MC {primary['id']}")
+                plans.append((primary, keeper, dups, key))
 
             setting_config_ids = self.source_client.call_odoo(
                 'object', 'execute_kw', self.source_client.db,
@@ -4389,7 +4448,8 @@ class DataTransaksiMCtoSS:
             # store yang sedang di-sync (bukan store linked pertama)
             setting_config_id = current_store_id or setting_config_ids[0]['id']
 
-            def process_payment_method_record_from_mc(record):
+            def process_payment_method_record_from_mc(plan):
+                record, keeper, dups, group_key = plan
                 # Debug record journal_id
                 # print("Processing Record:", record)
                 # print("Record Journal ID:", record.get('journal_id'))
@@ -4415,8 +4475,7 @@ class DataTransaksiMCtoSS:
                     return
 
                 # No need to check if journal_id or config_ids_mc is None; just leave them empty if they are not found
-                if record['id'] in payment_method_match:
-                    keeper, dups = payment_method_match[record['id']]
+                if keeper:
                     # Odoo menolak perubahan payment method selama session POS yang memakainya belum
                     # closed -> lewati dulu, otomatis diulang di sync berikutnya setelah session ditutup.
                     open_sessions = set(keeper.get('open_session_ids') or [])
@@ -4484,6 +4543,12 @@ class DataTransaksiMCtoSS:
                                                           self.PAYMENT_METHOD_OPTIONAL_FIELDS)
 
                         try:
+                            # Cek ulang tepat sebelum create: kalau ternyata sudah ada (dibuat proses
+                            # lain), jangan buat lagi -> diperbarui di sync berikutnya.
+                            if group_candidates(load_target_pms()).get(group_key):
+                                print(f"Payment Method '{record.get('name')}' ternyata sudah ada di store, "
+                                      f"tidak dibuat lagi")
+                                return
                             new_payment = self.target_client.call_odoo('object', 'execute_kw', self.target_client.db,
                                                                     self.target_client.uid, self.target_client.password,
                                                                     'pos.payment.method', 'create',
@@ -4510,9 +4575,9 @@ class DataTransaksiMCtoSS:
                             self.set_log_ss.create_log_note_failed(record, 'Payment Method', message_exception, write_date)
 
             with concurrent.futures.ThreadPoolExecutor(max_workers=20) as executor:
-                futures = [executor.submit(process_payment_method_record_from_mc, record) for record in payment_method]
+                futures = [executor.submit(process_payment_method_record_from_mc, plan) for plan in plans]
                 concurrent.futures.wait(futures)
-            self._log_future_errors(futures, payment_method, 'Payment Method', model_name)
+            self._log_future_errors(futures, [plan[0] for plan in plans], 'Payment Method', model_name)
         except Exception as e:
             self._log_sync_failed('Payment Method', f"Sync Payment Method gagal: {e}")
 

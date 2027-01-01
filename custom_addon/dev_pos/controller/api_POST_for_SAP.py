@@ -2068,9 +2068,16 @@ class POSTMasterWarehouse(http.Controller):
                 # (name,            code Odoo,  sequence_code)
                 ('Goods Receipts', 'incoming', 'GR'),
                 ('Goods Issue', 'outgoing', 'GI'),
-                ('Transfer In', 'internal', 'TSIN'),
-                ('Transfer Out', 'internal', 'TSOT'),
+                ('TS In', 'internal', 'TSIN'),
+                ('TS Out', 'internal', 'TSOT'),
             ]
+            # Nama lama -> nama baru. Kalau di DB masih ada op type global dengan
+            # nama lama (dan nama baru belum ada), record lama di-rename saja,
+            # bukan dibuat baru, supaya tidak dobel.
+            LEGACY_OPERATION_TYPE_NAMES = {
+                'TS In': 'Transfer In',
+                'TS Out': 'Transfer Out',
+            }
             optype_done_companies = {}   # company_id -> hasil (supaya hanya dicek 1x per request)
 
             def ensure_global_operation_types(company):
@@ -2083,13 +2090,22 @@ class POSTMasterWarehouse(http.Controller):
                 for name, code_type, seq_code in GLOBAL_OPERATION_TYPES:
                     try:
                         with env.cr.savepoint():
-                            rec = PickingType.search([
-                                ('name', '=', name),
+                            base_domain = [
                                 ('warehouse_id', '=', False),
                                 ('company_id', '=', company.id),
-                            ], limit=1)
+                            ]
+                            rec = PickingType.search([('name', '=', name)] + base_domain,
+                                                     order='active desc, id', limit=1)
+                            renamed = False
+                            legacy_name = LEGACY_OPERATION_TYPE_NAMES.get(name)
+                            if not rec and legacy_name:
+                                rec = PickingType.search([('name', '=', legacy_name)] + base_domain,
+                                                         order='active desc, id', limit=1)
+                                if rec:
+                                    rec.write({'name': name})
+                                    renamed = True
                             if rec:
-                                action = 'exists'
+                                action = f"renamed from '{legacy_name}'" if renamed else 'exists'
                                 if not rec.active:
                                     rec.write({'active': True})
                                     action = 'unarchived'

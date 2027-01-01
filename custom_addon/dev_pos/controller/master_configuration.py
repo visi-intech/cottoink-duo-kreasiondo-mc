@@ -221,7 +221,7 @@ class SettingConfig(models.Model):
             # User tidak disync, hanya id_mc user store diisi / dibetulkan (dicocokkan lewat login)
             DataTransaksiMCtoSS(mc_client, ss_client).reconcile_id_mc('res.users', match_field='login')
             # Employee PIC -> Related User = user SPV store; bukan PIC -> dilepas dari user SPV
-            DataTransaksiMCtoSS(mc_client, ss_client).sync_employee_pic_user()
+            DataTransaksiMCtoSS(mc_client, ss_client).sync_employee_spv_user()
 
     def create_master_item_utility(self, mc, ss, datefrom, dateto):
         if mc and ss:
