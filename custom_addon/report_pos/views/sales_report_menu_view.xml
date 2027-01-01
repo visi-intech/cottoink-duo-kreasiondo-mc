@@ -97,4 +97,9 @@
         action="action_generate_sales_report_basket_analysis"
         parent="sales_report_menu"
         sequence="14"/>
+    <menuitem id="sales_report_sales_staff"
+        name="Report Sales Staff"
+        action="action_generate_sales_report_sales_staff"
+        parent="sales_report_menu"
+        sequence="15"/>
 </odoo>

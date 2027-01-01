@@ -691,6 +691,7 @@ class SettingConfig(models.Model):
         if mc and ss:
             mc_client = mc
             ss_clients = ss
+            print(f"mc_client: {mc_client}, ss_clients: {ss_clients}")
         else:
             mc_client, ss_clients = self.get_config(False)
 
