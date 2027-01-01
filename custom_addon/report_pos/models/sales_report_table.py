@@ -22,6 +22,7 @@ REPORT_TABLES = {
     'cashier_transaction': ('_table_cashier_transaction', 'Sales_Report_Cashier_Transaction.xlsx'),
     'settlement_end_of_day': ('_table_settlement_end_of_day', 'Sales_Report_Settlement_End_of_Day.xlsx'),
     'stock_counting': ('_table_stock_counting', 'Sales_Report_Stock_Counting.xlsx'),
+    'sales_staff': ('_table_sales_staff', 'Sales_Report_Sales_Staff.xlsx'),  # sales_report_sales_staff.py
 }
 
 

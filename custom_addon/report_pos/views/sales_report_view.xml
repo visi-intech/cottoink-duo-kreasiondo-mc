@@ -328,12 +328,41 @@
         </field>
     </record>
 
+    <record id="view_sales_report_sales_staff_form" model="ir.ui.view">
+        <field name="name">sales.report.sales.staff.form</field>
+        <field name="model">sales.report</field>
+        <field name="arch" type="xml">
+            <form string="Report Sales Staff">
+                <sheet>
+                    <group string="Daily Sales Summary By Date &amp; Sales Staff">
+                        <field name="vit_date_from" style="width: 80px;"/>
+                        <field name="vit_date_to" style="width: 80px;"/>
+                        <field name="vit_pos_config_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_generate_sales_report_sales_staff" string="Print" type="object" class="btn-primary"/>
+                    <button name="action_preview_report_table" string="Preview" type="object" class="btn-secondary" context="{'report_preview_key': 'sales_staff'}"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
     <!-- actions -->
     <record id="action_generate_sales_report_basket_analysis" model="ir.actions.act_window">
         <field name="name">Generate Sales Report Basket Analysis</field>
         <field name="res_model">sales.report</field>
         <field name="view_mode">form</field>
         <field name="view_id" ref="view_sales_report_basket_analysis_form"/>
+        <field name="target">new</field>
+    </record>
+
+    <record id="action_generate_sales_report_sales_staff" model="ir.actions.act_window">
+        <field name="name">Generate Sales Report Sales Staff</field>
+        <field name="res_model">sales.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_sales_report_sales_staff_form"/>
         <field name="target">new</field>
     </record>
 
