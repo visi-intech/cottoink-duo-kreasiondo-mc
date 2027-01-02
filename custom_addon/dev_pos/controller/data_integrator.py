@@ -605,8 +605,8 @@ class DataIntegrator:
                 self.set_log_ss.create_log_note_update_success(log_record_updated)
 
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"Error occurred when update operation types: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"Error occurred when update operation types: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"Error occurred when update operation types: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"Error occurred when update operation types: {e}", None)
 
     def update_operation_types(self, model, fields, modul, date_from, date_to):
         try:
@@ -665,13 +665,14 @@ class DataIntegrator:
                     for record in filtered_data_for_update:
                         future = executor.submit(self.update_id_mc_operation_types, model, record, existing_data_target)
                         futures.append(future)
+                        future.log_record = record  # untuk Transaction Key log note
                     # Tunggu semua proses selesai
                     for future in concurrent.futures.as_completed(futures):
                         try:
                             future.result()
                         except Exception as e:
-                            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"Error occurred while processing record data: {e}", None)
-                            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"Error occurred while processing record data: {e}", None)
+                            self.set_log_mc.create_log_note_failed(getattr(future, 'log_record', None) or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"Error occurred while processing record data: {e}", None)
+                            self.set_log_ss.create_log_note_failed(getattr(future, 'log_record', None) or f"Exception - {model}", model, f"Error occurred while processing record data: {e}", None)
         except Exception as e:
             self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"Error occurred when update operation types: {e}", None)
             self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"Error occurred when update operation types: {e}", None)
@@ -750,6 +751,7 @@ class DataIntegrator:
                 for record in partial_data:
                     future = executor.submit(self.transfer_record_data_create, model, fields, field_uniq, record, existing_data, modul, type_fields, relation_fields, existing_data_target, dict_relation_source, dict_relation_target, last_master_url, dict_relation_source_line, dict_relation_target_line, type_fields_line, relation_fields_line)
                     futures.append(future)
+                    future.log_record = record  # untuk Transaction Key log note
                 # Tunggu semua proses selesai
                 for future in concurrent.futures.as_completed(futures):
                     try:
@@ -757,8 +759,8 @@ class DataIntegrator:
                         if valid_record:
                             data_for_create.append(valid_record)
                     except Exception as e:
-                        self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"Error occurred while processing record data: {e}", None)
-                        self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"Error occurred while processing record data: {e}", None)
+                        self.set_log_mc.create_log_note_failed(getattr(future, 'log_record', None) or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"Error occurred while processing record data: {e}", None)
+                        self.set_log_ss.create_log_note_failed(getattr(future, 'log_record', None) or f"Exception - {model}", model, f"Error occurred while processing record data: {e}", None)
 
             if data_for_create:
                 batch_size = 2000
@@ -826,6 +828,7 @@ class DataIntegrator:
                 for record in partial_data:
                     future = executor.submit(self.transfer_record_data_update, model, fields, field_uniq, record, existing_data, modul, type_fields, relation_fields, existing_data_target, dict_relation_source, dict_relation_target, last_master_url, dict_relation_source_line, dict_relation_target_line, type_fields_line, relation_fields_line)
                     futures.append(future)
+                    future.log_record = record  # untuk Transaction Key log note
                 # Tunggu semua proses selesai
                 for future in concurrent.futures.as_completed(futures):
                     try:
@@ -836,8 +839,8 @@ class DataIntegrator:
                             ids_for_update_index_store.append(id_for_update_index_store)
 
                     except Exception as e:
-                        self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"Error occurred while processing record data: {e}", None)
-                        self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"Error occurred while processing record data: {e}", None)
+                        self.set_log_mc.create_log_note_failed(getattr(future, 'log_record', None) or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"Error occurred while processing record data: {e}", None)
+                        self.set_log_ss.create_log_note_failed(getattr(future, 'log_record', None) or f"Exception - {model}", model, f"Error occurred while processing record data: {e}", None)
 
             if ids_for_update_index_store:
                 self.update_indexstore_source(model, ids_for_update_index_store, index_store_field)
@@ -892,8 +895,8 @@ class DataIntegrator:
                         return None
                 return record
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"Error occurred while processing record: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"Error occurred while processing record: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"Error occurred while processing record: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"Error occurred while processing record: {e}", None)
 
     def transfer_record_data_update(self, model, fields, field_uniq, record, existing_data, modul, type_fields, relation_fields, existing_data_target, dict_relation_source, dict_relation_target, last_master_url, dict_relation_source_line, dict_relation_target_line, type_fields_line, relation_fields_line):
         try:
@@ -1047,8 +1050,8 @@ class DataIntegrator:
 
             return data_for_update, id_for_update_index_store
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"Error occurred while processing record: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"Error occurred while processing record: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"Error occurred while processing record: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"Error occurred while processing record: {e}", None)
 
     # to get string value for many2one, many2many data type
     def validate_record_data(self, record, model, data_list, type_fields, relation_fields, dict_relation_source, dict_relation_target):
@@ -1182,8 +1185,8 @@ class DataIntegrator:
 
             return record
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while validating record data: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while validating record data: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while validating record data: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while validating record data: {e}", None)
 
     def validate_record_data_update_before(self, record, model, data_list, type_fields, relation_fields, dict_relation_source, dict_relation_target):
         try:
@@ -1292,8 +1295,8 @@ class DataIntegrator:
 
             return record
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while validating record data: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while validating record data: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while validating record data: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while validating record data: {e}", None)
 
     # to get string value for many2one, many2many data type
     def validate_record_data_update(self, record, model, data_list, type_fields, relation_fields, dict_relation_source, dict_relation_target):
@@ -1413,8 +1416,8 @@ class DataIntegrator:
 
             return record
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while validating record data: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while validating record data: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while validating record data: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while validating record data: {e}", None)
 
     def validate_record_data_line_update(self, record, model, data_list, dict_relation_source_line, dict_relation_target_line, type_fields_line, relation_fields_line):
         try:
@@ -1498,8 +1501,8 @@ class DataIntegrator:
                                 return None  # Mengembalikan None jika kondisi else terpenuhi
             return record
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while validating record data: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while validating record data: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while validating record data: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while validating record data: {e}", None)
 
     # to get string value for many2one, many2many data type
     def validate_record_data_line(self, record, model, data_list, dict_relation_source_line, dict_relation_target_line, type_fields_line, relation_fields_line):
@@ -1584,8 +1587,8 @@ class DataIntegrator:
                                 return None  # Mengembalikan None jika kondisi else terpenuhi
             return record
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while validating record data: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while validating record data: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while validating record data: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while validating record data: {e}", None)
 
     # def create_data(self, model, record, modul, id_mc, last_master_url, dict_relation_source_line, dict_relation_target_line, type_fields_line, relation_fields_line):
     #     try:
@@ -1643,14 +1646,14 @@ class DataIntegrator:
                     except Exception as e:
                         # Log error jika ada masalah di thread tertentu
                         line = future_to_line[future]
-                        self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while processing pricelist line: {e}", None)
-                        self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while processing pricelist line: {e}", None)
+                        self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while processing pricelist line: {e}", None)
+                        self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while processing pricelist line: {e}", None)
 
             formatted_pricelist_lines = sorted(formatted_pricelist_lines, key=lambda x: x.get('id', 0))
             return formatted_pricelist_lines
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while transfer pricelist lines: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while transfer pricelist lines: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while transfer pricelist lines: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while transfer pricelist lines: {e}", None)
 
     def transfer_pricelist_lines_update_target(self, pricelist_lines, model, record, dict_relation_source_line, dict_relation_target_line, type_fields_line, relation_fields_line):
         try:
@@ -1671,14 +1674,14 @@ class DataIntegrator:
                     except Exception as e:
                         # Log error jika ada masalah di thread tertentu
                         line = future_to_line[future]
-                        self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while processing pricelist line: {e}", None)
-                        self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while processing pricelist line: {e}", None)
+                        self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while processing pricelist line: {e}", None)
+                        self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while processing pricelist line: {e}", None)
 
             formatted_pricelist_lines = sorted(formatted_pricelist_lines, key=lambda x: x.get('id', 0))
             return formatted_pricelist_lines
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while transfer pricelist lines: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while transfer pricelist lines: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while transfer pricelist lines: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while transfer pricelist lines: {e}", None)
 
     def transfer_pricelist_lines(self, pricelist_lines, model, record, dict_relation_source_line, dict_relation_target_line, type_fields_line, relation_fields_line):
         try:
@@ -1703,14 +1706,14 @@ class DataIntegrator:
                     except Exception as e:
                         # Log error jika ada masalah di thread tertentu
                         line = future_to_line[future]
-                        self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while processing pricelist line: {e}", None)
-                        self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while processing pricelist line: {e}", None)
+                        self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while processing pricelist line: {e}", None)
+                        self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while processing pricelist line: {e}", None)
 
             formatted_pricelist_lines = sorted(formatted_pricelist_lines, key=lambda x: x[2].get('id', 0))
             return formatted_pricelist_lines
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while transfer pricelist lines: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while transfer pricelist lines: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while transfer pricelist lines: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while transfer pricelist lines: {e}", None)
 
     def transfer_pricelist_lines_target(self, pricelist_lines, model, record, dict_relation_source_line, dict_relation_target_line, type_fields_line, relation_fields_line):
         try:
@@ -1729,8 +1732,8 @@ class DataIntegrator:
             formatted_invoice_lines = sorted(formatted_invoice_lines, key=lambda x: x[2].get('id', 0))
             return formatted_invoice_lines
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while transfer pricelist lines: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while transfer pricelist lines: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while transfer pricelist lines: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while transfer pricelist lines: {e}", None)
 
     def transfer_tax_lines_invoice(self, taxes_line, model, record, dict_relation_source_line, dict_relation_target_line, type_fields_line, relation_fields_line):
         try:
@@ -1761,14 +1764,14 @@ class DataIntegrator:
                     except Exception as e:
                         # Log error jika ada masalah di thread tertentu
                         line = future_to_line[future]
-                        self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while processing pricelist line: {e}", None)
-                        self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while processing pricelist line: {e}", None)
+                        self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while processing pricelist line: {e}", None)
+                        self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while processing pricelist line: {e}", None)
 
             formatted_invoice_lines = sorted(formatted_invoice_lines, key=lambda x: x[2].get('id', 0))
             return formatted_invoice_lines
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while transfer tax lines invoice: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while transfer tax lines invoice: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while transfer tax lines invoice: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while transfer tax lines invoice: {e}", None)
 
     def transfer_tax_lines_refund(self, taxes_line, model, record, dict_relation_source_line, dict_relation_target_line, type_fields_line, relation_fields_line):
         try:
@@ -1799,14 +1802,14 @@ class DataIntegrator:
                     except Exception as e:
                         # Log error jika ada masalah di thread tertentu
                         line = future_to_line[future]
-                        self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while processing pricelist line: {e}", None)
-                        self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while processing pricelist line: {e}", None)
+                        self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while processing pricelist line: {e}", None)
+                        self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while processing pricelist line: {e}", None)
 
             formatted_refund_lines = sorted(formatted_refund_lines, key=lambda x: x[2].get('id', 0))
             return formatted_refund_lines
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while transfer tax lines refund: {e}", None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, f"An error occurred while transfer tax lines refund: {e}", None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.source_client.server_name} to {self.target_client.server_name}", f"An error occurred while transfer tax lines refund: {e}", None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, f"An error occurred while transfer tax lines refund: {e}", None)
 
     def update_data(self, model, record_id, updated_fields, modul, record, last_master_url, target_record):
         try:
@@ -2007,6 +2010,7 @@ class DataIntegrator:
                 for record in partial_data:
                     future = executor.submit(self.transfer_record_data_create_mc, model, record, type_fields, relation_fields, dict_relation_source, dict_relation_target)
                     futures.append(future)
+                    future.log_record = record  # untuk Transaction Key log note
                 # Tunggu semua proses selesai
                 for future in concurrent.futures.as_completed(futures):
                     try:
@@ -2014,8 +2018,8 @@ class DataIntegrator:
                         if valid_record:
                             data_for_create.append(valid_record)
                     except Exception as e:
-                        self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.target_client.server_name} to {self.source_client.server_name}", e, None)
-                        self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, e, None)
+                        self.set_log_mc.create_log_note_failed(getattr(future, 'log_record', None) or f"Exception - {model}", f"{model} from {self.target_client.server_name} to {self.source_client.server_name}", e, None)
+                        self.set_log_ss.create_log_note_failed(getattr(future, 'log_record', None) or f"Exception - {model}", model, e, None)
 
             if data_for_create:
                 start_time = time.time()
@@ -2059,6 +2063,7 @@ class DataIntegrator:
                 for record in partial_data:
                     future = executor.submit(self.transfer_record_data_update_mc, model, field_uniq, record, modul, type_fields, relation_fields, existing_data_target, dict_relation_source, dict_relation_target)
                     futures.append(future)
+                    future.log_record = record  # untuk Transaction Key log note
                 # Tunggu semua proses selesai
                 for future in concurrent.futures.as_completed(futures):
                     try:
@@ -2067,8 +2072,8 @@ class DataIntegrator:
                             data_for_update.append(valid_record)
 
                     except Exception as e:
-                        self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.target_client.server_name} to {self.source_client.server_name}", e, None)
-                        self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, e, None)
+                        self.set_log_mc.create_log_note_failed(getattr(future, 'log_record', None) or f"Exception - {model}", f"{model} from {self.target_client.server_name} to {self.source_client.server_name}", e, None)
+                        self.set_log_ss.create_log_note_failed(getattr(future, 'log_record', None) or f"Exception - {model}", model, e, None)
 
             if data_for_update:
                 for data_update in data_for_update:
@@ -2095,8 +2100,8 @@ class DataIntegrator:
             if valid_record:
                 return record
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.target_client.server_name} to {self.source_client.server_name}", e, None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, e, None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.target_client.server_name} to {self.source_client.server_name}", e, None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, e, None)
 
     def transfer_record_data_update_mc(self, model, field_uniq, record, modul, type_fields, relation_fields, existing_data_target, dict_relation_source, dict_relation_target):
         try:
@@ -2123,8 +2128,8 @@ class DataIntegrator:
 
                         return data_for_update
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.target_client.server_name} to {self.source_client.server_name}", e, None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, e, None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.target_client.server_name} to {self.source_client.server_name}", e, None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, e, None)
 
     # to get string value for many2one data type
     def validate_record_data_mc(self, record, model, type_fields, relation_fields, dict_relation_source, dict_relation_target):
@@ -2156,8 +2161,8 @@ class DataIntegrator:
                             return None  # Mengembalikan None jika kondisi else terpenuhi
             return record
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.target_client.server_name} to {self.source_client.server_name}", e, None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, e, None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.target_client.server_name} to {self.source_client.server_name}", e, None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, e, None)
 
     # to get string value for many2one data type
     def validate_record_data_update_mc(self, record, model, type_fields, relation_fields, dict_relation_source, dict_relation_target):
@@ -2190,8 +2195,8 @@ class DataIntegrator:
                                 return None  # Mengembalikan None jika kondisi else terpenuhi
             return record
         except Exception as e:
-            self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.target_client.server_name} to {self.source_client.server_name}", e, None)
-            self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, e, None)
+            self.set_log_mc.create_log_note_failed(record or f"Exception - {model}", f"{model} from {self.target_client.server_name} to {self.source_client.server_name}", e, None)
+            self.set_log_ss.create_log_note_failed(record or f"Exception - {model}", model, e, None)
 
     def update_data_mc(self, model, record_id, updated_fields, modul, record):
         try:
@@ -2228,6 +2233,34 @@ class DataIntegrator:
         except Exception as e:
             self.set_log_mc.create_log_note_failed(f"Exception - {model}", f"{model} from {self.target_client.server_name} to {self.source_client.server_name}", e, None)
             self.set_log_ss.create_log_note_failed(f"Exception - {model}", model, e, None)
+
+
+_LOG_KEY_FALLBACK_FIELDS = ('vit_trxid', 'name', 'code', 'complete_name', 'default_code', 'ref',
+                            'display_name', 'login', 'barcode')
+_LOG_KEY_M2O_FIELDS = ('product_id', 'product_tmpl_id', 'order_id', 'move_id', 'picking_id',
+                       'session_id', 'pricelist_id', 'partner_id')
+
+
+def log_doc_key(record, priority=('name', 'vit_trxid', 'code', 'complete_name')):
+    """Nomor dokumen untuk field Transaction Key (vit_trx_key) di Log Note.
+    record boleh string (dipakai apa adanya) atau dict hasil search_read."""
+    if record is None or record is False:
+        return None
+    if not isinstance(record, dict):
+        return str(record)
+    for field in tuple(priority) + _LOG_KEY_FALLBACK_FIELDS:
+        value = record.get(field)
+        if isinstance(value, (list, tuple)):
+            value = value[1] if len(value) > 1 else None
+        if value not in (None, False, ''):
+            return str(value)
+    for field in _LOG_KEY_M2O_FIELDS:
+        value = record.get(field)
+        if isinstance(value, (list, tuple)) and len(value) > 1 and value[1]:
+            return str(value[1])
+    if record.get('id'):
+        return f"id {record['id']}"
+    return None
 
 
 class SetLogMC:
@@ -2292,18 +2325,8 @@ class SetLogMC:
             if isinstance(sync_status, str) is False:
                 sync_status = sync_status['data']['message']
 
-        if isinstance(record, str):
-            key = record  # Jika record adalah string, gunakan langsung sebagai key
-        else:
-            # Jika record adalah dictionary atau object, ambil key dari 'code' atau 'name'
-            if record.get('code'):
-                key = record.get('code')
-            elif record.get('complete_name'):
-                key = record.get('complete_name')
-            elif record.get('vit_trxid'):
-                key = record.get('vit_trxid')
-            else:
-                key = record.get('name')
+        # Nomor dokumen (code/complete_name/vit_trxid/name, lalu fallback)
+        key = log_doc_key(record, ('code', 'complete_name', 'vit_trxid', 'name'))
 
         record_log_failed = {
             'vit_doc_type': modul,
@@ -2435,18 +2458,8 @@ class SetLogSS:
             if isinstance(sync_status, str) is False:
                 sync_status = sync_status['data']['message']
 
-        if isinstance(record, str):
-            key = record  # Jika record adalah string, gunakan langsung sebagai key
-        else:
-            # Jika record adalah dictionary atau object, ambil key dari 'code' atau 'name'
-            if record.get('code'):
-                key = record.get('code')
-            elif record.get('complete_name'):
-                key = record.get('complete_name')
-            elif record.get('vit_trxid'):
-                key = record.get('vit_trxid')
-            else:
-                key = record.get('name')
+        # Nomor dokumen (code/complete_name/vit_trxid/name, lalu fallback)
+        key = log_doc_key(record, ('code', 'complete_name', 'vit_trxid', 'name'))
 
         record_log_failed = {
             'vit_doc_type': modul,

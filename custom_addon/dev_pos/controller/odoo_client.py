@@ -40,6 +40,9 @@ class OdooClient:
     # Batas waktu (detik) per operasi socket: mencegah sync menggantung selamanya
     # kalau store tidak merespons. Dibuat longgar karena ada RPC yang memang lama.
     DEFAULT_TIMEOUT = 900
+    # Timeout login awal (authenticate). Login itu ringan, jadi kalau lebih dari ini server
+    # dianggap tidak bisa dihubungi dan store di-skip, tidak menunggu DEFAULT_TIMEOUT.
+    CONNECT_TIMEOUT = 20
 
     # Batas request bersamaan ke SATU server (dibagi semua thread / semua sync ke URL yang sama).
     # Sync memakai ThreadPoolExecutor sampai 20 thread; tanpa batas ini pool koneksi database
@@ -73,14 +76,24 @@ class OdooClient:
         self.password = password
         self.server_name = server_name
         self.timeout = timeout or self.DEFAULT_TIMEOUT
+        # Diisi error koneksi pertama. Setelah itu semua call_odoo ke server ini langsung gagal
+        # (tanpa menunggu timeout lagi), supaya sync melewati store ini dan lanjut ke store lain.
+        # Client dibuat baru setiap sync, jadi sync berikutnya mencoba server ini lagi.
+        self.unreachable = None
         self.uid = self.authenticate()
 
     # Melakukan autentikasi ke instance Odoo dan mendapatkan UID
     def authenticate(self):
-        return self.call_odoo('common', 'authenticate', self.db, self.username, self.password, {})
+        return self._call(self.CONNECT_TIMEOUT, 'common', 'authenticate',
+                          self.db, self.username, self.password, {})
 
     # Memanggil layanan JSON-RPC Odoo
     def call_odoo(self, service, method, *args):
+        return self._call(self.timeout, service, method, *args)
+
+    def _call(self, timeout, service, method, *args):
+        if self.unreachable is not None:
+            raise OdooConnectionError(getattr(self, 'server_name', None), self.url, self.unreachable)
         payload = {
             'jsonrpc': '2.0',
             'method': 'call',
@@ -98,9 +111,10 @@ class OdooClient:
             req = urllib.request.Request(self.url, data, headers)
             try:
                 with semaphore:
-                    with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                    with urllib.request.urlopen(req, timeout=timeout) as resp:
                         result = json.loads(resp.read().decode('utf-8'))
             except CONNECTION_ERRORS as e:
+                self.unreachable = e
                 raise OdooConnectionError(getattr(self, 'server_name', None), self.url, e) from e
             error = result.get('error')
             if not error:

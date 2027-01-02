@@ -868,6 +868,14 @@ class DataTransaksi:
             except Exception as log_err:
                 print(f"Gagal menulis log note: {log_err}")
 
+        def doc_numbers(records, limit=20):
+            """Nomor dokumen (nama order) untuk Transaction Key log note."""
+            names = [str(r.get('name')) for r in records or [] if isinstance(r, dict) and r.get('name')]
+            if len(names) > limit:
+                return ', '.join(names[:limit]) + f" (+{len(names) - limit} lainnya)"
+            return ', '.join(names)
+
+        transaksi_posorder_invoice = []
         try:
             transaksi_posorder_invoice = search_read(
                 self.source_client, model_name,
@@ -988,7 +996,7 @@ class DataTransaksi:
                     salesperson_filled = backfill_salesperson(already_exists)
                 except Exception as e:
                     salesperson_filled = {}
-                    log_note_mc(f"Sync Invoice {store_name}",
+                    log_note_mc(doc_numbers([rec for rec, _ in already_exists]) or f"Sync Invoice {store_name}",
                                 f"Gagal melengkapi salesperson untuk order yang sudah ada di MC: {e}", 'Failed')
 
                 def mark_integrated(item):
@@ -1361,7 +1369,7 @@ class DataTransaksi:
         except Exception as e:
             import traceback
             print(traceback.format_exc())
-            log_note_mc(f"Sync Invoice {store_name}",
+            log_note_mc(doc_numbers(transaksi_posorder_invoice) or f"Sync Invoice {store_name}",
                         f"Sync invoice dari {store_name} berhenti karena error: {e}", 'Failed')
 
     def transfer_pos_order_invoice_ss_to_mc_session_closed_before_inv(self, model_name, fields, description, date_from, date_to):
@@ -4663,6 +4671,34 @@ class DataTransaksi:
             print(f"Error occurred when get write date: {e}")
 
 
+_LOG_KEY_FALLBACK_FIELDS = ('vit_trxid', 'name', 'code', 'complete_name', 'default_code', 'ref',
+                            'display_name', 'login', 'barcode')
+_LOG_KEY_M2O_FIELDS = ('product_id', 'product_tmpl_id', 'order_id', 'move_id', 'picking_id',
+                       'session_id', 'pricelist_id', 'partner_id')
+
+
+def log_doc_key(record, priority=('name', 'vit_trxid', 'code', 'complete_name')):
+    """Nomor dokumen untuk field Transaction Key (vit_trx_key) di Log Note.
+    record boleh string (dipakai apa adanya) atau dict hasil search_read."""
+    if record is None or record is False:
+        return None
+    if not isinstance(record, dict):
+        return str(record)
+    for field in tuple(priority) + _LOG_KEY_FALLBACK_FIELDS:
+        value = record.get(field)
+        if isinstance(value, (list, tuple)):
+            value = value[1] if len(value) > 1 else None
+        if value not in (None, False, ''):
+            return str(value)
+    for field in _LOG_KEY_M2O_FIELDS:
+        value = record.get(field)
+        if isinstance(value, (list, tuple)) and len(value) > 1 and value[1]:
+            return str(value[1])
+    if record.get('id'):
+        return f"id {record['id']}"
+    return None
+
+
 class SetLogMC:
     def __init__(self, source_client):
         self.source_client = source_client
@@ -4710,7 +4746,7 @@ class SetLogMC:
 
         record_log_failed = {
             'vit_doc_type': modul,
-            'vit_trx_key': record.get('name'),
+            'vit_trx_key': log_doc_key(record),
             'vit_trx_date': write_date,
             'vit_sync_date': gmt_7_now.strftime('%Y-%m-%d %H:%M:%S'),
             'vit_sync_status': 'Failed',
@@ -4816,7 +4852,7 @@ class SetLogSS:
 
         record_log_failed = {
             'vit_doc_type': modul,
-            'vit_trx_key': record.get('name'),
+            'vit_trx_key': log_doc_key(record),
             'vit_trx_date': write_date,
             'vit_sync_date': gmt_7_now.strftime('%Y-%m-%d %H:%M:%S'),
             'vit_sync_status': 'Failed',

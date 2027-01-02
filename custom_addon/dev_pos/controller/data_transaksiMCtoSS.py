@@ -5330,6 +5330,34 @@ class DataTransaksiMCtoSS:
             print(f"Error occurred when get write date: {e}")
 
 
+_LOG_KEY_FALLBACK_FIELDS = ('vit_trxid', 'name', 'code', 'complete_name', 'default_code', 'ref',
+                            'display_name', 'login', 'barcode')
+_LOG_KEY_M2O_FIELDS = ('product_id', 'product_tmpl_id', 'order_id', 'move_id', 'picking_id',
+                       'session_id', 'pricelist_id', 'partner_id')
+
+
+def log_doc_key(record, priority=('name', 'vit_trxid', 'code', 'complete_name')):
+    """Nomor dokumen untuk field Transaction Key (vit_trx_key) di Log Note.
+    record boleh string (dipakai apa adanya) atau dict hasil search_read."""
+    if record is None or record is False:
+        return None
+    if not isinstance(record, dict):
+        return str(record)
+    for field in tuple(priority) + _LOG_KEY_FALLBACK_FIELDS:
+        value = record.get(field)
+        if isinstance(value, (list, tuple)):
+            value = value[1] if len(value) > 1 else None
+        if value not in (None, False, ''):
+            return str(value)
+    for field in _LOG_KEY_M2O_FIELDS:
+        value = record.get(field)
+        if isinstance(value, (list, tuple)) and len(value) > 1 and value[1]:
+            return str(value[1])
+    if record.get('id'):
+        return f"id {record['id']}"
+    return None
+
+
 class SetLogMC:
     def __init__(self, source_client):
         self.source_client = source_client
@@ -5377,7 +5405,7 @@ class SetLogMC:
 
         record_log_failed = {
             'vit_doc_type': modul,
-            'vit_trx_key': record.get('name'),
+            'vit_trx_key': log_doc_key(record),
             'vit_trx_date': write_date,
             'vit_sync_date': gmt_7_now.strftime('%Y-%m-%d %H:%M:%S'),
             'vit_sync_status': 'Failed',
@@ -5483,7 +5511,7 @@ class SetLogSS:
 
         record_log_failed = {
             'vit_doc_type': modul,
-            'vit_trx_key': record.get('name'),
+            'vit_trx_key': log_doc_key(record),
             'vit_trx_date': write_date,
             'vit_sync_date': gmt_7_now.strftime('%Y-%m-%d %H:%M:%S'),
             'vit_sync_status': 'Failed',

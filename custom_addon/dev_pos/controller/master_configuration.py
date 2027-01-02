@@ -1475,13 +1475,24 @@ def _sync_skip_unreachable(func):
         if ss is None or ss is False:
             # dipanggil tanpa client (scheduled action) -> ambil semua store
             mc, ss = self.get_config(False)
-        if not mc:
+        if not mc or getattr(mc, 'unreachable', None) is not None:
             return False
         for ss_client in ss or []:
+            if getattr(mc, 'unreachable', None) is not None:
+                # MC putus di tengah jalan -> store berikutnya juga tidak bisa di-sync
+                self._log_sync_connection_failed(mc.server_name, func.__name__, mc.unreachable)
+                break
+            if getattr(ss_client, 'unreachable', None) is not None:
+                # sudah gagal koneksi di langkah sebelumnya pada sync ini -> skip tanpa menunggu
+                continue
             try:
                 func(self, mc, [ss_client], datefrom, dateto)
             except OdooConnectionError as e:
                 self._log_sync_connection_failed(e.server_name or ss_client.server_name, func.__name__, e)
+                continue
+            if getattr(ss_client, 'unreachable', None) is not None:
+                # koneksi putus di tengah langkah, tapi error-nya ditangkap di dalam fungsi sync
+                self._log_sync_connection_failed(ss_client.server_name, func.__name__, ss_client.unreachable)
         return True
     return wrapper
 
